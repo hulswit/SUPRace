@@ -33,7 +33,9 @@ final class Page
         header('Content-Type: text/html; charset=utf-8');
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
-        header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+        // veřejný web závodu jde vložit do jiného webu (iframe, &embed=1); ostatní stránky jen do vlastního
+        $frame = $entry === 'web' ? '*' : "'self'";
+        header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors $frame; base-uri 'self'; form-action 'self'");
         $org = Config::installed() ? Org::public() : ['name' => 'SUP', 'color' => '#0e7490', 'ink' => '#ffffff', 'langs' => ['cs', 'en']];
         $boot += ['version' => APP_VERSION, 'entry' => $entry];
         $v = rawurlencode(APP_VERSION);

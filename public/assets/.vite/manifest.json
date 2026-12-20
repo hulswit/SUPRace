@@ -1,4 +1,11 @@
 {
+  "_c-common-BX9YFzpC.js": {
+    "file": "c-common-BX9YFzpC.js",
+    "name": "common",
+    "imports": [
+      "_c-index-kYZObUnw.js"
+    ]
+  },
   "_c-index-kYZObUnw.js": {
     "file": "c-index-kYZObUnw.js",
     "name": "index",
@@ -32,6 +39,20 @@
       "admin.css"
     ]
   },
+  "board/main.tsx": {
+    "file": "board.js",
+    "name": "board",
+    "src": "board/main.tsx",
+    "isEntry": true,
+    "imports": [
+      "_c-index-kYZObUnw.js",
+      "_c-qrcode-CWKHzRGU.js",
+      "_c-common-BX9YFzpC.js"
+    ],
+    "css": [
+      "board.css"
+    ]
+  },
   "reg/main.tsx": {
     "file": "reg.js",
     "name": "reg",
@@ -56,6 +77,19 @@
     ],
     "css": [
       "timing.css"
+    ]
+  },
+  "web/main.tsx": {
+    "file": "web.js",
+    "name": "web",
+    "src": "web/main.tsx",
+    "isEntry": true,
+    "imports": [
+      "_c-index-kYZObUnw.js",
+      "_c-common-BX9YFzpC.js"
+    ],
+    "css": [
+      "web.css"
     ]
   }
 }

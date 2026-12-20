@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.5.0 ✅ veřejný web závodu, tabule, tisk, export Excel/CSV, kalendář ICS
 - 2.4.0 ✅ závod bez internetu na notebooku (telefony přes Wi-Fi), víc zařízení, kontrola kolizí
 - 2.3.1 ✅ harmonogram, přesun a zařazení do rozjížďky, štafety
 - 2.3.0 ✅ rozjížďky: plánovač a vyřazovací systém, bodovaná kola, para jízdy, časomíra rozjížděk
@@ -29,6 +30,20 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.5.0 (20. 12. 2026) – veřejný web a výstupy
+
+- Pokyn: „pokračuj“ – etapa 2.5 podle plánu.
+- Rozhodnutí (vychází z 0.21):
+  - **Web závodu** `zavod.php?z=<zkratka>`: záložky Přihlášení, Rozjížďky (podle harmonogramu, zvýrazněná další jízda), Long distance živě,
+    Výsledky (disciplíny, podkategorie, celkové pořadí, KONEČNÉ / PRŮBĚŽNÉ); hledání, sledování závodníků (★, v prohlížeči), obnova po 20 s,
+    CZ/EN, `&embed=1` pro vložení do jiného webu. Seznam závodů `zavod.php`. Závod ve fázi Příprava není veřejný.
+  - **Tabule** `tabule.php?z=…&d=S|T|L…` (1920×1080): na vodě, na řadě, právě dojeto, střídání výsledků; u LD vlny s časem a poslední v cíli; QR na web.
+  - **Tisk** z webu (`&print=results|start|medals`, A4). **Export** Excel (vlastní zápis XLSX bez knihoven) a CSV – s ročníkem, bez kontaktů.
+  - **Kalendář** `ics.php` (odběr všech závodů) a `ics.php?z=…`.
+  - **Podkategorie a celkové pořadí** jako v 0.21 (min. počet, vnořené; body za místa, váhy disciplín), nastavení v záložce Výsledky.
+  - **Soukromí:** veřejně nikdy ročník ani kontakty; bez souhlasu se zveřejněním jen startovní číslo a závodník se neukáže
+    v seznamu podkategorie (podkategorie prozrazuje věk) – jeho umístění se ale počítá.
 
 ## 2.4.0 (20. 12. 2026) – závod bez internetu a víc zařízení
 

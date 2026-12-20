@@ -329,6 +329,29 @@ společnou Wi-Fi; bez Wi-Fi jde časomíra otevřít přímo na notebooku. Podro
 - **Další závod na notebooku:** smažte nebo přejmenujte složku `data` a začněte bodem 3.
 - Na notebooku a online mějte stejnou verzi aplikace (náhled na rozdíl upozorní).
 
+## Veřejný web, tabule a výstupy (od 2.5.0)
+
+Vše je v **Závod → Výsledky**.
+
+- **Veřejný web závodu** `zavod.php?z=<zkratka>` (odkaz dejte na web klubu nebo do propozic):
+  - záložky Přihlášení, Rozjížďky (podle harmonogramu, další jízda orámovaná), Long distance živě a Výsledky (KONEČNÉ / PRŮBĚŽNÉ);
+  - hledání jména, čísla nebo klubu a ★ sledování závodníků;
+  - stránka se sama obnovuje (po 20 s), přepíná CZ / EN, tlačítko Přihlásit se vede na přihlášku, je-li otevřená;
+  - `&embed=1` skryje hlavičku pro vložení do jiného webu (iframe); `zavod.php` bez zkratky je seznam závodů.
+  - Závod ve fázi **Příprava** se nezobrazuje.
+- **Tabule** `tabule.php?z=<zkratka>&d=S` (disciplína S, T, L, PS…) pro televizi nebo projektor, celá obrazovka F11:
+  na vodě, na řadě, právě dojeto a střídání výsledků (po 10 s, `&s=15` mění interval); u long distance vlny s časem a poslední v cíli.
+  V rohu je QR kód na web závodu. Na notebooku bez internetu funguje stejně (adresa notebooku z karty Zařízení).
+- **Tisk** (A4, otevře se tiskový dialog): výsledky (vše nebo disciplína, Celkově), startovní listiny, medailisté
+  (1.–3. v konečných skupinách a podkategoriích).
+- **Export** Excel (.xlsx) a CSV: list za každou disciplínu, celkové pořadí a přihlášky – s ročníkem a podkategorií, bez kontaktů.
+- **Podkategorie a celkové pořadí:** nejmenší počet závodníků pro vyhlášení podkategorie (0 = nevyhlašovat), vnořené podkategorie,
+  celkové pořadí ze zvolených disciplín (body za místa, při shodě rozhoduje disciplína s vyšší vahou). Převzato z 0.21.
+- **Kalendář:** `ics.php` pro odběr všech zveřejněných závodů (Google / Apple kalendář), `ics.php?z=<zkratka>` jeden závod.
+
+Co je veřejně vidět: jméno, klub a stát jen se souhlasem se zveřejněním, jinak jen startovní číslo; ročník, kontakty a poznámky nikdy.
+Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by věk), jeho umístění se ale počítá.
+
 ## Osoby a kluby (správce)
 
 - **Osoby:**
@@ -351,6 +374,10 @@ společnou Wi-Fi; bez Wi-Fi jde časomíra otevřít přímo na notebooku. Podro
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.4.0 na 2.5.0:** Veřejný web závodu, tabule, tisk, export a kalendář (viz Veřejný web, tabule a výstupy).
+Nová záložka **Výsledky** u závodu a stránky `zavod.php`, `tabule.php`, `ics.php`. **Databáze se nemění.**
+Nastavení podkategorií a celkového pořadí z 0.21 se použije, dokud ho v záložce Výsledky neuložíte.
 
 **Z verze 2.3.1 na 2.4.0:** Závod bez internetu na notebooku, víc telefonů a kontrola zápisů (viz Zařízení a Závod bez internetu).
 Nová záložka **Zařízení** u závodu a složka `notebook/` v zipu. **Databáze se mění** (migrace 006: kdo závod převzal). Migrace se provede sama.

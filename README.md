@@ -39,11 +39,20 @@ app/
   src/Api/TimingApi.php PINy (pinsList/pinCreate/pinDelete, loginPin – relace kind 'pin' jen pro funkce s 'pin' => true), ldWavesSave,
                         timingState / timingPoll / timingPush / timingDevices / timingChecks (kolize: outcome.check) (dávka ≤100 událostí; duplicitní ID = původní výsledek; at = at_raw + offset,
                         mimo [teď−12 h, teď+5 s] čas serveru; cursor = pořadí příjmu)
+  src/Domain/Results.php výsledky všech disciplín (rozjížďky ze standings, LD/štafeta z Ld::project: ztráta, RUN/WAIT), podkategorie
+                        (sub_min, vnořené), celkové pořadí (body za místa, váhy), medailisté; people(race, view) přes Privacy
+  src/Api/PublicApi.php veřejný web a tabule: publicRaces, publicRace (people jen veřejný pohled, rozjížďky dle harmonogramu, LD živě,
+                        podkategorie bez nesouhlasících), publicPoll (rev); Příprava = NOT_FOUND
+  src/Api/ResultsApi.php resultsCfg / resultsCfgSave (settings.results), resultsExport (xlsx | csv, pohled export – ročník, bez kontaktů)
+  src/Ops/Xlsx.php      minimální zápis XLSX (ZipArchive, inlineStr) a CSV (BOM, středník)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
 public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
+                        zavod.php (veřejný web ?z=slug, &embed=1, &print=results|start|medals&d=…; bez z = seznam), tabule.php (?z=&d=&s=),
+                        ics.php (kalendář, ?z=slug),
                         manifest.webmanifest, sw.js (mezipaměť stránky a assets, API nikdy), api.php, .htaccess,
                         assets/ (sestavené Vite; .vite/manifest.json čte Page::assets – CSS a sdílené části vstupu)
 web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator),
+                        web/ (veřejný web; common.ts sdílí s tabulí: useRace, fmt, heatQueue, medals), board/ (tabule),
                         timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, common.tsx siréna/start/VRÁTIT, main.tsx LD, heats.tsx rozjížďky), static/ (zvuky, ikony → assets/)
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
 tools/                  gen-api.php (api.gen.ts), package.php (zip)

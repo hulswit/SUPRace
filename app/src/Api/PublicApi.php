@@ -1,0 +1,136 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Api;
+
+use Sup\Core\Db;
+use Sup\Core\I18n;
+use Sup\Domain\Ld;
+use Sup\Domain\Org;
+use Sup\Domain\Relay;
+use Sup\Domain\Results;
+use Sup\Domain\Schedule;
+
+/**
+ * Veřejný web závodu a tabule: přihlášení, rozjížďky (podle harmonogramu), výsledky, long distance živě, štafeta; kalendář závodů.
+ * Jen veřejný pohled: jméno, klub a stát jen se souhlasem se zveřejněním (jinak jen startovní číslo); nikdy ročník, kontakty, poznámky.
+ * Závod ve fázi Příprava není veřejný.
+ */
+final class PublicApi
+{
+    private const PERSON = '{ bib: number | null; name: string | null; club: string | null; nat: string | null; cat: string; sub: string | null; color: string; team?: boolean }';
+    public const ROW = '{ id: string; rank: number | null; pos: number | null; status: string; res: string; gap: string; fin: string; pts: number | null; ll: boolean; pen?: number }';
+    private const GROUP = '{ key: string; name: string; complete: boolean; rows: ' . self::ROW . '[]; subs?: { sub: string; rows: { id: string; rank: number | null; overall: number | null; status: string; res: string }[] }[] }';
+    public const RACE = '{ race: { slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; description: string; public_url: string; external: boolean }; '
+        . 'org: { name: string; color: string; ink: string }; rev: number; now: number; reg_open: boolean; '
+        . 'people: Record<string, ' . self::PERSON . '>; entries: { id: string; events: string[] }[]; '
+        . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
+        . 'heats: { code: string; name: string; base: string; starts: { id: string; seq: number; time: string; grp_name: string; name: string; type: string; round: number; heat: number; done: boolean; at: number | null; '
+        . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: string; mk: string; ll: boolean }[] }[]; planned: { seq: number; time: string; grp_name: string; name: string }[] }[]; '
+        . 'ld: { code: string; name: string; kind: string; closed: boolean; waves: { wave: number; start: number | null; count: number; course: number; cats: string[] }[]; '
+        . 'rows: { id: string; cat: string; cat_name: string; wave: number; state: string; start: number | null; fin: number | null; net: number | null; result: number | null; rank: number | null; status: string; pen: number }[] }[] }';
+
+    private static function race(string $slug): array
+    {
+        $r = Db::one('SELECT * FROM races WHERE slug = ?', [$slug]);
+        if (!$r || $r['status'] === 'prep') throw new ApiError('NOT_FOUND');
+        return $r;
+    }
+
+    /** Veřejná data závodu. */
+    public static function data(array $race): array
+    {
+        $settings = json_decode((string)$race['settings'], true) ?: [];
+        $en = I18n::lang() === 'en';
+        $people = Results::people($race, 'public');
+        $pub = [];
+        foreach ($people as $id => $p) $pub[$id] = ['bib' => $p['bib'], 'name' => $p['first'] !== null ? trim($p['first'] . ' ' . $p['last']) : null, 'club' => $p['club'], 'nat' => $p['nat'],
+            'cat' => (string)$p['cat'], 'sub' => $p['sub'] !== $p['code'] ? $p['sub'] : null, 'color' => $p['color']];
+        // týmy štafety: název veřejně, členové jen se souhlasem
+        foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'relay'", [$race['id']]) as $rev)
+            foreach (Relay::teams($race, $rev) as $t) $pub[$t['id']] = ['bib' => $t['bib'], 'name' => $t['name'], 'club' => implode(', ', array_map(fn($m) => ($people[$m['id']]['last'] ?? null) ?? ('#' . ($m['bib'] ?? '?')), $t['members'])),
+                'nat' => null, 'cat' => $en && $rev['name_en'] ? $rev['name_en'] : $rev['name'], 'sub' => null, 'color' => $t['color'], 'team' => true];
+        $entries = [];
+        $ev = [];
+        foreach (Db::all('SELECT ee.entry_id, re.code FROM entry_events ee JOIN race_events re ON re.id = ee.event_id WHERE re.race_id = ? ORDER BY re.sort', [$race['id']]) as $x) $ev[$x['entry_id']][] = $x['code'];
+        foreach ($people as $id => $p) if (!$p['cancelled']) $entries[] = ['id' => $id, 'events' => $ev[$id] ?? []];
+        // rozjížďky podle harmonogramu (bez seznamu závodníků z pohledu pořadatele – jména jsou v people)
+        $heats = [];
+        foreach (HeatsApi::states($race, $settings, $sched) as $h) {
+            $starts = array_map(fn($st) => ['id' => $st['id'], 'seq' => $st['seq'], 'time' => $st['time'], 'grp_name' => $st['grp_name'], 'name' => $st['name'], 'type' => $st['type'],
+                'round' => $st['round'], 'heat' => $st['heat'], 'done' => $st['done'], 'at' => $st['at'], 'rows' => array_map(fn($r) => ['id' => $r['id'], 'pos' => $r['pos'], 'place' => $r['place'],
+                    'time' => $r['time'], 'status' => $r['status'], 'mk' => $r['mk'], 'll' => $r['ll']], $st['rows'])], $h['starts']);
+            $planned = array_values(array_map(fn($it) => ['seq' => $it['seq'], 'time' => $it['time'], 'grp_name' => $it['grp_name'], 'name' => $it['name']],
+                array_filter($sched[Schedule::baseOf($h['code'])]['items'] ?? [], fn($it) => $it['planned'] && $it['code'] === $h['code'])));
+            $heats[] = ['code' => $h['code'], 'name' => $en && $h['name_en'] ? $h['name_en'] : $h['name'], 'base' => Schedule::baseOf($h['code']), 'starts' => $starts, 'planned' => $planned];
+        }
+        // long distance a štafeta živě
+        $ld = [];
+        foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind IN ('wave', 'relay') ORDER BY sort", [$race['id']]) as $e) {
+            $p = Ld::project($race, $e, $settings);
+            $ld[] = ['code' => $e['code'], 'name' => $en && $e['name_en'] ? $e['name_en'] : $e['name'], 'kind' => $e['kind'], 'closed' => $p['closed'], 'waves' => $p['waves'],
+                'rows' => array_map(fn($r) => ['id' => $r['id'], 'cat' => $r['cat'], 'cat_name' => $r['cat_name'], 'wave' => $r['wave'], 'state' => $r['state'], 'start' => $r['start'], 'fin' => $r['fin'],
+                    'net' => $r['net'], 'result' => $r['result'], 'rank' => $r['rank'], 'status' => $r['status'], 'pen' => $r['pen']], $p['rows'])];
+        }
+        return [
+            'race' => ['slug' => $race['slug'], 'name' => $race['name'], 'name_en' => $race['name_en'], 'place' => $race['place'], 'date_from' => $race['date_from'], 'date_to' => $race['date_to'],
+                'status' => $race['status'], 'description' => (string)($settings['description'] ?? ''), 'public_url' => (string)($settings['public_url'] ?? ''), 'external' => (bool)$race['external']],
+            'org' => array_intersect_key(Org::public(), array_flip(['name', 'color', 'ink'])), 'rev' => (int)$race['rev'], 'now' => (int)floor(microtime(true) * 1000),
+            'reg_open' => RegApi::state($race, $settings)['open'],
+            'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs(Results::forRace($race, $people), $people), 'heats' => $heats, 'ld' => $ld,
+        ];
+    }
+
+    /** Podkategorie prozrazují věk: závodník bez souhlasu se zveřejněním v nich není vidět (místa ostatních zůstávají, jak jsou). */
+    private static function hideSubs(array $res, array $people): array
+    {
+        $f = function (array $groups) use ($people) {
+            foreach ($groups as &$g) {
+                foreach ($g['subs'] ?? [] as $k => $sub) $g['subs'][$k]['rows'] = array_values(array_filter($sub['rows'], fn($r) => $people[$r['id']]['consent'] ?? false));
+                if (isset($g['subs'])) $g['subs'] = array_values(array_filter($g['subs'], fn($x) => $x['rows']));
+                foreach ($g['rows'] as &$r) unset($r['sum']);
+                unset($r);
+            }
+            return $groups;
+        };
+        foreach ($res['events'] as &$e) $e['groups'] = $f($e['groups']);
+        unset($e);
+        if ($res['overall']) $res['overall'] = ['discs' => $res['overall']['discs'], 'groups' => $f($res['overall']['groups'])];
+        return $res;
+    }
+
+    public static function fns(): array
+    {
+        return [
+            'publicRaces' => [
+                'auth' => 'public',
+                'ret' => '{ slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; external: boolean; url: string; events: string[] }[]',
+                'run' => function () {
+                    $rows = Db::all("SELECT r.slug, r.name, r.name_en, r.place, r.date_from, r.date_to, r.status, r.external, r.settings,
+                        (SELECT GROUP_CONCAT(code, ',') FROM (SELECT code FROM race_events WHERE race_id = r.id ORDER BY sort)) AS events
+                        FROM races r WHERE r.status <> 'prep' ORDER BY r.date_from DESC, r.name");
+                    return array_map(function ($r) {
+                        $url = (string)((json_decode((string)$r['settings'], true) ?: [])['public_url'] ?? '');
+                        unset($r['settings']);
+                        return ['external' => (bool)$r['external'], 'url' => preg_match('~^https?://~i', $url) ? $url : '', 'events' => $r['events'] ? explode(',', $r['events']) : []] + $r;
+                    }, $rows);
+                },
+            ],
+            'publicRace' => [
+                'auth' => 'public', 'rate' => [1200, 600],
+                'args' => ['slug' => ['type' => 'string', 'max' => 80]],
+                'ret' => self::RACE,
+                'run' => fn(array $a) => self::data(self::race($a['slug'])),
+            ],
+            'publicPoll' => [
+                'auth' => 'public', 'rate' => [2400, 600],
+                'args' => ['slug' => ['type' => 'string', 'max' => 80], 'rev' => ['type' => 'int', 'min' => -1]],
+                'ret' => '{ rev: number; changed: boolean }',
+                'run' => function (array $a) {
+                    $rev = (int)self::race($a['slug'])['rev'];
+                    return ['rev' => $rev, 'changed' => $rev !== $a['rev']];
+                },
+            ],
+        ];
+    }
+}
