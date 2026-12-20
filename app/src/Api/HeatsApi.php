@@ -130,6 +130,7 @@ final class HeatsApi
                 'ret' => '{ people: number; heats: number; message: string }',
                 'run' => function (array $a) {
                     $ev = self::ev($a['race_id'], $a['event_id']);
+                    \Sup\Fed\Seeding::refresh(self::race($a['race_id']));   // nasazení z rankingu zmrazeného k datu závodu
                     $r = Heats::seed(self::race($a['race_id']), $ev, $a['grp'] ?? null, $a['force']);
                     Schedule::dropManual($a['race_id'], $ev['code'], $a['grp'] ?? null);
                     Audit::log('heats.seed', $a['event_id'], ['grp' => $a['grp'] ?? null, 'force' => $a['force']] + $r, $a['race_id']);

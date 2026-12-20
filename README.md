@@ -45,6 +45,13 @@ app/
                         podkategorie bez nesouhlasících), publicPoll (rev); Příprava = NOT_FOUND
   src/Api/ResultsApi.php resultsCfg / resultsCfgSave (settings.results), resultsExport (xlsx | csv, pohled export – ročník, bez kontaktů)
   src/Ops/Xlsx.php      minimální zápis XLSX (ZipArchive, inlineStr) a CSV (BOM, středník)
+  src/Fed/               federace (převzato z 0.21 beze změny pravidel): PointSystems (tabulka ČFSAS, poměrné řady), Series (přepočet do series_results,
+                        pořadí, podkategorie, shoda, duplicity), FieldQuality (body vítěze podle kvality pole, rekurzivně do minulosti), Ranking (období,
+                        N nejlepších, počáteční ranking, k datu, stát, pozice pro nasazení; cache data/cache/ranking-*.json), Source (výsledky závodu
+                        v aplikaci i mimo ni ve skupinách 0.21), People (osoby, fed_links), Seeding (nasazení přihlášek z rankingu), ExtImport (rozbor
+                        a napojení výsledků mimo aplikaci), Parse (disciplína, kategorie, pohlaví, stát), Calendar (kalendář, kolize, úkoly)
+  src/Api/FedApi.php    fedHome, fedCalendar, pointSystem*, series*, ranking*, ext*, veřejně publicCalendar / publicSeries / publicRanking / publicExt
+  src/Ops/Sheet.php     čtení .xlsx (první list) / .csv / vloženého textu
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
 public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
                         zavod.php (veřejný web ?z=slug, &embed=1, &print=results|start|medals&d=…; bez z = seznam), tabule.php (?z=&d=&s=),
@@ -52,8 +59,8 @@ public/                 kořen webu: index.php (administrace), prihlaska.php (ve
                         manifest.webmanifest, sw.js (mezipaměť stránky a assets, API nikdy), api.php, .htaccess,
                         assets/ (sestavené Vite; .vite/manifest.json čte Page::assets – CSS a sdílené části vstupu)
 web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator),
-                        web/ (veřejný web; common.ts sdílí s tabulí: useRace, fmt, heatQueue, medals), board/ (tabule),
-                        timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, common.tsx siréna/start/VRÁTIT, main.tsx LD, heats.tsx rozjížďky), static/ (zvuky, ikony → assets/)
+                        web/ (veřejný web, fed.tsx = kalendář federace, seriál, ranking, výsledky mimo aplikaci; common.ts sdílí s tabulí: useRace, fmt, heatQueue, medals), board/ (tabule),
+                        admin/fed.tsx (federace), timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, common.tsx siréna/start/VRÁTIT, main.tsx LD, heats.tsx rozjížďky), static/ (zvuky, ikony → assets/)
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
 tools/                  gen-api.php (api.gen.ts), package.php (zip)
 ```

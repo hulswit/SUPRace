@@ -1,6 +1,6 @@
 {
-  "_c-common-BX9YFzpC.js": {
-    "file": "c-common-BX9YFzpC.js",
+  "_c-common-BSbMoG9T.js": {
+    "file": "c-common-BSbMoG9T.js",
     "name": "common",
     "imports": [
       "_c-index-kYZObUnw.js"
@@ -47,7 +47,7 @@
     "imports": [
       "_c-index-kYZObUnw.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-common-BX9YFzpC.js"
+      "_c-common-BSbMoG9T.js"
     ],
     "css": [
       "board.css"
@@ -86,7 +86,7 @@
     "isEntry": true,
     "imports": [
       "_c-index-kYZObUnw.js",
-      "_c-common-BX9YFzpC.js"
+      "_c-common-BSbMoG9T.js"
     ],
     "css": [
       "web.css"

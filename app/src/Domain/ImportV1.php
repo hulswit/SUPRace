@@ -75,7 +75,7 @@ final class ImportV1
     /** Smaže závody, osoby, kluby a mapu (uživatelé zůstanou) – pro opakovaný převod. */
     public static function wipeTarget(): void
     {
-        foreach (['v1_map', 'consents', 'memberships', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
+        foreach (['v1_map', 'consents', 'memberships', 'series', 'point_systems', 'fed_links', 'rank_requests', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
     }
 
     public function run(): array
@@ -93,6 +93,7 @@ final class ImportV1
             $this->ld();
             $this->heats();
             $this->consents();
+            $this->fed();
             $this->saveMap();
             Audit::log('import.v1', null, $this->stats);
             return $this->stats;
@@ -104,6 +105,12 @@ final class ImportV1
     private function has(string $table): bool
     {
         return (bool)$this->src->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = " . $this->src->quote($table))->fetchColumn();
+    }
+
+    private function hasCol(string $table, string $col): bool
+    {
+        foreach ($this->src->query('PRAGMA table_info(' . $table . ')')->fetchAll() as $c) if ($c['name'] === $col) return true;
+        return false;
     }
 
     private function rows(string $sql): array { return $this->src->query($sql)->fetchAll(); }
@@ -290,6 +297,7 @@ final class ImportV1
                 'note' => ($e['note'] ?? '') !== '' ? $e['note'] : null, 'consent_publish' => (int)$e['consent_public'], 'consent_photo' => (int)($e['consent_photo'] ?? 0),
                 'seq' => (int)$e['seq'], 'pay_method' => $e['pay_method'], 'paid_at' => $e['paid_at'], 'discount' => $e['discount'], 'currency' => $e['currency'] ?: 'CZK',
                 'team_name' => $e['cteam'] ?? '', 'via' => $e['via'] ?? '', 'seed' => isset($e['ranking']) && $e['ranking'] !== null && (int)$e['ranking'] > 0 ? (int)$e['ranking'] : null,
+                'seed_src' => in_array($e['ranking_src'] ?? '', ['manual', 'cleared', 'rank'], true) ? $e['ranking_src'] : '',
                 'created_at' => (int)$e['registered_at'], 'updated_at' => (int)$e['updated_at'],
             ]);
             $this->map['entry'][$e['id']] = $id;
@@ -494,6 +502,109 @@ final class ImportV1
                 'entry_id' => $c['entry_id'] ? ($this->map['entry'][$c['entry_id']] ?? null) : null,
                 'actor' => $c['actor'], 'policy' => $c['policy'], 'created_at' => (int)$c['created_at']]);
             $this->stat('consents');
+        }
+    }
+
+    /**
+     * Federace (2.6.0): bodovací systémy, seriály se zařazením závodů, nastavení a zařazení závodů do rankingu, počáteční ranking osob,
+     * výsledky závodů mimo aplikaci s evidencí importů, ruční spojení osob, žádosti závodníků (jen údaje, soubory zůstávají v 0.21).
+     */
+    private function fed(): void
+    {
+        $now = $this->now;
+        $fed = Config::get('fed', []);
+        foreach (['rank_weeks' => 'int', 'rank_best' => 'int', 'rank_fq' => 'json', 'nat_default' => 'str'] as $k => $t) {
+            $v = $this->setting($k);
+            if ($v === null || $v === '') continue;
+            $key = $k === 'nat_default' ? 'nat' : $k;
+            $fed[$key] = $t === 'int' ? (int)$v : ($t === 'json' ? (json_decode($v, true) ?: []) : strtoupper($v));
+        }
+        if ($fed) Config::set('fed', $fed);
+        // počáteční ranking osob
+        if ($this->hasCol('persons', 'rank_open')) foreach ($this->rows('SELECT id, rank_open, rank_kids FROM persons WHERE rank_open IS NOT NULL OR rank_kids IS NOT NULL') as $p) {
+            $pid = $this->map['person'][$p['id']] ?? null;
+            if (!$pid) continue;
+            Db::exec('UPDATE persons SET rank_open = COALESCE(rank_open, ?), rank_kids = COALESCE(rank_kids, ?) WHERE id = ?',
+                [$p['rank_open'] !== null ? (int)$p['rank_open'] : null, $p['rank_kids'] !== null ? (int)$p['rank_kids'] : null, $pid]);
+            $this->stat('persons_rank');
+        }
+        if (!$this->has('series')) return;
+        // bodovací systémy
+        if ($this->has('point_systems')) foreach ($this->rows('SELECT * FROM point_systems ORDER BY id') as $ps) {
+            $id = $this->id((int)$ps['created_at']);
+            Db::insert('point_systems', ['id' => $id, 'name' => $ps['name'], 'descr' => (string)$ps['descr'], 'kind' => $ps['kind'] === 'table' ? 'table' : 'ratio',
+                'data' => $ps['data'] ?: '{}', 'is_default' => (int)$ps['is_default'], 'created_by' => (string)$ps['created_by'],
+                'created_at' => (int)$ps['created_at'], 'updated_at' => (int)$ps['updated_at']]);
+            $this->map['point_system'][$ps['id']] = $id;
+            $this->stat('point_systems');
+        }
+        // seriály
+        foreach ($this->rows('SELECT * FROM series ORDER BY id') as $sr) {
+            $id = $this->id((int)$sr['created_at']);
+            $slug = $sr['slug']; $i = 2;
+            while (Db::val('SELECT 1 FROM series WHERE slug = ?', [$slug])) $slug = $sr['slug'] . '-' . $i++;
+            Db::insert('series', ['id' => $id, 'slug' => $slug, 'name' => $sr['name'], 'year' => (int)$sr['year'],
+                'status' => in_array($sr['status'], ['active', 'archive', 'hidden'], true) ? $sr['status'] : 'active', 'rules' => $sr['rules'] ?: '{}',
+                'short' => (string)($sr['short'] ?? ''), 'main' => (int)($sr['main'] ?? 0),
+                'point_system_id' => isset($sr['point_system']) && $sr['point_system'] !== null ? ($this->map['point_system'][$sr['point_system']] ?? null) : null,
+                'created_at' => (int)$sr['created_at'], 'updated_at' => (int)$sr['updated_at']]);
+            $this->map['series'][$sr['id']] = $id;
+            $this->stat('series');
+        }
+        foreach ($this->rows('SELECT * FROM series_races ORDER BY series_id, race_id') as $x) {
+            $sid = $this->map['series'][$x['series_id']] ?? null; $rid = $this->map['race'][$x['race_id']] ?? null;
+            if (!$sid || !$rid) continue;
+            Db::insert('series_races', ['series_id' => $sid, 'race_id' => $rid, 'open' => (int)$x['cup_open'], 'sport' => (int)$x['cup_sport'], 'final' => (int)($x['final'] ?? 0),
+                'value_mode' => ($x['value_mode'] ?? '') === 'field' ? 'field' : 'fixed', 'created_at' => (int)$x['created_at']]);
+            $this->stat('series_races');
+        }
+        // ranking a skryté závody
+        if ($this->hasCol('races', 'rank_on')) foreach ($this->rows('SELECT * FROM races') as $r) {
+            $rid = $this->map['race'][$r['id']] ?? null;
+            if (!$rid) continue;
+            Db::update('races', ['rank_on' => (int)($r['rank_on'] ?? 0), 'rank_open' => (int)($r['rank_open'] ?? 0), 'rank_sport' => (int)($r['rank_sport'] ?? 0),
+                'rank_series' => !empty($r['rank_series']) ? ($this->map['series'][$r['rank_series']] ?? null) : null,
+                'rank_mode' => ($r['rank_mode'] ?? '') === 'field' ? 'field' : 'fixed', 'hidden' => $r['status'] === 'hidden' ? 1 : 0], 'id = ?', [$rid]);
+        }
+        // výsledky závodů mimo aplikaci
+        if ($this->has('ext_results')) {
+            $seq = 0;
+            foreach ($this->rows('SELECT * FROM ext_results ORDER BY id') as $x) {
+                $rid = $this->map['race'][$x['race_id']] ?? null;
+                if (!$rid) continue;
+                $pid = $x['person_id'] !== null ? ($this->map['person'][$x['person_id']] ?? null) : null;
+                Db::insert('ext_results', ['id' => Ulid::new(), 'race_id' => $rid, 'disc' => $x['disc'], 'cat' => $x['cat'], 'gender' => $x['gender'],
+                    'place' => $x['place'] !== null ? (int)$x['place'] : null, 'status' => (string)$x['status'], 'first_name' => $x['first_name'], 'last_name' => $x['last_name'],
+                    'birth_year' => $x['birth_year'] !== null ? (int)$x['birth_year'] : null, 'club' => (string)$x['club'], 'member_no' => (string)$x['member_no'],
+                    'nat' => (string)$x['nat'], 'time' => (string)$x['time'], 'person_id' => $pid, 'pub' => (int)($x['pub'] ?? 1), 'seq' => ++$seq]);
+                $this->stat('ext_results');
+            }
+        }
+        if ($this->has('imports')) foreach ($this->rows('SELECT * FROM imports ORDER BY id') as $l) {
+            $rid = $this->map['race'][$l['race_id']] ?? null;
+            if (!$rid) continue;
+            Db::insert('ext_imports', ['id' => $this->id((int)$l['created_at']), 'race_id' => $rid, 'created_at' => (int)$l['created_at'], 'actor' => (string)$l['actor'],
+                'action' => (string)$l['action'], 'file' => (string)$l['file'], 'discs' => (string)$l['discs'], 'rows_n' => (int)$l['rows_n'], 'skipped' => (int)$l['skipped']]);
+        }
+        // ruční spojení osob (klíče 0.21 → osoby přes person_keys)
+        if ($this->has('series_links')) {
+            $keys = [];
+            if ($this->has('person_keys')) foreach ($this->rows('SELECT pkey, person_id FROM person_keys') as $k) $keys[$k['pkey']] = $this->map['person'][$k['person_id']] ?? null;
+            foreach ($this->rows('SELECT * FROM series_links ORDER BY id') as $l) {
+                $a = $keys[$l['link_to']] ?? null; $b = $keys[$l['person']] ?? null;
+                if (!$a || !$b || $a === $b) continue;
+                Db::exec('INSERT OR IGNORE INTO fed_links (person_id, link_to, created_by, created_at) VALUES (?, ?, ?, ?)', [$b, $a, (string)$l['created_by'], (int)$l['created_at']]);
+                $this->stat('fed_links');
+            }
+        }
+        // žádosti závodníků (údaje; výsledková listina zůstává v datech 0.21)
+        if ($this->has('rank_requests')) foreach ($this->rows('SELECT * FROM rank_requests ORDER BY id') as $q) {
+            $data = array_intersect_key($q, array_flip(['race_name', 'date_from', 'place', 'disc', 'category', 'gender', 'place_no', 'starters', 'result_url', 'file_name', 'note',
+                'value_open', 'value_sport', 'answer', 'resolved_by']));
+            Db::insert('rank_requests', ['id' => $this->id((int)$q['created_at']), 'person_id' => $this->map['person'][$q['person_id']] ?? null, 'status' => (string)$q['status'],
+                'race_id' => $q['race_id'] ? ($this->map['race'][$q['race_id']] ?? null) : null, 'data' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'created_at' => (int)$q['created_at'], 'resolved_at' => $q['resolved_at'] ? (int)$q['resolved_at'] : null]);
+            $this->stat('rank_requests');
         }
     }
 

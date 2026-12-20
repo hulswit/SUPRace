@@ -352,6 +352,37 @@ Vše je v **Závod → Výsledky**.
 Co je veřejně vidět: jméno, klub a stát jen se souhlasem se zveřejněním, jinak jen startovní číslo; ročník, kontakty a poznámky nikdy.
 Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by věk), jeho umístění se ale počítá.
 
+## Federace (od 2.6.0)
+
+Horní menu **Federace** (správce). Pravidla výpočtu jsou stejná jako v 0.21.
+
+- **Přehled:** sezóna (závody, přihlášky, osoby, seriály), probíhající a nejbližší závod, **Ke schválení** (závody mimo aplikaci bez výsledků,
+  proběhlé závody v seriálu bez konečných výsledků, závody bez pořadatele, kolize termínů, závody k archivaci, možná stejní závodníci, uživatelé
+  bez hesla – klepnutím se rozbalí s odkazy) a průběžné pořadí hlavního seriálu.
+- **Kalendář:** závody roku po měsících (i mimo aplikaci a skryté), seriály, pořadatelé, počty přihlášek, kolize termínů, tisk.
+- **Seriály:** *+ Nový seriál* – název, rok (věk pro podkategorie), stav (skrytý = není veřejně), zkratka, hlavní seriál, bodovací systém,
+  pravidla (v disciplíně / celkově nejlepších, boduje se od N startujících, para seriál, výchozí body vítěze) a parametry **kvality startovního pole**.
+  V seriálu: zařazení závodu (i mimo aplikaci, i z předchozího roku), **Body** (pevně / podle kvality pole, Open + Děti a Sport, finále), *Vyřadit*,
+  stav disciplín po přepočtu, pořadí celkově, v podkategoriích a po disciplínách (klepnutím na závodníka detail se škrtnutými výsledky),
+  **Možná stejní závodníci → Spojit**, *⟳ Přepočítat*, export Excel / CSV, *Veřejně ↗*. Body se přepočítají samy po změně výsledků.
+- **Ranking:** období a počet nejlepších výsledků (*⚙ Nastavení*, i parametry kvality pole pro závody bez seriálu), *K datu*, výběr státu,
+  **Závody v rankingu** (zaškrtnutí, hodnota pevně / podle kvality pole, vlastní hodnota, seriál hodnoty, *Zařadit / Vyřadit celý seriál*),
+  tabulky Muži, Ženy, Chlapci, Dívky, Sport, Prone, export Excel. Kdo nemá body, řadí se podle počátečního rankingu.
+  **Nasazení přihlášek** se doplňuje samo z rankingu (do dne závodu dnešní, potom zmrazený k datu závodu) – při uložení přihlášky,
+  při změně rankingu a před nasazením rozjížděk. Ručně zadané nebo vymazané nasazení má přednost.
+- **Bodovací systémy:** vestavěná tabulka ČFSAS (zamčená) a vlastní poměrné řady (vložit čísla, buňky Místo / Body z Excelu, nebo nahrát
+  .xlsx / .csv), konec řady 0 bodů nebo body posledního místa, výchozí systém pro nové seriály a závody bez seriálu, duplikovat, smazat nepoužívaný.
+- **Závod mimo aplikaci:** *Závody → + Závod mimo aplikaci* (název, termín, místo, země, web, popis, disciplíny, skrytý, seriály s body vítěze).
+  Na stránce závodu **Import výsledků**: soubor .xlsx / .csv nebo vložená tabulka z Excelu (české i anglické sloupce, „Novák, Petr“,
+  kategorie a pohlaví v jednom sloupci, pořadí dopočte z celkového pořadí nebo času), **Náhled** s napojením na osoby (✓ v evidenci,
+  ⚠ podobné jméno – vyberte osobu, nová osoba) a body v seriálech, **Uložit výsledky** nahradí jen disciplíny ze souboru.
+  Dále uložené výsledky po disciplínách (*Smazat* disciplínu), export (Excel ve formátu importu), historie importů, *Smazat závod*.
+- **Veřejně:** `zavod.php` = kalendář federace se záložkami **Závody** (nadcházející / proběhlé / vše, sezóna, seriál, hledání, štítky seriálů
+  s body vítěze, přihláška, výsledky, odběr kalendáře), **Seriály** (`?serial=…`) a **Ranking** (`?ranking=1`, k datu, stát).
+  Výsledky závodu mimo aplikaci: `zavod.php?z=<zkratka>`. Veřejně bez ročníků a členských čísel; v seriálech a rankingu bez souhlasu
+  se zveřejněním „Jméno nezveřejněno“. Skryté závody a seriály se nezobrazují.
+- **Žádosti závodníků** o započítání závodu mimo federaci jsou převedené z 0.21 (vidí se na stránce Ranking); formulář přijde s účty závodníků.
+
 ## Osoby a kluby (správce)
 
 - **Osoby:**
@@ -374,6 +405,11 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.5.0 na 2.6.0:** Federace – seriály, bodovací systémy, ranking, závody mimo aplikaci, rozcestník a kalendář (viz Federace).
+Nové menu **Federace**, `zavod.php` bez zkratky je kalendář federace. **Databáze se mění** (migrace 007: bodovací systémy, seriály,
+výsledky mimo aplikaci, ranking závodů a osob, spojení osob, žádosti, původ nasazení). Migrace se provede sama.
+Data federace z 0.21 převedete opakovaným **Převodem dat** se zaškrtnutím **Smazat dosavadní závody, osoby a kluby** (smaže i údaje zadané ve v2).
 
 **Z verze 2.4.0 na 2.5.0:** Veřejný web závodu, tabule, tisk, export a kalendář (viz Veřejný web, tabule a výstupy).
 Nová záložka **Výsledky** u závodu a stránky `zavod.php`, `tabule.php`, `ics.php`. **Databáze se nemění.**

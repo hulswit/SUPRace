@@ -167,6 +167,10 @@ final class EntriesApi
             'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']), 'seed' => $a['seed'] ?? null,
             'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'updated_at' => $now];
         if ($a['paid'] && !($old['paid'] ?? 0)) $row['paid_at'] = date('Y-m-d');
+        // nasazení: ruční zadání má přednost před rankingem, ruční vymazání ranking už nedoplní
+        $oldSeed = isset($old['seed']) ? (int)$old['seed'] : null;
+        if (!$old) $row['seed_src'] = $row['seed'] !== null ? 'manual' : '';
+        elseif ($row['seed'] !== $oldSeed) $row['seed_src'] = $row['seed'] !== null ? 'manual' : ($oldSeed !== null ? 'cleared' : $old['seed_src']);
         if ($old) {
             Db::update('entries', $row, 'id = ?', [$old['id']]);
             $id = $old['id'];
@@ -183,6 +187,7 @@ final class EntriesApi
         Db::update('persons', ['consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo']], 'id = ?', [$pid]);
         Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$id]);
         foreach ($evIds as $ev) Db::insert('entry_events', ['entry_id' => $id, 'event_id' => $ev]);
+        \Sup\Fed\Seeding::refresh(Db::one('SELECT * FROM races WHERE id = ?', [$rid]));
         Audit::log($old ? 'entry.save' : 'entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
         return Rows::entries($rid, $id)[0];
     }

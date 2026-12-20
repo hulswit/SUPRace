@@ -12,7 +12,8 @@ final class Clubs
     public static function norm(string $s): string
     {
         $s = mb_strtolower(trim($s));
-        $t = class_exists(\Transliterator::class) ? \Transliterator::create('Any-Latin; Latin-ASCII') : null;
+        static $t = false;
+        if ($t === false) $t = class_exists(\Transliterator::class) ? \Transliterator::create('Any-Latin; Latin-ASCII') : null;
         $s = $t ? (string)$t->transliterate($s) : (string)iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
         $s = preg_replace('/[^a-z0-9]+/', ' ', $s);
         return trim((string)preg_replace('/\s+/', ' ', (string)$s));

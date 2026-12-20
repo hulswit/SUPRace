@@ -224,6 +224,7 @@ final class RegApi
             Db::insert('consents', ['id' => Ulid::new(), 'person_id' => $pid, 'kind' => $kind, 'value' => (int)$v, 'source' => 'web', 'race_id' => $race['id'], 'entry_id' => $id,
                 'actor' => 'web', 'policy' => $policy, 'created_at' => $now]);
         Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$race['id']]);
+        try { \Sup\Fed\Seeding::refresh($race); } catch (\Throwable $e) { error_log('[sup2] seeding: ' . $e->getMessage()); }
         Audit::log($old ? 'entry.web_update' : 'entry.web', $id, ['who' => '#' . $seq . ' ' . $in['first_name'] . ' ' . $in['last_name'], 'events' => $codes], $race['id']);
 
         $cfg = Fees::cfg($race, $s, array_column($events, 'code'));

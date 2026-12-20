@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.6.0 ✅ federace: seriály, bodovací systémy, ranking, závody mimo aplikaci, rozcestník a kalendář
 - 2.5.0 ✅ veřejný web závodu, tabule, tisk, export Excel/CSV, kalendář ICS
 - 2.4.0 ✅ závod bez internetu na notebooku (telefony přes Wi-Fi), víc zařízení, kontrola kolizí
 - 2.3.1 ✅ harmonogram, přesun a zařazení do rozjížďky, štafety
@@ -30,6 +31,21 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.6.0 (20. 12. 2026) – federace
+
+- Pokyn: „Nejprve doděláme správu federace. Seriály, ranking, bodovací systémy, ...“
+- Rozhodnutí (odpovědi uživatele):
+  - **Rozsah:** seriály + bodovací systémy, ranking, závody mimo aplikaci, rozcestník a kalendář federace.
+  - **Pravidla:** převzít 1:1 z 0.21 (ověřeno na skutečných datech – body všech seriálů ČP 2024–2027 i ranking sedí do bodu).
+  - **Převod:** všechna data federace (seriály, zařazení a body vítěze, bodovací systémy, nastavení a zařazení rankingu, počáteční ranking,
+    závody mimo aplikaci s výsledky a historií importů, ruční spojení osob, nasazení přihlášek a jeho původ).
+  - **Žádosti závodníků:** jen převést uložené; formulář přijde s účty závodníků.
+- Rozdíly proti 0.21:
+  - Osoba ve výsledcích = záznam v evidenci osob (u importu se napojí podle čísla, jména a roku, jinak vznikne nová); „Spojit“ osoby sloučí,
+    nejde-li to (dva členové, přihlášky na stejný závod), jen je spojí pro seriály a ranking.
+  - Para seriál boduje i long distance para závodu v aplikaci (0.21 tam kvůli chybě body nedala).
+  - Skrytý závod (races.hidden) místo stavu „skrytý“.
 
 ## 2.5.0 (20. 12. 2026) – veřejný web a výstupy
 

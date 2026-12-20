@@ -46,6 +46,8 @@ final class Fields
             'consent_gdpr' => self::ORG_ONLY,
             'consent_photo' => self::ORG_ONLY,
             'member' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
+            'rank_open' => ['organizer' => true, 'export' => true, 'offline' => true],   // počáteční ranking
+            'rank_kids' => ['organizer' => true, 'export' => true, 'offline' => true],
             'source' => self::ORG_ONLY,
             'created_at' => self::ORG_ONLY,
             'updated_at' => self::ORG_ONLY,
@@ -67,6 +69,7 @@ final class Fields
             'consent_photo' => self::ORG_ONLY,
             'seq' => ['organizer' => true, 'export' => true, 'offline' => true],
             'seed' => ['organizer' => true, 'timing' => true, 'export' => true, 'offline' => true],
+            'seed_src' => ['organizer' => true, 'offline' => true],
             'pay_method' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'paid_at' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'discount' => ['organizer' => true, 'coach' => true, 'offline' => true],
