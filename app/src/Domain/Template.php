@@ -20,6 +20,8 @@ final class Template
         'R' => ['relay', 'Štafeta', 'Relay', 7],
     ];
     public const PRONE = ['PS', 'PT', 'PL'];
+    /** Dítě: nejvýš tolik let v roce závodu (Děti, náhrada kohokoli ve štafetě). */
+    public const KIDS_MAX_AGE = 15;
 
     /** Sady čísel: název => [anglicky, barva, pořadí]. Děti a Open zvlášť podle pohlaví, Sport a ParaSup společně. */
     public const NUMBER_SETS = [

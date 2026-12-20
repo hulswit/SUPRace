@@ -25,7 +25,12 @@ app/
   src/Domain/Planner.php plánovač vyřazovacího formátu (převzatý z 0.21 beze změny pravidel)
   src/Domain/Heats.php  rozjížďky: skupiny (kategorie), nasazení (had, bodovaná kola, seedAvoid), postup Q + q, finále, lucky losers (počítané),
                         body, para jízdy, pořadí; project() = stav z starts/start_slots + událostí hstart / hcancel / tap / hstatus / result / void
-  src/Api/HeatsApi.php  heatsState (i PIN), heatsFormatSave, heatsPlans, heatsSeed, heatsAdvance, heatsUndo; výsledky přes timingPush
+  src/Domain/Schedule.php harmonogram (0.21 Race\Schedule): základ S (S + PS) a T (T + PT), settings.schedule[S|T], plánovaná kola podle plánu skupiny,
+                        časy (kola okruhu, pauza, zpoždění, pevný začátek kola), ruční pořadí (uid kód|skupina|kolo|rozjížďka), kontroly
+  src/Domain/Relay.php  štafety: týmy (teams, team_members po úsecích), kontrola složení; měření = Ld::project se závodníky = týmy
+  src/Api/HeatsApi.php  heatsState (i PIN; starty seřazené a očíslované podle harmonogramu + schedule), heatsFormatSave, heatsPlans, heatsSeed,
+                        heatsAdvance, heatsUndo, heatsMove, heatsAddOptions, heatsAdd, scheduleSave, scheduleOrder; výsledky přes timingPush
+  src/Api/RelayApi.php  relayState, relayCfgSave (race_events R .format), teamSave, teamDelete, teamPaid
   src/Api/TimingApi.php PINy (pinsList/pinCreate/pinDelete, loginPin – relace kind 'pin' jen pro funkce s 'pin' => true), ldWavesSave,
                         timingState / timingPoll / timingPush (dávka ≤100 událostí; duplicitní ID = původní výsledek; at = at_raw + offset,
                         mimo [teď−12 h, teď+5 s] čas serveru; cursor = pořadí příjmu)

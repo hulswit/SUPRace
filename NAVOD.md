@@ -1,14 +1,15 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.3.0**:
+Verze **2.3.1**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **závody** s disciplínami, kategoriemi a sadami čísel,
 - **přihlášky** (i veřejný formulář se startovným), **osoby** a **kluby**,
 - **časomíra long distance** na telefonu, i bez signálu,
-- **rozjížďky** (sprint, technical race, prone, para jízdy) v administraci i v časomíře.
+- **rozjížďky** (sprint, technical race, prone, para jízdy) s harmonogramem v administraci i v časomíře,
+- **štafety**.
 
-Harmonogram, štafety, veřejné výsledky a další přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
+Veřejné výsledky a další přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
 Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdoménu a vlastní data, navzájem se neovlivňují.
 
 ## Co hosting musí umět
@@ -252,6 +253,31 @@ V časomíře:
 - **Další kolo →:** po dojetí kola nasadí další kolo podle plánu (nebo finále podle bodů). **Smazat poslední kolo** vrátí skupinu o kolo zpět.
 - **Lucky losers:** jakmile dojede nižší finále, jeho nejlepší se sami objeví ve vyšším finále (značka LL).
 - **Pořadí** skupiny: konečné po dojetí finále, do té doby průběžné.
+- **Přesun závodníka** (od 2.3.1): klepnutím na závodníka v rozjížďce, která ještě nejela, ho přesunete do jiné rozjížďky téhož kola.
+- **Pozdě přihlášení** (od 2.3.1): u skupiny jsou uvedení jako nenasazení s tlačítkem **+ jméno**. Zařadí se do rozjížďky 1. kola
+  (předvybraná je nejméně plná), u bodovaných kol a para jízd do rozjížďky v každém kole. Jen dokud ty rozjížďky nejely.
+
+**Harmonogram** (od 2.3.1, v záložce Rozjížďky čip 🕒 Harmonogram – Sprint / Technical; Prone a para jízdy jsou v něm také):
+- **Nastavení:** začátek, délka jízdy (min), přechod mezi jízdami, polední pauza (jízda, která by ji nestihla, jede až po ní),
+  pořadí jízd po kategoriích nebo střídavě, pauza mezi koly kategorie a konec dne (obojí jen upozorní).
+- **Kola okruhu:** minuty na kolo okruhu a počet kol v rozjížďce (R), semifinále (SF), finále A a nižších finále – pro všechny i
+  zvlášť pro kategorii. Délka jízdy = kola × minuty + přechod; bez minut se použije délka jízdy.
+- **Pevný začátek kola** (R1, R2, SF, F) a **pořadí kategorií** (↑ ↓).
+- **Jízdy:** čas od–do, skupina, počet závodníků; kola, která ještě nejsou nasazená, jsou „plánováno“ podle plánu skupiny.
+  Šipkami ↑ ↓ změníte pořadí (odjeté jízdy se nehýbou, kola kategorie musí jít za sebou). **Automatické pořadí** ruční změny zruší.
+  Přenasazená skupina se vrátí do automatického pořadí.
+- **+5 / +10 min:** zpoždění všech čekajících jízd; **Zrušit zpoždění**.
+- Čísla jízd (#) a časy z harmonogramu vidí i časomíra.
+
+## Štafeta (od 2.3.1)
+
+**Závod → Štafeta** (u závodu s disciplínou Štafeta):
+- **Nastavení:** členů týmu, nejvýš dospělých mužů a žen (dítě do 15 let v roce závodu může nahradit kohokoli), startovné za tým, popis trati.
+- **Nový tým:** název a členové v pořadí úseků (hledání podle jména, čísla nebo klubu). Člen musí být přihlášený na závod
+  (do štafety nemusí mít disciplínu Štafeta) a smí být jen v jednom týmu. **Číslo týmu** = číslo člena na posledním úseku.
+- **Zaplaceno** zaškrtnutím; nahoře součet startovného a nezaplaceno. Tým se zápisem v měření smazat nejde (dejte mu DNS).
+- **Měření** v časomíře: štafeta je mezi disciplínami nahoře a měří se jako long distance (Start, Cíl číslem nebo klepnutím, stavy,
+  penalizace, ukončení). Pořadí a časy jsou v záložce Štafeta.
 
 **V časomíře** (stejná aplikace a PIN jako u long distance) je disciplína s rozjížďkami mezi čipy nahoře:
 - **Jízdy:** všechny rozjížďky v pořadí (#1, #2…); otevře se první nedojetá.
@@ -282,6 +308,10 @@ V časomíře:
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.3.0 na 2.3.1:** Harmonogram, přesun a zařazení do rozjížďky, štafety (viz Rozjížďky a Štafeta). **Databáze se mění**
+(migrace 005: zaplaceno a pořadí týmů štafety). Migrace se provede sama. Harmonogram, nastavení a týmy štafety z 0.21 včetně měření
+převedete opakovaným **Převodem dat** se zaškrtnutím **Smazat dosavadní závody, osoby a kluby** (smaže i přihlášky zadané ve v2).
 
 **Z verze 2.2.0 na 2.3.0:** Rozjížďky (viz Rozjížďky). **Databáze se mění** (migrace 004: skupina rozjížďky, nasazení přihlášky).
 Migrace se provede sama. Rozjížďky, jejich výsledky a nasazení (ranking) z 0.21 převedete opakovaným **Převodem dat** se zaškrtnutím

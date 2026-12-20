@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.3.1 ✅ harmonogram, přesun a zařazení do rozjížďky, štafety
 - 2.3.0 ✅ rozjížďky: plánovač a vyřazovací systém, bodovaná kola, para jízdy, časomíra rozjížděk
 - 2.2.0 ✅ časomíra long distance (mobilní, i bez signálu), PINy, vlny, výsledky LD, převod LD z 0.21
 
@@ -27,6 +28,18 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.3.1 (20. 12. 2026) – harmonogram, ruční úpravy rozjížděk, štafety
+
+- Pokyn: „Pokračuj“ – dokončení etapy 2.3.
+- Rozhodnutí (pravidla 0.21):
+  - **Harmonogram** jeden pro Sprint s Prone Sprintem a jeden pro Technical s Prone Technical; para jízdy jsou ve stejném harmonogramu
+    (v 0.21 měly vlastní). Délka jízdy z kol okruhu (min/kolo × kola + přechod) nebo pevná, pauza, zpoždění, ruční pořadí, kontrola
+    pořadí kol a odpočinku. Jízdy, které ještě nejsou nasazené, se plánují podle plánu skupiny. Čísla jízd v časomíře jsou z harmonogramu.
+  - **Ruční úpravy:** přesun závodníka mezi rozjížďkami téhož kola a zařazení pozdě přihlášeného – jen do rozjížděk bez startu a výsledků.
+  - **Štafety:** tým = členové v pořadí úseků (nejvýš N dospělých mužů / žen, dítě kohokoli nahradí), číslo týmu = číslo posledního
+    úseku, startovné za tým. Měří se stejně jako long distance (hromadný start, cíl, penalizace, stavy) – v časomíře mezi disciplínami.
+  - Kontrola „start v další kategorii“ z 0.21 zatím není (v2 ji nemá ani v přihláškách).
 
 ## 2.3.0 (20. 12. 2026) – rozjížďky
 

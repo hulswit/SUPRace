@@ -310,13 +310,37 @@ final class ImportV1
     private function teams(): void
     {
         if (!$this->has('relay_teams')) return;
+        foreach ($this->rows('SELECT id, settings FROM races WHERE external = 0') as $race) {
+            $rid = $this->map['race'][$race['id']] ?? null;
+            $rc = (json_decode((string)$race['settings'], true) ?: [])['relay'] ?? null;
+            if (!$rid || !is_array($rc) || empty($rc['on'])) continue;
+            $ev = Db::val("SELECT id FROM race_events WHERE race_id = ? AND code = 'R'", [$rid]);
+            if (!$ev) { Races::setup($rid, [...array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$rid]), 'code'), 'R']); $ev = Db::val("SELECT id FROM race_events WHERE race_id = ? AND code = 'R'", [$rid]); }
+            $f = [];
+            foreach (['size', 'max_m', 'max_f', 'fee', 'info'] as $k) if (isset($rc[$k])) $f[$k] = $k === 'info' ? (string)$rc[$k] : (int)$rc[$k];
+            Db::update('race_events', ['format' => json_encode($f, JSON_UNESCAPED_UNICODE)], 'id = ?', [$ev]);
+        }
         foreach ($this->rows('SELECT * FROM relay_teams ORDER BY id') as $t) {
             $rid = $this->map['race'][$t['race_id']] ?? null;
             if (!$rid) continue;
             $ev = Db::val("SELECT id FROM race_events WHERE race_id = ? AND code = 'R'", [$rid]);
             if (!$ev) { Races::setup($rid, [...array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$rid]), 'code'), 'R']); $ev = Db::val("SELECT id FROM race_events WHERE race_id = ? AND code = 'R'", [$rid]); }
             $id = $this->id((int)$t['created_at']);
-            Db::insert('teams', ['id' => $id, 'race_id' => $rid, 'event_id' => $ev, 'name' => $t['name'] ?: '—', 'bib' => null, 'category_id' => null, 'group_id' => null]);
+            Db::insert('teams', ['id' => $id, 'race_id' => $rid, 'event_id' => $ev, 'name' => $t['name'] ?: '—', 'bib' => null, 'category_id' => null, 'group_id' => null,
+                'paid' => (int)($t['paid'] ?? 0), 'created_at' => (int)$t['created_at']]);
+            // měření týmu → události (jako long distance: start vlny 1, cíl, penalizace, stav)
+            $cur = (int)Db::val('SELECT COALESCE(MAX(cursor), 0) FROM events WHERE race_id = ?', [$rid]);
+            $ev1 = function (string $type, int $at, ?string $ent, array $data) use (&$cur, $rid, $ev) {
+                Db::insert('events', ['id' => Ulid::new(max(0, $at)), 'race_id' => $rid, 'event_id' => $ev, 'device_id' => null, 'seq' => 0, 'at_ms' => $at, 'at_raw_ms' => $at,
+                    'server_at' => intdiv(max(0, $at), 1000), 'cursor' => ++$cur, 'actor' => 'import', 'type' => $type, 'start_id' => null, 'entrant_id' => $ent,
+                    'data' => json_encode($data ?: new \stdClass(), JSON_UNESCAPED_UNICODE)]);
+                $this->stat('relay_events');
+            };
+            if (($t['start'] ?? null) !== null && !Db::val("SELECT 1 FROM events WHERE event_id = ? AND type = 'start'", [$ev])) $ev1('start', (int)round($t['start'] * 1000), null, ['wave' => 1]);
+            $last = (int)round((float)($t['fin'] ?? $t['start'] ?? 0) * 1000) + 1000;
+            if (($t['fin'] ?? null) !== null) $ev1('finish', (int)round($t['fin'] * 1000), $id, []);
+            if ((float)($t['pen'] ?? 0) > 0) $ev1('penalty', $last, $id, ['sec' => (int)round((float)$t['pen']), 'add' => false, 'reason' => (string)($t['reason'] ?? '')]);
+            if (($t['status'] ?? '') !== '' && !(int)($t['st_auto'] ?? 0)) $ev1('status', $last, $id, ['status' => $t['status']]);
             foreach (json_decode((string)$t['members'], true) ?: [] as $i => $old) {
                 $eid = $this->map['entry'][$old] ?? null;
                 if ($eid) Db::exec('INSERT OR IGNORE INTO team_members (team_id, entry_id, leg) VALUES (?, ?, ?)', [$id, $eid, $i + 1]);
@@ -393,6 +417,27 @@ final class ImportV1
             $keyOf = array_column(Db::all('SELECT id, name FROM categories WHERE race_id = ?', [$rid]), 'id', 'name');
             $paraRace = Heats::paraRace($s);
             if (!$paraRace) { $keyOf['ParaSup'] = 'para'; $keyOf['ParaSup – Muži'] = 'para'; $keyOf['ParaSup – Ženy'] = 'para'; }
+            // harmonogram (0.20+): názvy skupin → klíče v2 (kategorie, 'para'), ruční pořadí 'disc|skupina|kolo|rozjížďka'
+            $sch = [];
+            foreach (['S', 'T'] as $b) {
+                $c = (array)(((array)($s['schedule'] ?? []))[$b] ?? []);
+                $fm = (array)(($s['fmt'] ?? [])[$b] ?? []);
+                if (!$c && !isset($fm['rest']) && !isset($fm['end'])) continue;
+                $o = array_intersect_key($c, array_flip(['start', 'step', 'change', 'pause_from', 'pause_to', 'delay', 'mode', 'roundStart']));
+                if (!empty($fm['rest'])) $o['rest'] = (int)$fm['rest'];
+                if (!empty($fm['end'])) $o['end'] = (string)$fm['end'];
+                $o['order'] = array_values(array_unique(array_filter(array_map(fn($g) => $keyOf[$g] ?? null, (array)($c['order'] ?? [])))));
+                $o['laps'] = [];
+                foreach ((array)($c['laps'] ?? []) as $g => $row) if ($g === '*' || isset($keyOf[$g])) $o['laps'][$g === '*' ? '*' : $keyOf[$g]] = $row;
+                $o['manual'] = [];
+                foreach ((array)($c['manual'] ?? []) as $u) { $p2 = explode('|', (string)$u); if (count($p2) === 4 && isset($keyOf[$p2[1]])) $o['manual'][] = $p2[0] . '|' . $keyOf[$p2[1]] . '|' . $p2[2] . '|' . $p2[3]; }
+                $sch[$b] = $o;
+            }
+            if ($sch) {
+                $st2 = json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$rid]), true) ?: [];
+                $st2['schedule'] = $sch;
+                Db::update('races', ['settings' => json_encode($st2, JSON_UNESCAPED_UNICODE)], 'id = ?', [$rid]);
+            }
             foreach ($evs as $code => $ev) {
                 $base = ['PS' => 'S', 'PT' => 'T'][$code] ?? $code;
                 $fm = (array)(($s['fmt'] ?? [])[$base] ?? []);

@@ -8,6 +8,7 @@ use Sup\Core\Db;
 use Sup\Core\I18n;
 use Sup\Domain\Heats;
 use Sup\Domain\Planner;
+use Sup\Domain\Schedule;
 
 /** Rozjížďky: nastavení formátu, plány, nasazení, další kolo. Výsledky se zapisují událostmi (TimingApi::timingPush). */
 final class HeatsApi
@@ -17,9 +18,12 @@ final class HeatsApi
     public const HEV = '{ id: string; code: string; name: string; name_en: string | null; kind: "heats"; base: ' . self::CFG . '; '
         . 'groups: { key: string; name: string; over: { format?: "A" | "B"; size?: number; fsize?: number; finals?: number; ll?: number; rounds?: number; pick?: string; style?: "fast" | "bal" | "more"; qrounds?: number; max_finals?: number }; n: number; seeded: number; para_run: boolean; unseeded: string[]; cfg: ' . self::CFG . ' & { points: boolean; run: boolean }; plan: ' . self::PLAN . ' | null; fits: boolean; rounds: number; final: boolean; round_done: boolean; can_advance: boolean; touched: boolean; '
         . 'standings: { complete: boolean; rows: { rank: number | null; pos: number | null; entry_id: string; detail: string; status: string; ll: boolean; fin: string; pts: number | null; val: number | null }[] } }[]; '
-        . 'starts: { id: string; grp: string; grp_name: string; type: "heat" | "semi" | "final" | "pts" | "run"; round: number; heat: number; name: string; at: number | null; timed: boolean; done: boolean; touched: boolean; seq: number; '
+        . 'starts: { id: string; grp: string; grp_name: string; type: "heat" | "semi" | "final" | "pts" | "run"; round: number; heat: number; name: string; at: number | null; timed: boolean; done: boolean; touched: boolean; seq: number; time: string; '
         . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: "" | "DNS" | "DNF" | "DSQ"; mk: string; ll: boolean }[] }[]; '
         . 'entrants: Record<string, { id: string; bib: number | null; first: string; last: string; club: string | null; color: string; cancelled: boolean }> }';
+    public const SCHED = 'items: { uid: string; code: string; grp: string; grp_name: string; round: number; heat: number; type: string; name: string; planned: boolean; start_id: string | null; n: number | null; started: boolean; done: boolean; live: boolean; seq: number; time: string; end: string; dur: number; laps: number; kind: string; phase: string; pause: boolean; warn: string; bad: boolean }[]; '
+        . 'warn: string[]; end: string | null; groups: { key: string; name: string }[]; '
+        . 'cfg: { start: string; step: number; change: number; pause_from: string; pause_to: string; delay: number; mode: "group" | "alt"; order: string[]; laps: Record<string, { mpl?: number; R?: number; SF?: number; A?: number; B?: number; C?: number; D?: number }>; roundStart: Record<string, string>; rest: number; end: string; manual: string[] }';
     private const GRP_ARGS = ['key' => ['type' => 'string', 'max' => 40], 'format' => ['type' => 'enum', 'values' => ['', 'A', 'B'], 'opt' => true, 'def' => ''],
         'size' => ['type' => 'int', 'min' => 0, 'max' => 30, 'opt' => true, 'def' => 0], 'fsize' => ['type' => 'int', 'min' => 0, 'max' => 30, 'opt' => true, 'def' => 0],
         'finals' => ['type' => 'int', 'min' => -1, 'max' => 10, 'opt' => true, 'def' => -1], 'll' => ['type' => 'int', 'min' => -1, 'max' => 10, 'opt' => true, 'def' => -1],
@@ -38,13 +42,20 @@ final class HeatsApi
     }
 
     /** Stav všech disciplín s rozjížďkami (bez kontaktů – jen jméno, číslo, klub). */
-    public static function states(array $race, ?array $settings = null): array
+    public static function states(array $race, ?array $settings = null, ?array &$sched = null): array
     {
+        $P = Schedule::projects($race, $settings);
+        $sched = Schedule::forRace($race, $P);
+        $pos = [];
+        foreach ($sched as $b) foreach ($b['items'] as $it) if ($it['start_id']) $pos[$it['start_id']] = [$it['seq'], $it['time']];
         $out = [];
-        foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'heats' ORDER BY sort", [$race['id']]) as $ev) {
-            $p = Heats::project($race, $ev, $settings);
+        foreach ($P as [$ev, $p]) {
+            $starts = $p['starts'];
+            foreach ($starts as &$st) { [$st['seq'], $st['time']] = $pos[$st['id']] ?? [$st['seq'] + 1000, '']; }
+            unset($st);
+            usort($starts, fn($a, $b) => $a['seq'] <=> $b['seq']);
             $out[] = ['id' => $ev['id'], 'code' => $ev['code'], 'name' => $ev['name'], 'name_en' => $ev['name_en'], 'kind' => 'heats', 'base' => Heats::base($ev),
-                'groups' => $p['groups'], 'starts' => $p['starts'], 'entrants' => (object)$p['entrants']];
+                'groups' => $p['groups'], 'starts' => $starts, 'entrants' => (object)$p['entrants']];
         }
         return $out;
     }
@@ -56,8 +67,13 @@ final class HeatsApi
             'heatsState' => [
                 'auth' => 'race', 'pin' => true,
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ rev: number; heats: ' . self::HEV . '[] }',
-                'run' => fn(array $a) => ['rev' => (int)Db::val('SELECT rev FROM races WHERE id = ?', [$a['race_id']]), 'heats' => self::states(self::race($a['race_id']))],
+                'ret' => '{ rev: number; heats: ' . self::HEV . '[]; schedule: { base: string; ' . self::SCHED . ' }[] }',
+                'run' => function (array $a) {
+                    $h = self::states(self::race($a['race_id']), null, $sched);
+                    $sc = [];
+                    foreach ($sched as $b => $x) $sc[] = ['base' => $b] + $x;
+                    return ['rev' => (int)Db::val('SELECT rev FROM races WHERE id = ?', [$a['race_id']]), 'heats' => $h, 'schedule' => $sc];
+                },
             ],
             'heatsFormatSave' => [
                 'auth' => 'race', 'write' => true,
@@ -113,7 +129,9 @@ final class HeatsApi
                 'args' => $id + ['grp' => ['type' => 'string', 'max' => 40, 'opt' => true, 'null' => true], 'force' => ['type' => 'bool', 'opt' => true, 'def' => false]],
                 'ret' => '{ people: number; heats: number; message: string }',
                 'run' => function (array $a) {
-                    $r = Heats::seed(self::race($a['race_id']), self::ev($a['race_id'], $a['event_id']), $a['grp'] ?? null, $a['force']);
+                    $ev = self::ev($a['race_id'], $a['event_id']);
+                    $r = Heats::seed(self::race($a['race_id']), $ev, $a['grp'] ?? null, $a['force']);
+                    Schedule::dropManual($a['race_id'], $ev['code'], $a['grp'] ?? null);
                     Audit::log('heats.seed', $a['event_id'], ['grp' => $a['grp'] ?? null, 'force' => $a['force']] + $r, $a['race_id']);
                     return $r + ['message' => I18n::t('heats.seeded', ['p' => $r['people'], 'h' => $r['heats']])];
                 },
@@ -125,6 +143,62 @@ final class HeatsApi
                 'run' => function (array $a) {
                     $m = Heats::advance(self::race($a['race_id']), self::ev($a['race_id'], $a['event_id']), $a['grp']);
                     Audit::log('heats.advance', $a['event_id'], ['grp' => $a['grp']], $a['race_id']);
+                    return ['message' => $m];
+                },
+            ],
+            'scheduleSave' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'base' => ['type' => 'enum', 'values' => ['S', 'T']], 'cfg' => ['type' => 'object', 'props' => [
+                    'start' => ['type' => 'string', 'max' => 5, 'opt' => true], 'step' => ['type' => 'int', 'min' => 0, 'max' => 120, 'opt' => true],
+                    'change' => ['type' => 'int', 'min' => 0, 'max' => 60, 'opt' => true], 'pause_from' => ['type' => 'string', 'max' => 5, 'opt' => true],
+                    'pause_to' => ['type' => 'string', 'max' => 5, 'opt' => true], 'mode' => ['type' => 'enum', 'values' => ['group', 'alt'], 'opt' => true],
+                    'order' => ['type' => 'array', 'of' => ['type' => 'string', 'max' => 40], 'max' => 40, 'opt' => true], 'rest' => ['type' => 'int', 'min' => 0, 'max' => 240, 'opt' => true],
+                    'end' => ['type' => 'string', 'max' => 5, 'opt' => true], 'laps' => ['type' => 'any', 'opt' => true], 'roundStart' => ['type' => 'any', 'opt' => true],
+                ]]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    $cfg = array_filter($a['cfg'], fn($v) => $v !== null);
+                    Schedule::save(self::race($a['race_id']), $a['base'], $cfg);
+                    Audit::log('schedule.save', null, ['base' => $a['base']] + $cfg, $a['race_id']);
+                    return null;
+                },
+            ],
+            'scheduleOrder' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'base' => ['type' => 'enum', 'values' => ['S', 'T']], 'op' => ['type' => 'enum', 'values' => ['move', 'place', 'auto', 'delay']],
+                    'uid' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''], 'dir' => ['type' => 'int', 'min' => -1, 'max' => 1, 'opt' => true, 'def' => 0],
+                    'before' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''], 'minutes' => ['type' => 'int', 'min' => -240, 'max' => 240, 'opt' => true, 'def' => 0],
+                    'reset' => ['type' => 'bool', 'opt' => true, 'def' => false]],
+                'ret' => '{ message: string }',
+                'run' => function (array $a) {
+                    $m = Schedule::order(self::race($a['race_id']), $a['base'], $a);
+                    Audit::log('schedule.order', null, array_diff_key($a, ['race_id' => 1]), $a['race_id']);
+                    return ['message' => $m];
+                },
+            ],
+            'heatsMove' => [
+                'auth' => 'race', 'write' => true,
+                'args' => $id + ['entry_id' => 'ulid', 'start_id' => 'ulid'],
+                'ret' => '{ message: string }',
+                'run' => function (array $a) {
+                    $m = Heats::move(self::race($a['race_id']), self::ev($a['race_id'], $a['event_id']), $a['entry_id'], $a['start_id']);
+                    Audit::log('heats.move', $a['entry_id'], ['to' => $a['start_id']], $a['race_id']);
+                    return ['message' => $m];
+                },
+            ],
+            'heatsAddOptions' => [
+                'auth' => 'race',
+                'args' => $id + ['entry_id' => 'ulid'],
+                'ret' => '{ grp: string; blocked: string; rounds: { round: number; suggest: string; heats: { id: string; name: string; n: number; touched: boolean }[] }[] }',
+                'run' => fn(array $a) => Heats::addOptions(self::race($a['race_id']), self::ev($a['race_id'], $a['event_id']), $a['entry_id']),
+            ],
+            'heatsAdd' => [
+                'auth' => 'race', 'write' => true,
+                'args' => $id + ['entry_id' => 'ulid', 'start_ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 10]],
+                'ret' => '{ message: string }',
+                'run' => function (array $a) {
+                    $m = Heats::add(self::race($a['race_id']), self::ev($a['race_id'], $a['event_id']), $a['entry_id'], $a['start_ids']);
+                    Audit::log('heats.add', $a['entry_id'], ['starts' => $a['start_ids']], $a['race_id']);
                     return ['message' => $m];
                 },
             ],

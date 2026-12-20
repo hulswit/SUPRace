@@ -30,6 +30,7 @@ final class Ld
     /** Závodníci disciplíny: přihlášky s touto disciplínou (odhlášené jen když už mají zápis – doplní project). */
     private static function entrants(array $race, array $ev, array $settings): array
     {
+        if (($ev['kind'] ?? '') === 'relay') return Relay::entrants($race, $ev);
         $prone = in_array($ev['code'], Template::PRONE, true);
         $cats = [];
         foreach (Db::all('SELECT * FROM categories WHERE race_id = ?', [$race['id']]) as $c) $cats[$c['id']] = $c;

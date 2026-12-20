@@ -21,7 +21,7 @@ final class TimingApi
     private const NEED_ENTRANT = ['assign', 'time', 'status', 'penalty', 'tap', 'hstatus'];
     private const HEAT_TYPES = ['hstart', 'hcancel', 'tap', 'hstatus', 'result'];
     private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number }';
-    public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave"; closed: boolean; waves: { wave: number; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[] }[] }';
+    public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave" | "relay"; closed: boolean; waves: { wave: number; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[] }[] }';
 
     public static function fns(): array
     {
@@ -133,10 +133,11 @@ final class TimingApi
         $race = Db::one('SELECT * FROM races WHERE id = ?', [$raceId]) ?? throw new ApiError('NOT_FOUND');
         $settings = json_decode((string)$race['settings'], true) ?: [];
         $evs = [];
-        foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'wave' ORDER BY sort", [$raceId]) as $ev) {
+        foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind IN ('wave', 'relay') ORDER BY sort", [$raceId]) as $ev) {
+            if ($ev['kind'] === 'relay' && !Db::val('SELECT 1 FROM teams WHERE event_id = ?', [$ev['id']])) continue;
             $p = Ld::project($race, $ev, $settings);
             unset($p['outcome']);
-            $evs[] = ['id' => $ev['id'], 'code' => $ev['code'], 'name' => $ev['name'], 'name_en' => $ev['name_en'], 'kind' => 'wave'] + $p;
+            $evs[] = ['id' => $ev['id'], 'code' => $ev['code'], 'name' => $ev['name'], 'name_en' => $ev['name_en'], 'kind' => $ev['kind']] + $p;
         }
         return [
             'race' => ['id' => $race['id'], 'slug' => $race['slug'], 'name' => $race['name'], 'date_from' => $race['date_from'], 'status' => $race['status']],
@@ -157,7 +158,7 @@ final class TimingApi
         $label = Auth::user()['name'] ?? ('PIN ' . (Db::val('SELECT label FROM pins WHERE id = ?', [Auth::session()['pin_id'] ?? '']) ?? ''));
         Db::exec('INSERT INTO devices (id, race_id, name, last_sync, created_at, user_label) VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET last_sync = excluded.last_sync, name = excluded.name, user_label = excluded.user_label', [$dev['id'], $rid, $dev['name'], time(), time(), $label]);
-        $events = array_column(Db::all("SELECT id, kind FROM race_events WHERE race_id = ? AND kind IN ('wave', 'heats')", [$rid]), 'kind', 'id');
+        $events = array_column(Db::all("SELECT id, kind FROM race_events WHERE race_id = ? AND kind IN ('wave', 'heats', 'relay')", [$rid]), 'kind', 'id');
         $results = []; $touched = [];
         foreach ($a['events'] as $e) {
             if (Db::val('SELECT 1 FROM events WHERE id = ?', [$e['id']])) { $results[$e['id']] = ['id' => $e['id'], 'ok' => true, 'kind' => 'dup', 'msg' => '']; $touched[$e['event_id']] = true; continue; }
@@ -193,7 +194,8 @@ final class TimingApi
         $d = is_array($e['data']) ? $e['data'] : [];
         $ent = $e['entrant_id'] ?? null;
         if (in_array($e['type'], self::NEED_ENTRANT, true) && !$ent) return I18n::t('timing.bad_data');
-        if ($ent && !Db::val('SELECT 1 FROM entry_events WHERE entry_id = ? AND event_id = ?', [$ent, $e['event_id']])) return I18n::t('timing.bad_entrant');
+        if ($ent && $events[$e['event_id']] === 'relay' ? !Db::val('SELECT 1 FROM teams WHERE id = ? AND event_id = ?', [$ent, $e['event_id']])
+            : $ent && !Db::val('SELECT 1 FROM entry_events WHERE entry_id = ? AND event_id = ?', [$ent, $e['event_id']])) return I18n::t('timing.bad_entrant');
         $ok = match ($e['type']) {
             'start', 'start_cancel' => is_int($d['wave'] ?? null) && $d['wave'] >= 1 && $d['wave'] <= 999,
             'start_edit' => is_int($d['wave'] ?? null) && is_int($d['at'] ?? null),

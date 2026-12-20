@@ -976,4 +976,78 @@ final class Heats
         self::deleteStarts($ev, $grp, $round);
         return I18n::t('heats.undone', ['r' => $round]);
     }
+
+    /** Přesun závodníka do jiné rozjížďky téhož kola skupiny (obě bez výsledků a bez startu). Ve zdrojové se dráhy přečíslují. */
+    public static function move(array $race, array $ev, string $entryId, string $toStart): string
+    {
+        $P = self::project($race, $ev);
+        $by = array_column($P['starts'], null, 'id');
+        $to = $by[$toStart] ?? throw ApiError::of('VALIDATION', 'heats.bad_start');
+        $from = null;
+        foreach ($P['starts'] as $s) if ($s['grp'] === $to['grp'] && $s['round'] === $to['round'] && in_array($entryId, array_column($s['rows'], 'id'), true)) $from = $s;
+        if (!$from) throw ApiError::of('VALIDATION', 'heats.move_none');
+        if ($from['id'] === $to['id']) throw ApiError::of('VALIDATION', 'heats.move_same');
+        if ($from['touched'] || $to['touched']) throw ApiError::of('VALIDATION', 'heats.move_results');
+        $pos = (int)Db::val('SELECT COALESCE(MAX(pos), 0) + 1 FROM start_slots WHERE start_id = ?', [$to['id']]);
+        Db::exec('UPDATE start_slots SET start_id = ?, pos = ? WHERE start_id = ? AND entrant_id = ?', [$to['id'], $pos, $from['id'], $entryId]);
+        $i = 0;
+        foreach (Db::all('SELECT entrant_id FROM start_slots WHERE start_id = ? ORDER BY pos', [$from['id']]) as $r)
+            Db::exec('UPDATE start_slots SET pos = ? WHERE start_id = ? AND entrant_id = ?', [++$i, $from['id'], $r['entrant_id']]);
+        return I18n::t('heats.moved', ['a' => $from['name'], 'b' => $to['name']]);
+    }
+
+    /**
+     * Možnosti dodatečného zařazení nenasazeného závodníka: formát A – rozjížďka 1. kola (dokud skupina nemá další kolo),
+     * bodovaná kola a para jízdy – rozjížďka v každém kole (dokud žádné kolo nemá výsledky). @return array{grp: string, rounds: list<array>, blocked: string}
+     */
+    public static function addOptions(array $race, array $ev, string $entryId): array
+    {
+        $P = self::project($race, $ev);
+        $g = null;
+        foreach ($P['groups'] as $x) if (in_array($entryId, $x['unseeded'], true)) $g = $x;
+        if (!$g) throw ApiError::of('VALIDATION', 'heats.add_none');
+        $starts = array_values(array_filter($P['starts'], fn($s) => $s['grp'] === $g['key']));
+        $out = ['grp' => $g['key'], 'rounds' => [], 'blocked' => ''];
+        $byR = [];
+        foreach ($starts as $s) $byR[$s['round']][] = $s;
+        ksort($byR);
+        if ($g['cfg']['points']) {
+            if (array_filter($starts, fn($s) => $s['touched'] && $s['type'] !== 'final')) { $out['blocked'] = I18n::t('heats.add_blocked_pts'); return $out; }
+            $met = [];
+            foreach ($byR as $r => $list) {
+                $list = array_values(array_filter($list, fn($s) => $s['type'] !== 'final'));
+                if (!$list) continue;
+                usort($list, fn($a, $b) => [count($a['rows']), count(array_intersect(array_column($a['rows'], 'id'), array_keys($met)))] <=> [count($b['rows']), count(array_intersect(array_column($b['rows'], 'id'), array_keys($met)))]);
+                foreach ($list[0]['rows'] as $x) $met[$x['id']] = true;
+                $out['rounds'][] = ['round' => $r, 'suggest' => $list[0]['id'], 'heats' => array_map(fn($s) => ['id' => $s['id'], 'name' => $s['name'], 'n' => count($s['rows']), 'touched' => $s['touched']], $byR[$r])];
+            }
+            return $out;
+        }
+        if (count($byR) > 1) { $out['blocked'] = I18n::t('heats.add_blocked_round'); return $out; }
+        $list = $byR[array_key_first($byR)] ?? [];
+        $free = array_values(array_filter($list, fn($s) => !$s['touched']));
+        if (!$free) { $out['blocked'] = I18n::t('heats.add_blocked_done'); return $out; }
+        usort($free, fn($a, $b) => count($a['rows']) <=> count($b['rows']));
+        $out['rounds'][] = ['round' => (int)array_key_first($byR), 'suggest' => $free[0]['id'],
+            'heats' => array_map(fn($s) => ['id' => $s['id'], 'name' => $s['name'], 'n' => count($s['rows']), 'touched' => $s['touched']], $list)];
+        return $out;
+    }
+
+    /** Dodatečné zařazení: jedna rozjížďka za každé kolo z addOptions, na konec (další dráha). */
+    public static function add(array $race, array $ev, string $entryId, array $startIds): string
+    {
+        $o = self::addOptions($race, $ev, $entryId);
+        if ($o['blocked']) throw new ApiError('VALIDATION', $o['blocked']);
+        $names = [];
+        foreach ($o['rounds'] as $r) {
+            $pick = null;
+            foreach ($r['heats'] as $h) if (in_array($h['id'], $startIds, true)) $pick = $h;
+            if (!$pick) throw ApiError::of('VALIDATION', 'heats.add_pick');
+            if ($pick['touched']) throw ApiError::of('VALIDATION', 'heats.move_results');
+            $pos = (int)Db::val('SELECT COALESCE(MAX(pos), 0) + 1 FROM start_slots WHERE start_id = ?', [$pick['id']]);
+            Db::insert('start_slots', ['start_id' => $pick['id'], 'entrant_id' => $entryId, 'pos' => $pos]);
+            $names[] = $pick['name'];
+        }
+        return I18n::t('heats.added', ['h' => implode(', ', $names)]);
+    }
 }
