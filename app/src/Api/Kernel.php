@@ -104,6 +104,7 @@ final class Kernel
         }
 
         if (!$def['write']) return ($def['run'])($args);
+        if (($def['tx'] ?? true) === false) return ($def['run'])($args);   // funkce si transakci řídí sama (přesun dat)
         return Db::tx(function () use ($def, $args) {
             $rid = $args['race_id'] ?? null;
             if ($rid !== null && empty($def['lockOk'])) {

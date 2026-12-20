@@ -3,6 +3,7 @@
 Přehled verzí:
 - 2.0.0 ✅ kostra (instalace, účty a role, organizace, údržba, záznam změn, registr polí, API se schématem)
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
+- 2.1.1 ✅ umístění dat mimo web
 
 ## Výchozí zadání (20. 12. 2026)
 
@@ -23,6 +24,19 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.1.1 (20. 12. 2026) – data mimo web
+
+- Zadání: „Nejprve bych chtěl přesunout data mimo jako u staré verze.“
+- Hotovo:
+  - **Hledání dat:** stejné pořadí jako v 0.21 (SUP_DATA_DIR → data-path.php → složka vedle aplikace → data/).
+    Složka vedle aplikace se jmenuje `sup-data-v2`, aby se nepomíchala s `sup-data` staré verze.
+  - **Karta Přehled → Umístění dat:** ukazuje, kde jsou data a zda jsou dostupná z webu.
+    Ověří cíl (cesta, mimo aplikaci a web, open_basedir, prázdná složka, zápis, místo).
+    Přesun proběhne s potvrzením PŘESUNOUT: údržba, kopie, ověření databáze pod zámkem zápisu, přepnutí, `data-stara-RRRRMMDD` se smazáním.
+  - **Upozornění na Přehledu**, dokud jsou data uvnitř aplikace.
+  - **Kořenový .htaccess** blokuje `data-stara-*` a `data-path.php`.
+- Testy: PHP 35 (přesun do výchozí i vlastní složky, neplatný cíl nic nezmění, oprávnění). Ověřeno i v prohlížeči na serveru s daty v `data/`.
 
 ## 2.1.0 (20. 12. 2026) – převod dat, závody, přihlášky, osoby, kluby
 

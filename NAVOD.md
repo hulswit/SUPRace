@@ -25,19 +25,55 @@ Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdomé
      Ověřte to podle kroku 6.
 4. Otevřete adresu subdomény (např. `https://v2.vasklub.cz/`). Objeví se **Instalace**: název organizace, vaše jméno, e-mail a heslo
    (aspoň 10 znaků). Tlačítkem **Nainstalovat** vznikne databáze ve složce `data/` a jste přihlášení jako správce.
-5. Na **Přehledu** se správci zobrazí červené upozornění, pokud je složka dat uvnitř webu nebo je PHP příliš staré.
+5. Na **Přehledu** se správci zobrazí červené upozornění, pokud jsou data uvnitř aplikace nebo webu, nebo je PHP příliš staré.
+   Data přesunete mimo web na kartě **Umístění dat** (viz níže). Doporučujeme to udělat hned po instalaci.
 6. Ověření ochrany dat: adresa `https://v2.vasklub.cz/data/sup.sqlite` i `…/app/bootstrap.php` musí skončit chybou
    (403 nebo 404), nikdy stažením souboru.
 
-### Jiné umístění dat (nepovinné)
+### Umístění dat (od 2.1.1)
 
-Data můžete mít i v jiné složce mimo web. V kořeni aplikace (vedle `app/`) vytvořte soubor `data-path.php`:
+Karta **Přehled → Umístění dat** (jen správce) ukazuje:
+- kde je složka s daty (databáze, `config.json` s tajným klíčem, nahraný soubor převodu),
+- jestli je dostupná z webu.
+
+**Kde aplikace data hledá** (stejně jako 0.21), v tomto pořadí:
+1. proměnná prostředí `SUP_DATA_DIR`,
+2. soubor **`data-path.php`** v kořeni aplikace (vlastní cesta),
+3. složka **`sup-data-v2/` vedle složky aplikace** (pozná se podle `config.json` nebo značky `.sup-data`),
+4. `data/` uvnitř aplikace (výchozí po instalaci).
+
+Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou aplikací nepomíchají, ani když leží vedle sebe.
+
+**Přesunout mimo web** (jen když jsou data v `data/` uvnitř aplikace; jedním směrem):
+1. **Cílová složka** je předvyplněná: `sup-data-v2` vedle aplikace. Leží-li aplikace v podsložce webu, je o úroveň výš.
+2. **Ověřit** zkontroluje:
+   - celou cestu,
+   - že je cíl mimo aplikaci i mimo kořen webu,
+   - povolení hostingu (`open_basedir`),
+   - že cílová složka neexistuje nebo je prázdná,
+   - zápis a místo na disku.
+3. Po potvrzení (napsat **PŘESUNOUT**) aplikace postupně:
+   1. zapne údržbu,
+   2. zkopíruje soubory,
+   3. pod zámkem zápisu zkopíruje databázi a ověří ji (integrita, počty závodů, přihlášek, osob, uživatelů, záznamů změn a souhlasů),
+   4. přepne se do nové složky (jiná než výchozí se zapíše do `data-path.php`).
+
+   V nové složce údržba neběží.
+4. Když cokoli selže, nic se nezmění a data zůstanou, kde byla.
+5. Původní složka se přejmenuje na **`data-stara-RRRRMMDD`** (z webu zakázaná). Po ověření, že vše funguje, ji smažte tlačítkem **Smazat**. Obsahuje kopii databáze.
+6. Přihlášení zůstanou platná.
+
+**Ruční přesun přes FTP:**
+1. Zapněte údržbu.
+2. Zkopírujte celou složku `data/` jako `sup-data-v2/` vedle složky aplikace.
+3. Smažte nebo přejmenujte `data/`.
+4. Ukončete údržbu.
+
+**Jiné místo:** v kořeni aplikace vytvořte `data-path.php` s cestou:
 
 ```php
 <?php return '/cesta/k/datum/sup-v2-data';
 ```
-
-Případně nastavte proměnnou prostředí `SUP_DATA_DIR`.
 
 ## Administrace (2.0)
 
@@ -152,6 +188,9 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.1.0 na 2.1.1:** Nová karta **Přehled → Umístění dat**. Přesuňte data mimo web.
+Data se pak najdou sama, i když složku aplikace při aktualizaci smažete a nahrajete znovu. **Databáze se nemění.**
 
 **Z verze 2.0.0 na 2.1.0:** **Databáze se mění** (migrace 002: souhlasy, členství, rozšíření osob, závodů, kategorií a přihlášek). Migrace se provede sama.
 Pak **Převod dat** (viz výše).

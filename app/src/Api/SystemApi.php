@@ -11,6 +11,7 @@ use Sup\Core\I18n;
 use Sup\Core\Maintenance;
 use Sup\Core\Ulid;
 use Sup\Domain\Org;
+use Sup\Ops\DataDir;
 
 /** Stav aplikace, instalace, přihlášení, organizace, údržba. */
 final class SystemApi
@@ -104,6 +105,33 @@ final class SystemApi
                     return ['maintenance' => Maintenance::on()];
                 },
             ],
+            'dataInfo' => [
+                'auth' => 'admin',
+                'ret' => '{ path: string; loc: "env" | "path" | "sibling" | "inside"; web: boolean | null; doc_root: string | null; can_move: boolean; target: string; default: string; check: { ok: boolean; label: string; msg: string; warn: boolean }[]; old: { name: string; size: number; files: number }[]; basedir: string }',
+                'run' => fn() => DataDir::info(),
+            ],
+            'dataCheck' => [
+                'auth' => 'admin',
+                'args' => ['target' => ['type' => 'string', 'min' => 1, 'max' => 500]],
+                'ret' => '{ ok: boolean; label: string; msg: string; warn: boolean }[]',
+                'run' => fn(array $a) => DataDir::check($a['target']),
+            ],
+            'dataMove' => [
+                'auth' => 'admin', 'write' => true, 'maint' => true, 'tx' => false,
+                'args' => ['target' => ['type' => 'string', 'max' => 500], 'confirm' => ['type' => 'string', 'max' => 20]],
+                'ret' => '{ target: string; old: string; pointer: boolean; steps: string[]; message: string }',
+                'run' => function (array $a) {
+                    if (mb_strtoupper(trim($a['confirm'])) !== 'PŘESUNOUT') throw new ApiError('VALIDATION', I18n::t('dd.confirm'), ['confirm' => I18n::t('dd.confirm')]);
+                    @set_time_limit(300);
+                    return DataDir::move($a['target'], Auth::user()['email']);
+                },
+            ],
+            'dataOldDelete' => [
+                'auth' => 'admin', 'write' => true, 'maint' => true,
+                'args' => ['name' => ['type' => 'string', 'max' => 40]],
+                'ret' => 'null',
+                'run' => function (array $a) { DataDir::deleteOld($a['name']); return null; },
+            ],
             'auditList' => [
                 'auth' => 'admin',
                 'args' => ['race_id' => ['type' => 'ulid', 'opt' => true], 'before' => ['type' => 'ulid', 'opt' => true], 'limit' => ['type' => 'int', 'min' => 1, 'max' => 500, 'opt' => true, 'def' => 100]],
@@ -138,6 +166,7 @@ final class SystemApi
         $pub = realpath(ROOT_DIR . '/public') ?: '';
         $data = realpath(DATA_DIR) ?: DATA_DIR;
         if ($pub !== '' && str_starts_with($data . '/', $pub . '/')) $w[] = I18n::t('warn.data_public');
+        elseif ($dw = DataDir::warning()) $w[] = $dw;
         if (PHP_VERSION_ID < 80200) $w[] = I18n::t('warn.php', ['v' => PHP_VERSION]);
         return $w;
     }

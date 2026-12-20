@@ -6,7 +6,9 @@ Návrh: [NAVRH.md](NAVRH.md) · etapy: [PLAN.md](PLAN.md) · zadání: [ZADANI.m
 
 ```
 app/
-  bootstrap.php         verze (APP_VERSION), složka dat (SUP_DATA_DIR → data-path.php → ROOT/data), autoload Sup\ → app/src
+  bootstrap.php         verze (APP_VERSION), složka dat sup_data_dir(): SUP_DATA_DIR → data-path.php → ../sup-data-v2 (config.json / .sup-data) → ROOT/data;
+                        DATA_DIR, DATA_LOC (env | path | sibling | inside); autoload Sup\ → app/src
+  src/Ops/              DataDir (umístění dat: kontrola cíle, přesun z data/ mimo web s ověřením kopie, data-stara-RRRRMMDD)
   migrations/NNN_*.php  migrace (vrací fn(PDO)); 001_zaklad = celé schéma jádra
   lang/cs.php, en.php   texty serveru (chyby)
   src/Core/             Db (SQLite WAL, tx, migrate), Ulid, Config (data/config.json + tabulka settings), Auth (relace, role, CSRF),
