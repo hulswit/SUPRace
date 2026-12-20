@@ -9,6 +9,7 @@ use Sup\Core\Config;
 use Sup\Core\Db;
 use Sup\Core\I18n;
 use Sup\Core\Maintenance;
+use Sup\Core\Throttle;
 use Sup\Core\Ulid;
 use Sup\Domain\Org;
 use Sup\Ops\DataDir;
@@ -71,6 +72,8 @@ final class SystemApi
                     if (password_needs_rehash($u['pw_hash'], PASSWORD_DEFAULT)) Db::exec('UPDATE users SET pw_hash = ? WHERE id = ?', [Auth::hashPassword($a['password']), $u['id']]);
                     Auth::logout();
                     Auth::login($u['id']);
+                    // úspěšné přihlášení vynuluje počítadlo pokusů (limit hlídá jen neúspěšné pokusy)
+                    Throttle::clear('login|' . ($_SERVER['REMOTE_ADDR'] ?? 'cli') . '|' . $a['email']);
                     Audit::log('login', $u['id']);
                     return self::me();
                 },

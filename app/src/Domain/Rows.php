@@ -38,11 +38,22 @@ final class Rows
         $in2 = implode(',', array_fill(0, count($pids), '?'));
         $persons = [];
         foreach (Db::all("SELECT p.*, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id IN ($in2)", $pids) as $r) $persons[$r['id']] = $r;
+        $race = Db::one('SELECT date_from, settings FROM races WHERE id = ?', [$raceId]);
+        $settings = json_decode((string)$race['settings'], true) ?: [];
+        $cfg = Fees::cfg($race, $settings, array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$raceId]), 'code'));
+        $codes = array_column(Db::all('SELECT id, code FROM categories WHERE race_id = ?', [$raceId]), 'code', 'id');
         $out = [];
         foreach ($rows as $r) {
             $e = self::bools(Privacy::view('entry', $r, $view));
             $e['events'] = $ev[$r['id']] ?? [];
-            $e['person'] = self::person($persons[$r['person_id']], $view, ['entered' => true, 'consent' => (bool)$r['consent_publish']]);
+            $p = $persons[$r['person_id']];
+            $e['person'] = self::person($p, $view, ['entered' => true, 'consent' => (bool)$r['consent_publish']]);
+            if ($view === 'organizer') {
+                $f = Fees::of(['code' => $codes[$r['category_id']] ?? '', 'birth_year' => $p['birth_year'], 'events' => $e['events'], 'member_no' => $p['member_no'],
+                    'discount' => $r['discount'], 'pay_method' => $r['pay_method'], 'currency' => $r['currency'], 'source' => $r['source'], 'created_at' => (int)$r['created_at']], $cfg);
+                $e['fee'] = ['amount' => $f['amount'], 'cur' => $f['cur'], 'text' => Fees::explain($f), 'missing' => $f['missing']];
+                $e['vs_eff'] = Fees::vs($cfg, $r['vs'], (int)$r['seq']);
+            }
             $out[] = $e;
         }
         return $out;

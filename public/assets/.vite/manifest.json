@@ -1,0 +1,37 @@
+{
+  "_c-index-D9KcyJ58.js": {
+    "file": "c-index-D9KcyJ58.js",
+    "name": "index",
+    "css": [
+      "index.css"
+    ]
+  },
+  "_index.css": {
+    "file": "index.css",
+    "src": "_index.css"
+  },
+  "admin/main.tsx": {
+    "file": "admin.js",
+    "name": "admin",
+    "src": "admin/main.tsx",
+    "isEntry": true,
+    "imports": [
+      "_c-index-D9KcyJ58.js"
+    ],
+    "css": [
+      "admin.css"
+    ]
+  },
+  "reg/main.tsx": {
+    "file": "reg.js",
+    "name": "reg",
+    "src": "reg/main.tsx",
+    "isEntry": true,
+    "imports": [
+      "_c-index-D9KcyJ58.js"
+    ],
+    "css": [
+      "reg.css"
+    ]
+  }
+}

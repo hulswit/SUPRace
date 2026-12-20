@@ -9,6 +9,7 @@ use Sup\Core\Db;
 use Sup\Core\I18n;
 use Sup\Core\Ulid;
 use Sup\Domain\Clubs;
+use Sup\Domain\Fees;
 use Sup\Domain\Persons;
 use Sup\Domain\Rows;
 use Sup\Domain\Template;
@@ -59,6 +60,7 @@ final class EntriesApi
                     'vs' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
                     'note' => ['type' => 'string', 'max' => 2000, 'opt' => true, 'def' => ''],
                     'team_name' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
+                    'discount' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
                     'consent_publish' => ['type' => 'bool', 'opt' => true, 'def' => false],
                     'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
                 ],
@@ -74,6 +76,49 @@ final class EntriesApi
                     if (!$n) throw new ApiError('NOT_FOUND');
                     Audit::log($a['cancel'] ? 'entry.cancel' : 'entry.restore', $a['id'], [], $a['race_id']);
                     return Rows::entries($a['race_id'], $a['id'])[0];
+                },
+            ],
+            'entriesBulk' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000],
+                    'action' => ['type' => 'enum', 'values' => ['paid', 'unpaid', 'cancel', 'restore', 'check', 'ok']]],
+                'ret' => '{ count: number; message: string }',
+                'run' => function (array $a) {
+                    $set = match ($a['action']) {
+                        'paid' => ['paid' => 1, 'paid_at' => date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => ''],
+                        'cancel' => ['status' => 'cancelled'], 'restore', 'ok' => ['status' => 'ok'], 'check' => ['status' => 'check'],
+                    };
+                    $n = 0;
+                    foreach (array_unique($a['ids']) as $id) {
+                        $w = 'id = ? AND race_id = ?';
+                        if ($a['action'] === 'paid') $w .= ' AND paid = 0';
+                        if ($a['action'] === 'restore') $w .= " AND status = 'cancelled'";
+                        $n += Db::update('entries', $set + ['updated_at' => time()], $w, [$id, $a['race_id']]);
+                    }
+                    Audit::log('entry.bulk', null, ['action' => $a['action'], 'count' => $n], $a['race_id']);
+                    return ['count' => $n, 'message' => I18n::t('bulk.done', ['n' => $n])];
+                },
+            ],
+            'bibsAssign' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ count: number; message: string }',
+                'run' => function (array $a) {
+                    // chybějícím aktivním přihláškám další volné číslo v jejich sadě (v pořadí přihlášení)
+                    $n = 0;
+                    $rows = Db::all("SELECT id, group_id, bib FROM entries WHERE race_id = ? AND status <> 'cancelled' AND group_id IS NOT NULL ORDER BY seq, id", [$a['race_id']]);
+                    $used = [];
+                    foreach ($rows as $r) if ($r['bib'] !== null) $used[$r['group_id']][(int)$r['bib']] = true;
+                    foreach ($rows as $r) {
+                        if ($r['bib'] !== null) continue;
+                        $k = 1;
+                        while (isset($used[$r['group_id']][$k])) $k++;
+                        $used[$r['group_id']][$k] = true;
+                        Db::update('entries', ['bib' => $k, 'updated_at' => time()], 'id = ?', [$r['id']]);
+                        $n++;
+                    }
+                    Audit::log('entry.bibs', null, ['count' => $n], $a['race_id']);
+                    return ['count' => $n, 'message' => I18n::t('bibs.done', ['n' => $n])];
                 },
             ],
             'personSearch' => [
@@ -118,7 +163,7 @@ final class EntriesApi
         }
         $now = time();
         $row = ['person_id' => $pid, 'category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'bib' => $bib, 'status' => $a['status'],
-            'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'],
+            'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']),
             'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'updated_at' => $now];
         if ($a['paid'] && !($old['paid'] ?? 0)) $row['paid_at'] = date('Y-m-d');
         if ($old) {

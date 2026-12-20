@@ -4,6 +4,7 @@ Přehled verzí:
 - 2.0.0 ✅ kostra (instalace, účty a role, organizace, údržba, záznam změn, registr polí, API se schématem)
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
+- 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
 
 ## Výchozí zadání (20. 12. 2026)
 
@@ -24,6 +25,23 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.1.2 (20. 12. 2026) – přihlašování, startovné, hromadné úpravy
+
+- Zadání: „Dále“ (pokračovat etapou 2.1.2 podle plánu).
+- Hotovo:
+  - **Startovné:** převedená pravidla 0.21 (Fees): ceník, termíny, za disciplínu, na místě, člen, sleva, VS, IBAN, QR Platba / SEPA QR.
+    Převedené závody používají svůj ceník z 0.21 beze změny.
+  - **Závod → Přihlašování:** online přihláška, uzávěrka, souhlasy, zásady, správce údajů, dny disciplín, ceník (tabulka), platební údaje.
+  - **Veřejná přihláška cs/en** (`prihlaska.php?z=`):
+    - průběžný výpočet startovného, potvrzení s QR platbou,
+    - souhlasy do historie s verzí zásad,
+    - existující osobu formulář nepřepíše (doplní prázdné, rozdíly do poznámky),
+    - past na roboty, limit 10 za hodinu.
+  - **Přihlášky v administraci:** startovné a součty, hromadné úpravy, přidělení chybějících čísel podle sad, sleva a rozpis v kartě.
+  - **Přihlášení:** limit pokusů počítá jen neúspěšné pokusy (úspěšné přihlášení ho vynuluje).
+- Zatím ne: potvrzovací e-mail (e-maily v pozdější etapě), platby v eurech se zobrazí, ale v administraci se zatím nenastavují.
+- Testy: PHP 42, Vitest 5, e2e 10.
 
 ## 2.1.1 (20. 12. 2026) – data mimo web
 

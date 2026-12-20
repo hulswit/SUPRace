@@ -18,9 +18,12 @@ app/
   src/Privacy/          Fields (registr polí × pohledy), Privacy::view – jediná cesta osobních údajů do výstupů
   src/Domain/           doménová logika: Org, Template (šablona ČFSAS – disciplíny, kategorie, sady čísel), Races (slug, setup),
                         Persons (hledání, uložení, shoda, souhlasy), Clubs (norm, aliasy, ensure), Rows (výstupy přes Privacy),
-                        ImportV1 (převod z 0.21, mapa ID v1_map pro další etapy)
-public/                 kořen webu: index.php (administrace), api.php, .htaccess, assets/ (sestavené – negenerovat ručně)
-web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/
+                        ImportV1 (převod z 0.21, mapa ID v1_map pro další etapy),
+                        Fees (startovné jako 0.21: ceník, termíny, za disciplínu, na místě, člen, sleva; IBAN, VS, QR SPD/EPC)
+  src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
+public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), api.php, .htaccess,
+                        assets/ (sestavené Vite; .vite/manifest.json čte Page::assets – CSS a sdílené části vstupu)
+web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator)
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
 tools/                  gen-api.php (api.gen.ts), package.php (zip)
 ```

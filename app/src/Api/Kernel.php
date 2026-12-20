@@ -20,7 +20,7 @@ use Sup\Core\Throttle;
  */
 final class Kernel
 {
-    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class];
+    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class];
 
     private static ?array $fns = null;
 

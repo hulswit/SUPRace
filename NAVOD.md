@@ -166,6 +166,52 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 - **Závod → Nastavení:** údaje závodu. Disciplínu s přihláškami nejde odebrat.
   Správce tu určuje **přístup pořadatelů**.
 
+## Přihlašování a startovné (od 2.1.2)
+
+**Závod → Přihlašování:**
+- **Online přihláška na webu.** Formulář je otevřený, když je stav závodu **Přihlášky**, online přihláška je zapnutá a nevypršela uzávěrka.
+  Odkaz `…/prihlaska.php?z=<adresa-závodu>` je tu ke zkopírování; s `&lang=en` se otevře anglicky.
+- **Souhlasy a zásady:**
+  - **Souhlas se zveřejněním jména:** může být povinný.
+  - **Zásady:** text zásad zpracování osobních údajů se ve formuláři rozbalí.
+  - **Správce údajů:** organizace, kontakt, doba uchování a místo, kde jsou zásady k dispozici.
+- **Den konání disciplín:** u vícedenního závodu podle něj počítá ceník počet dnů.
+- **Startovné** (stejná pravidla jako v 0.21):
+  - **Ceník:** řádek = kategorie (Děti, Open, Sport, ParaSup) a vybrané věkové podkategorie (Junior, Master 40+ …).
+    Sloupec = počet dnů závodu, nebo **cena za každou disciplínu** u skupin, kde to zapnete.
+  - **Termíny zvýhodněného startovného:** ceny při přihlášení do data. Prázdné pole = cena dalšího termínu.
+  - **Příplatek na místě** (přihláška zadaná pořadatelem v den závodu nebo později) a **sleva pro členy** (s členským číslem).
+- **Platba převodem:**
+  - účet (z čísla účtu se vytvoří IBAN),
+  - příjemce, zpráva,
+  - **předčíslí VS** (VS = předčíslí + pořadové číslo přihlášky),
+  - splatnost, SWIFT,
+  - výchozí způsob platby.
+
+  Bez účtu se platí jen hotově na místě.
+
+**Veřejný formulář (česky / anglicky):**
+- **Formulář:** údaje závodníka, kategorie (Děti jen do 15 let v roce závodu), disciplíny, způsob platby a souhlasy.
+  Startovné se počítá průběžně.
+- **Potvrzení:** pořadové číslo, startovné s rozpisem a platební údaje s **QR platbou**.
+- **Existující osoba:** když se přihlásí osoba, která už v registru je (shoda jména, příjmení a ročníku), formulář **nepřepíše** její údaje.
+  Jen doplní prázdné, např. telefon. Rozdíly (jiný e-mail, klub…) zapíše do poznámky přihlášky ke kontrole pořadatelem.
+  Druhá přihláška téže osoby na stejný závod přihlášku aktualizuje.
+- **Ochrana:**
+  - past na roboty (skryté pole),
+  - nejvýš 10 přihlášek za hodinu z jednoho zařízení,
+  - každý souhlas se zapíše do historie i s verzí zásad.
+- **E-mail:** potvrzení e-mailem zatím neodchází (e-maily přijdou v pozdější etapě).
+
+**Závod → Přihlášky:**
+- **Sloupec Startovné:** najetím myši se ukáže rozpis. Nad seznamem je součet startovného a nezaplacených částek.
+- **Hromadné úpravy:** zaškrtněte přihlášky (nebo všechny v hlavičce) a zvolte *Zaplaceno*, *Nezaplaceno*, *Ke kontrole*, *V pořádku*, *Odhlásit* nebo *Obnovit*.
+- **Přidělit čísla:** přihláškám bez čísla přidělí další volné číslo v jejich sadě, v pořadí přihlášení. Odhlášené se přeskočí.
+- **Karta přihlášky:**
+  - **Sleva:** částka, `20 %` nebo `osvobozen`.
+  - **Rozpis startovného.**
+  - **VS:** prázdné pole = automatický VS, který je vidět šedě.
+
 ## Osoby a kluby (správce)
 
 - **Osoby:**
@@ -188,6 +234,9 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.1.1 na 2.1.2:** Přihlašování, startovné a hromadné úpravy (viz Přihlašování a startovné). U převedených závodů zůstal ceník a platební údaje z 0.21.
+Zkontrolujte je v **Závod → Přihlašování**. **Databáze se nemění.**
 
 **Z verze 2.1.0 na 2.1.1:** Nová karta **Přehled → Umístění dat**. Přesuňte data mimo web.
 Data se pak najdou sama, i když složku aplikace při aktualizaci smažete a nahrajete znovu. **Databáze se nemění.**
