@@ -1,13 +1,53 @@
 {
-  "_c-common-BSbMoG9T.js": {
-    "file": "c-common-BSbMoG9T.js",
+  "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2": {
+    "file": "barlow-condensed-latin-500-normal.woff2",
+    "src": "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2"
+  },
+  "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2": {
+    "file": "barlow-condensed-latin-700-normal.woff2",
+    "src": "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2"
+  },
+  "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2": {
+    "file": "barlow-condensed-latin-800-normal.woff2",
+    "src": "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2"
+  },
+  "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-ext-500-normal.woff2": {
+    "file": "barlow-condensed-latin-ext-500-normal.woff2",
+    "src": "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-ext-500-normal.woff2"
+  },
+  "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-ext-700-normal.woff2": {
+    "file": "barlow-condensed-latin-ext-700-normal.woff2",
+    "src": "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-ext-700-normal.woff2"
+  },
+  "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-ext-800-normal.woff2": {
+    "file": "barlow-condensed-latin-ext-800-normal.woff2",
+    "src": "../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-ext-800-normal.woff2"
+  },
+  "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2": {
+    "file": "jetbrains-mono-latin-500-normal.woff2",
+    "src": "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2"
+  },
+  "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2": {
+    "file": "jetbrains-mono-latin-700-normal.woff2",
+    "src": "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2"
+  },
+  "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-500-normal.woff2": {
+    "file": "jetbrains-mono-latin-ext-500-normal.woff2",
+    "src": "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-500-normal.woff2"
+  },
+  "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff2": {
+    "file": "jetbrains-mono-latin-ext-700-normal.woff2",
+    "src": "../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-700-normal.woff2"
+  },
+  "_c-common-Dbh1ZTVN.js": {
+    "file": "c-common-Dbh1ZTVN.js",
     "name": "common",
     "imports": [
-      "_c-index-kYZObUnw.js"
+      "_c-index-ZKexW0zx.js"
     ]
   },
-  "_c-index-kYZObUnw.js": {
-    "file": "c-index-kYZObUnw.js",
+  "_c-index-ZKexW0zx.js": {
+    "file": "c-index-ZKexW0zx.js",
     "name": "index",
     "css": [
       "index.css"
@@ -31,12 +71,24 @@
     "src": "admin/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-kYZObUnw.js",
+      "_c-index-ZKexW0zx.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-ulid--aXpzCF7.js"
     ],
     "css": [
       "admin.css"
+    ],
+    "assets": [
+      "barlow-condensed-latin-500-normal.woff2",
+      "barlow-condensed-latin-ext-500-normal.woff2",
+      "barlow-condensed-latin-700-normal.woff2",
+      "barlow-condensed-latin-ext-700-normal.woff2",
+      "barlow-condensed-latin-800-normal.woff2",
+      "barlow-condensed-latin-ext-800-normal.woff2",
+      "jetbrains-mono-latin-500-normal.woff2",
+      "jetbrains-mono-latin-ext-500-normal.woff2",
+      "jetbrains-mono-latin-700-normal.woff2",
+      "jetbrains-mono-latin-ext-700-normal.woff2"
     ]
   },
   "board/main.tsx": {
@@ -45,9 +97,9 @@
     "src": "board/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-kYZObUnw.js",
+      "_c-index-ZKexW0zx.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-common-BSbMoG9T.js"
+      "_c-common-Dbh1ZTVN.js"
     ],
     "css": [
       "board.css"
@@ -59,7 +111,7 @@
     "src": "reg/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-kYZObUnw.js",
+      "_c-index-ZKexW0zx.js",
       "_c-qrcode-CWKHzRGU.js"
     ],
     "css": [
@@ -72,7 +124,7 @@
     "src": "timing/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-kYZObUnw.js",
+      "_c-index-ZKexW0zx.js",
       "_c-ulid--aXpzCF7.js"
     ],
     "css": [
@@ -85,8 +137,8 @@
     "src": "web/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-kYZObUnw.js",
-      "_c-common-BSbMoG9T.js"
+      "_c-index-ZKexW0zx.js",
+      "_c-common-Dbh1ZTVN.js"
     ],
     "css": [
       "web.css"

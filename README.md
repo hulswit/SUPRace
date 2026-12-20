@@ -52,6 +52,10 @@ app/
                         a napojení výsledků mimo aplikaci), Parse (disciplína, kategorie, pohlaví, stát), Calendar (kalendář, kolize, úkoly)
   src/Api/FedApi.php    fedHome, fedCalendar, pointSystem*, series*, ranking*, ext*, veřejně publicCalendar / publicSeries / publicRanking / publicExt
   src/Ops/Sheet.php     čtení .xlsx (první list) / .csv / vloženého textu
+  src/Domain/ClubCup.php soutěž klubů (0.21 Race\ClubCup): nastavení settings.cup (jinak v1.ccup), soupisky entries.cup_club_id, kandidáti,
+                        výpočet (redukované pořadí, DNF/DSQ/DNS, započtené, náhrady, shoda), list exportu, adoptLegacy (team_name → cup_club_id)
+  src/Api/CupApi.php    cupState, cupCfgSave, cupCandidates, cupTeamSave; RacesApi::raceOverview (přihlášky, seriály, soutěž, para, poslední změny);
+                        ResultsApi::resultsView (výsledky pro administraci, medailisté)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
 public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
                         zavod.php (veřejný web ?z=slug, &embed=1, &print=results|start|medals&d=…; bez z = seznam), tabule.php (?z=&d=&s=),
@@ -60,7 +64,9 @@ public/                 kořen webu: index.php (administrace), prihlaska.php (ve
                         assets/ (sestavené Vite; .vite/manifest.json čte Page::assets – CSS a sdílené části vstupu)
 web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator),
                         web/ (veřejný web, fed.tsx = kalendář federace, seriál, ranking, výsledky mimo aplikaci; common.ts sdílí s tabulí: useRace, fmt, heatQueue, medals), board/ (tabule),
-                        admin/fed.tsx (federace), timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, common.tsx siréna/start/VRÁTIT, main.tsx LD, heats.tsx rozjížďky), static/ (zvuky, ikony → assets/)
+                        admin/ (shell.tsx kostra – hlavička, lišta, Ctrl K, PageHead, Stat; icons.tsx; race.tsx stránka závodu – přehled, nastavení s menu;
+                        entries.tsx Registrace + Platby; heats.tsx Sprint/Technical + Harmonogram s časovou osou; cup.tsx soutěž klubů; para.tsx;
+                        results.tsx výsledky a výstupy; fonts.css písma z @fontsource), admin/fed.tsx (federace), timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, common.tsx siréna/start/VRÁTIT, main.tsx LD, heats.tsx rozjížďky), static/ (zvuky, ikony → assets/)
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
 tools/                  gen-api.php (api.gen.ts), package.php (zip)
 ```

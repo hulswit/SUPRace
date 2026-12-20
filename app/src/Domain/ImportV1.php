@@ -94,6 +94,7 @@ final class ImportV1
             $this->heats();
             $this->consents();
             $this->fed();
+            $this->stat('cup_nominations', ClubCup::adoptLegacy(Db::pdo()));
             $this->saveMap();
             Audit::log('import.v1', null, $this->stats);
             return $this->stats;

@@ -28,7 +28,7 @@ final class PublicApi
         . 'heats: { code: string; name: string; base: string; starts: { id: string; seq: number; time: string; grp_name: string; name: string; type: string; round: number; heat: number; done: boolean; at: number | null; '
         . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: string; mk: string; ll: boolean }[] }[]; planned: { seq: number; time: string; grp_name: string; name: string }[] }[]; '
         . 'ld: { code: string; name: string; kind: string; closed: boolean; waves: { wave: number; start: number | null; count: number; course: number; cats: string[] }[]; '
-        . 'rows: { id: string; cat: string; cat_name: string; wave: number; state: string; start: number | null; fin: number | null; net: number | null; result: number | null; rank: number | null; status: string; pen: number }[] }[] }';
+        . 'rows: { id: string; cat: string; cat_name: string; wave: number; state: string; start: number | null; fin: number | null; net: number | null; result: number | null; rank: number | null; status: string; pen: number }[] }[] ; cup: { complete: boolean; discs: string[]; nat: string; min: number; clubs: { club: string; rank: number | null; eligible: boolean; total: number; started: number; sums: Record<string, number> }[] } | null }';
 
     private static function race(string $slug): array
     {
@@ -77,8 +77,18 @@ final class PublicApi
                 'status' => $race['status'], 'description' => (string)($settings['description'] ?? ''), 'public_url' => (string)($settings['public_url'] ?? ''), 'external' => (bool)$race['external']],
             'org' => array_intersect_key(Org::public(), array_flip(['name', 'color', 'ink'])), 'rev' => (int)$race['rev'], 'now' => (int)floor(microtime(true) * 1000),
             'reg_open' => RegApi::state($race, $settings)['open'],
-            'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs(Results::forRace($race, $people), $people), 'heats' => $heats, 'ld' => $ld,
+            'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs(Results::forRace($race, $people), $people), 'heats' => $heats, 'ld' => $ld, 'cup' => self::cup($race),
         ];
+    }
+
+    /** Soutěž klubů veřejně: jen kluby a body (bez jmen závodníků). */
+    private static function cup(array $race): ?array
+    {
+        $c = \Sup\Domain\ClubCup::compute($race);
+        if (!$c || !$c['clubs']) return null;
+        return ['complete' => $c['complete'], 'discs' => $c['cfg']['discs'], 'nat' => $c['cfg']['nat'], 'min' => $c['cfg']['min'],
+            'clubs' => array_map(fn($x) => ['club' => $x['club'], 'rank' => $x['rank'], 'eligible' => $x['eligible'], 'total' => $x['total'], 'started' => $x['started'],
+                'sums' => (object)array_map(fn($d) => $d['sum'], $x['discs'])], $c['clubs'])];
     }
 
     /** Podkategorie prozrazují věk: závodník bez souhlasu se zveřejněním v nich není vidět (místa ostatních zůstávají, jak jsou). */

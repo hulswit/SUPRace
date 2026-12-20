@@ -40,6 +40,7 @@ final class ResultsApi
             foreach ($res['overall']['groups'] as $g) foreach ($g['rows'] as $r) $rows[] = $line($g, $r);
             $sheets[I18n::t('res.overall')] = $rows;
         }
+        if ($cup = CupApi::sheet($race)) $sheets[I18n::t('cup.title')] = $cup;
         $rows = [[$t('x.bib'), $t('x.last'), $t('x.first'), $t('x.year'), $t('x.club'), $t('x.nat'), $t('x.cat'), $t('x.sub'), $t('x.events'), $t('x.status')]];
         $ev = [];
         foreach (Db::all('SELECT ee.entry_id, re.code FROM entry_events ee JOIN race_events re ON re.id = ee.event_id WHERE re.race_id = ? ORDER BY re.sort', [$race['id']]) as $x) $ev[$x['entry_id']][] = $x['code'];
@@ -74,6 +75,23 @@ final class ResultsApi
                     Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE)], 'id = ?', [$race['id']]);
                     Audit::log('results.cfg', $race['id'], $s['results'], $race['id']);
                     return null;
+                },
+            ],
+            'resultsView' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ events: { code: string; kind: string; name: string; groups: { key: string; name: string; complete: boolean; rows: { id: string; rank: number | null; status: string; res: string; gap?: string; fin?: string }[]; '
+                    . 'subs?: { sub: string; rows: { id: string; rank: number | null; status: string; res: string }[] }[] }[] }[]; '
+                    . 'overall: { discs: string[]; groups: { key: string; name: string; complete: boolean; rows: { id: string; rank: number | null; status: string; res: string }[]; subs?: { sub: string; rows: { id: string; rank: number | null; status: string; res: string }[] }[] }[] } | null; '
+                    . 'medals: { code: string; event: string; group: string; sub: string | null; rows: { id: string; rank: number | null; res: string }[] }[]; '
+                    . 'people: Record<string, { bib: number | null; first: string | null; last: string | null; club: string | null; nat: string | null; sub: string; color: string; cat: string }> }',
+                'run' => function (array $a) {
+                    $race = self::race($a['race_id']);
+                    $people = Results::people($race, 'organizer');
+                    $res = Results::forRace($race, $people);
+                    $pp = [];
+                    foreach ($people as $id => $p) $pp[$id] = ['bib' => $p['bib'], 'first' => $p['first'], 'last' => $p['last'], 'club' => $p['club'], 'nat' => $p['nat'], 'sub' => (string)$p['sub_real'], 'color' => $p['color'], 'cat' => (string)$p['cat']];
+                    return $res + ['medals' => Results::medals($res, false), 'people' => (object)$pp];
                 },
             ],
             'resultsExport' => [

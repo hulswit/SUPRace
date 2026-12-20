@@ -76,6 +76,7 @@ final class Fields
             'currency' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'team_name' => self::NAME,
             'via' => ['organizer' => true, 'coach' => true, 'offline' => true],
+            'cup_club_id' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
             'created_at' => self::ORG_ONLY,
             'updated_at' => self::ORG_ONLY,
         ],

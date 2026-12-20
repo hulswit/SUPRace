@@ -52,6 +52,25 @@ final class RacesApi
                     return $rows;
                 },
             ],
+            'raceOverview' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ reg: { open: boolean; why: string; until: string }; series: { id: string; name: string; short: string; pts: number; sport: number; main: boolean; est: boolean }[]; '
+                    . 'cup: boolean; relay_teams: number; para: boolean; recent: { at: number; who: string; action: string }[] }',
+                'run' => function (array $a) {
+                    $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $s = json_decode((string)$race['settings'], true) ?: [];
+                    $reg = RegApi::state($race, $s);
+                    $para = \Sup\Fed\Source::isParaRace($race) || (bool)Db::val('SELECT 1 FROM entries e JOIN categories c ON c.id = e.category_id WHERE e.race_id = ? AND c.para = 1 AND e.status <> \'cancelled\' LIMIT 1', [$race['id']]);
+                    return ['reg' => $reg + ['until' => (string)($s['reg_until'] ?? '')],
+                        'series' => array_map(fn($x) => ['id' => $x['id'], 'name' => $x['name'], 'short' => $x['short'], 'pts' => $x['pts'], 'sport' => $x['sport'], 'main' => $x['main'], 'est' => $x['est']], \Sup\Fed\Series::ofRace($race['id'])),
+                        'cup' => \Sup\Domain\ClubCup::on($race),
+                        'relay_teams' => (int)Db::val('SELECT COUNT(*) FROM teams WHERE race_id = ?', [$race['id']]),
+                        'para' => $para,
+                        'recent' => array_map(fn($r) => ['at' => (int)$r['at'], 'who' => (string)$r['who'], 'action' => (string)$r['action']],
+                            Db::all("SELECT a.at, a.action, COALESCE(u.name, a.actor) AS who FROM audit a LEFT JOIN users u ON a.actor = 'u:' || u.id WHERE a.race_id = ? ORDER BY a.at DESC, a.id DESC LIMIT 8", [$race['id']]))];
+                },
+            ],
             'raceGet' => [
                 'auth' => 'race',
                 'args' => ['race_id' => 'ulid'],

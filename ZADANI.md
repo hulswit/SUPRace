@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.7.0 ✅ nové rozhraní administrace (Správa federace / Správa závodu), soutěž klubů
 - 2.6.0 ✅ federace: seriály, bodovací systémy, ranking, závody mimo aplikaci, rozcestník a kalendář
 - 2.5.0 ✅ veřejný web závodu, tabule, tisk, export Excel/CSV, kalendář ICS
 - 2.4.0 ✅ závod bez internetu na notebooku (telefony přes Wi-Fi), víc zařízení, kontrola kolizí
@@ -31,6 +32,23 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.7.0 (20. 12. 2026) – rozhraní administrace a soutěž klubů
+
+- Pokyn: „Pojďme UI nové verze dostat na úroveň původní verze a dál. Správa federace / Správa závodu. Graficky zajímavější (ne nutně kopie
+  původní verze). Správa závodu rozdělena jako v předchozí verzi (Registrace, Sprint, Technical, Long distance, Para, Harmonogram, Štafeta,
+  Soutěž klubů, Výsledky, Nastavení). Platby asi integrovat do Registrace.“
+- Předtím (dotaz „Co použití Laravel?“): doporučeno nepřecházet – přepis bez přínosu pro uživatele, FTP hosting, notebook offline, vrstva soukromí.
+- Rozhodnutí:
+  - **Dvě etapy:** 2.7.0 rozhraní + soutěž klubů, 2.8.0 para závod a výsledky (redukované pořadí, způsob úhrady) jako v 0.21.
+  - **Vzhled:** tmavá horní lišta, lišta ikon vlevo (na telefonu dole), nadpisy úzkým písmem verzálkami (Barlow Condensed), čísla neproporcionálním
+    (JetBrains Mono); písma přibalená (fungují offline, CSP bez data: URL), jen latinka.
+  - **Platby** jsou pohled uvnitř Registrace (přepínač Přihlášky / Platby), ne samostatná položka.
+  - **Údržba** a převod dat v novém **Provozu** (Přehled federace je rozcestník).
+  - **Soutěž klubů:** pravidla 0.21 beze změny (ověřeno na skutečných datech JBC SUP Race 2027 – soupisky i body všech šesti klubů sedí s 0.21).
+    Nominace = entries.cup_club_id (klub osoby); převod z 0.21 (cteam → team_name → cup_club_id, jen když klíč odpovídá klubu osoby).
+    Veřejně jen kluby a body (bez jmen). Odkaz pro klub (soupiska trenérem) přijde s trenéry.
+  - Adresy zůstávají (veřejný kalendář na zavod.php, administrace na index.php).
 
 ## 2.6.0 (20. 12. 2026) – federace
 

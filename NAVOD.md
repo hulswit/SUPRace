@@ -1,16 +1,19 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.4.0**:
+Verze **2.7.0**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
+- **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
 - **závody** s disciplínami, kategoriemi a sadami čísel,
-- **přihlášky** (i veřejný formulář se startovným), **osoby** a **kluby**,
+- **registrace** (i veřejný formulář se startovným) s **platbami**, **osoby** a **kluby**,
 - **časomíra long distance** na telefonu, i bez signálu,
 - **rozjížďky** (sprint, technical race, prone, para jízdy) s harmonogramem v administraci i v časomíře,
-- **štafety**,
-- **závod bez internetu** na notebooku (telefony přes Wi-Fi notebooku) a víc měřicích telefonů najednou.
+- **štafety** a **soutěž klubů**,
+- **závod bez internetu** na notebooku (telefony přes Wi-Fi notebooku) a víc měřicích telefonů najednou,
+- **veřejný web**, tabule, tisk a export,
+- **federace**: seriály, ranking, bodovací systémy, závody mimo aplikaci.
 
-Veřejné výsledky a další přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
+Další přibývá v dalších etapách (viz [PLAN.md](PLAN.md)).
 Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdoménu a vlastní data, navzájem se neovlivňují.
 
 ## Co hosting musí umět
@@ -29,14 +32,14 @@ Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdomé
      Ověřte to podle kroku 6.
 4. Otevřete adresu subdomény (např. `https://v2.vasklub.cz/`). Objeví se **Instalace**: název organizace, vaše jméno, e-mail a heslo
    (aspoň 10 znaků). Tlačítkem **Nainstalovat** vznikne databáze ve složce `data/` a jste přihlášení jako správce.
-5. Na **Přehledu** se správci zobrazí červené upozornění, pokud jsou data uvnitř aplikace nebo webu, nebo je PHP příliš staré.
+5. Nahoře v administraci se správci zobrazí červené upozornění, pokud jsou data uvnitř aplikace nebo webu, nebo je PHP příliš staré.
    Data přesunete mimo web na kartě **Umístění dat** (viz níže). Doporučujeme to udělat hned po instalaci.
 6. Ověření ochrany dat: adresa `https://v2.vasklub.cz/data/sup.sqlite` i `…/app/bootstrap.php` musí skončit chybou
    (403 nebo 404), nikdy stažením souboru.
 
 ### Umístění dat (od 2.1.1)
 
-Karta **Přehled → Umístění dat** (jen správce) ukazuje:
+Karta **Provoz → Umístění dat** (jen správce, do 2.6.0 Přehled → Umístění dat) ukazuje:
 - kde je složka s daty (databáze, `config.json` s tajným klíčem, nahraný soubor převodu),
 - jestli je dostupná z webu.
 
@@ -79,20 +82,29 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 <?php return '/cesta/k/datum/sup-v2-data';
 ```
 
-## Administrace (2.0)
+## Administrace (od 2.7.0)
 
-- **Přehled:** verze, upozornění a **Údržba**. Údržbu zapínáte před nahráním nové verze. Během ní nejdou zápisy, čtení a přihlášení správce fungují.
+**Rozvržení:**
+- **Horní lišta:** název organizace (odkaz na úvod), v závodě tlačítko **‹ Závody** s názvem, termínem a stavem závodu,
+  **Hledat… (Ctrl K)** a menu uživatele (Můj účet, jazyk CZ / EN, Odhlásit).
+- **Hledání Ctrl K** (na Macu ⌘K): napište část názvu závodu nebo stránky, šipkami vyberte, Enter otevře.
+- **Lišta vlevo** (na telefonu dole) má dva kontexty:
+  - **Správa federace** (správce): Přehled, Závody, Kalendář, Seriály, Ranking, Bodování, Závodníci, Kluby, Uživatelé, Nastavení, Provoz, Záznam změn.
+    Pořadatel vidí Přehled a Závody (jen přiřazené).
+  - **Správa závodu** (po otevření závodu): Přehled, Registrace, Sprint, Technical, Long distance, Para, Harmonogram, Štafeta, Soutěž klubů,
+    Výsledky, Nastavení. Položka se ukáže, jen když ji závod má (např. Štafeta jen se štafetou, Soutěž klubů jen zapnutá).
+    U Registrace je počet přihlášených, tečka upozorňuje na přihlášky ke kontrole.
+
+**Stránky federace:**
+- **Provoz** (jen správce): **Údržba** (zapínáte před nahráním nové verze; během ní nejdou zápisy, čtení a přihlášení správce fungují),
+  **Převod dat z 0.21**, **Umístění dat**, verze.
 - **Uživatelé** (jen správce): přidání a úprava účtů.
-  - **Role:** *Správce* (vše), *Pořadatel* (své závody, od 2.1), *Rozhodčí* (měření, od 2.2), *Trenér* (svůj klub, později).
+  - **Role:** *Správce* (vše), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (svůj klub, později).
   - **Vypnutí a změna role:** vypnutý účet se nepřihlásí. Při vypnutí, změně role nebo hesla se uživatel všude odhlásí.
   - **Vlastní účet:** sami sobě správce roli ani účet nevypnete.
-- **Organizace** (jen správce):
-  - název,
-  - barva organizace (text na ní se automaticky zvolí bílý nebo černý podle kontrastu),
-  - veřejný web i anglicky.
+- **Nastavení** (jen správce): název organizace, barva (text na ní se automaticky zvolí bílý nebo černý podle kontrastu), veřejný web i anglicky.
 - **Záznam změn** (jen správce): kdo co kdy změnil. Hesla se nezapisují.
-- **Můj účet:** jméno, jazyk administrace, změna hesla (ostatní přihlášení se odhlásí).
-- **Jazyk:** přepínač CZ / EN v horní liště.
+- **Můj účet** (menu uživatele): jméno, jazyk administrace, změna hesla (ostatní přihlášení se odhlásí).
 
 **Bezpečnost:**
 - Hesla a přihlašovací tokeny se ukládají jen jako hash.
@@ -101,7 +113,7 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 
 ## Převod dat z dosavadní aplikace (0.21)
 
-Jen správce, menu **Převod dat**.
+Jen správce, **Provoz → Převod dat z verze 0.21 → Otevřít převod**.
 
 1. V dosavadní aplikaci si stáhněte databázi: **Provoz → Zálohy → stáhnout** (soubor `.sqlite`), nebo přes FTP soubor `sup.sqlite` ze složky dat.
 2. V2 → **Převod dat → Soubor databáze** → vyberte soubor. Nahraje se po částech (průběh v procentech) a zkontroluje se, že jde o databázi 0.21.
@@ -149,16 +161,24 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 ## Závody a přihlášky
 
 - **Závody:**
-  - **Seznam:** správce vidí všechny závody (zaškrtnutím i závody mimo aplikaci), pořadatel jen přiřazené.
+  - **Seznam:** nadcházející / proběhlé / vše, po měsících. Správce vidí všechny závody (zaškrtnutím i závody mimo aplikaci), pořadatel jen přiřazené.
   - **Nový závod:** název, data, stav, místo, země, disciplíny (S, T, L, PS, PT, PL, štafeta), web a popis.
     Kategorie a sady čísel se založí podle šablony ČFSAS.
     - Kategorie: Děti, Open, Sport, ParaSup × ženy a muži, Prone ženy a muži.
     - Sady čísel: Děti – Dívky, Děti – Chlapci, Open – Ženy, Open – Muži, Sport, ParaSup.
   - **Založení pořadatelem:** pořadatel, který závod založí, k němu má rovnou přístup.
-- **Závod → Přihlášky:**
-  - **Filtry:** hledání podle jména, klubu, čísla a ročníku; kategorie, disciplína, stav (aktivní / odhlášené / vše) a platba.
-  - **Čísla:** jsou podbarvená barvou sady.
-- **Přidat přihlášku:**
+- **Závod → Přehled:** dlaždice (přihlášeno, ke kontrole, bez čísla, zaplaceno), údaje závodu se stavem online přihlášek,
+  **Kompletní export**, odkaz na veřejný web, **Připravenost** (kontrola přihlášek, čísla, platby, souhlasy, týmy štafety – s odkazem na nápravu),
+  body vítěze v seriálech, počty podle kategorií a disciplín, poslední změny.
+- **Závod → Registrace:**
+  - **Dlaždice** jsou zároveň rychlé filtry: přihlášení, ke kontrole, nezaplaceno, bez čísla, bez souhlasu se zveřejněním, odhlášení.
+  - **Filtry:** hledání podle jména, klubu, čísla a ročníku; kategorie, muži / ženy, disciplína, klub; řazení podle čísla, jména, klubu nebo nejnovějších.
+  - **Seskupit do kategorií** (zapnuté): přihlášky pod barvou sady čísel.
+  - **Sloupce:** číslo v barvě sady, jméno a klub, podkategorie (Děti 9, Junior, Master 40+…) barevně, ročník, disciplíny, stát, stav, startovné (✓ = zaplaceno).
+  - **Přidělit čísla**, **Startovní listina** (tisk), hromadné akce po zaškrtnutí.
+  - **Platby** (přepínač vpravo nahoře): předepsáno, zaplaceno (převodem / hotově), nezaplaceno, osvobozeno; filtr klubu, stavu a způsobu;
+    u řádku **Zaplaceno** jedním klepnutím (a **zrušit**), hromadně po zaškrtnutí, **Tisk přehledu plateb**.
+- **Přidat přihlášku (+ Nový závodník):**
   - **Osoba:** při psaní jména nabídne osoby z registru (bez kontaktů). Výběrem se údaje doplní, jinak se založí nová osoba.
     Stejné jméno, příjmení a ročník se považují za stejnou osobu.
   - **Klub:** stačí napsat název nebo alias.
@@ -166,12 +186,44 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Ostatní údaje:** disciplíny, platba, způsob platby, VS, tým, poznámka a souhlasy.
   - **Historie souhlasů:** každá změna souhlasu se zapíše.
 - **Úprava přihlášky:** klepnutím na řádek. Tamtéž **Odhlásit** (přihláška zůstane jako odhlášená) a **Obnovit**.
-- **Závod → Nastavení:** údaje závodu. Disciplínu s přihláškami nejde odebrat.
-  Správce tu určuje **přístup pořadatelů**.
+- **Závod → Nastavení** má vnitřní menu:
+  - **Závod:** údaje závodu. Disciplínu s přihláškami nejde odebrat.
+  - **Přihlášky a startovné:** viz Přihlašování a startovné.
+  - **Výsledky:** podkategorie a celkové pořadí.
+  - **Soutěž klubů:** viz Soutěž klubů.
+  - **Zařízení a offline:** viz Zařízení a Závod bez internetu.
+  - **Pořadatelé** (jen správce): kdo závod spravuje.
+
+## Para (od 2.7.0)
+
+**Závod → Para** (když závod má para závodníky nebo je para závodem): druh (para závod s vlastním vyhlášením / kategorie ParaSup
+v běžných jízdách), seznam para závodníků s třídou PD (chybějící třída je vyznačená) a jejich výsledky v disciplínách.
+Jízdy se nasazují a měří v záložkách Sprint, Technical a Long distance. Para závod se zápisem časů přímo v tabulce a celkovým pořadím
+jako v 0.21 přijde ve verzi 2.8.0.
+
+## Soutěž klubů (od 2.7.0)
+
+Pravidla jsou převzatá z 0.21 beze změny.
+- **Zapnutí:** Závod → Nastavení → Soutěž klubů → **Vypsat soutěž klubů**.
+  - **Druh:** *uzavřená* (jen závodníci jednoho státu, body z redukovaného pořadí – cizinci se vynechají a ostatní se posunou) nebo *otevřená* (všichni, úplné pořadí).
+  - **Stát:** prázdný = výchozí stát závodu (jinak stát federace, jinak CZE).
+  - **Disciplíny** (Sprint, Technical, Long distance – prone se nepočítá), **kategorie**, max. členů soupisky, min. startujících,
+    počet započtených výsledků z disciplíny, z kolika různých kategorií, náhradní body, body za 1. místo.
+- **Závod → Soutěž klubů:**
+  - **+ Přidat klub** → vyberte klub závodu → zaškrtněte závodníky. Nabízejí se jen přihlášení za ten klub; kdo nejde nominovat, má důvod
+    (jiný stát, kategorie mimo soutěž, nejede disciplínu soutěže).
+  - **Upravit soupisku**, **Odebrat**. Když závodník změní klub, jeho nominace přestane platit.
+  - **Pořadí** pod soupiskami (i ve Výsledcích): klepnutím na klub se zobrazí rozpis – body každého závodníka, přeškrtnuté se nezapočítaly,
+    náhrady za chybějící kategorii nebo výsledek; * = průběžné.
+- **Body:** umístění v kategorii (1. místo = nastavené body, výchozí 0), DNF / DSQ = počet startujících, DNS = nejvyšší počet přihlášených kategorie.
+  Nejnižší součet vyhrává, při shodě rozhoduje víc lepších výsledků.
+- **Veřejně:** na webu závodu ve Výsledcích **Soutěž klubů** – jen kluby a body, bez jmen.
+- **Export:** list Soutěž klubů v exportu výsledků (pořadí a rozpis).
+- **Převod z 0.21:** nastavení i soupisky se převzaly (při převodu i u dosavadních převedených dat – migrace 008).
 
 ## Přihlašování a startovné (od 2.1.2)
 
-**Závod → Přihlašování:**
+**Závod → Nastavení → Přihlášky a startovné:**
 - **Online přihláška na webu.** Formulář je otevřený, když je stav závodu **Přihlášky**, online přihláška je zapnutá a nevypršela uzávěrka.
   Odkaz `…/prihlaska.php?z=<adresa-závodu>` je tu ke zkopírování; s `&lang=en` se otevře anglicky.
 - **Souhlasy a zásady:**
@@ -206,7 +258,7 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - každý souhlas se zapíše do historie i s verzí zásad.
 - **E-mail:** potvrzení e-mailem zatím neodchází (e-maily přijdou v pozdější etapě).
 
-**Závod → Přihlášky:**
+**Závod → Registrace:**
 - **Sloupec Startovné:** najetím myši se ukáže rozpis. Nad seznamem je součet startovného a nezaplacených částek.
 - **Hromadné úpravy:** zaškrtněte přihlášky (nebo všechny v hlavičce) a zvolte *Zaplaceno*, *Nezaplaceno*, *Ke kontrole*, *V pořádku*, *Odhlásit* nebo *Obnovit*.
 - **Přidělit čísla:** přihláškám bez čísla přidělí další volné číslo v jejich sadě, v pořadí přihlášení. Odhlášené se přeskočí.
@@ -237,7 +289,7 @@ V časomíře:
 
 ## Rozjížďky (od 2.3.0)
 
-**Závod → Rozjížďky** (u závodu se sprintem, technical race nebo jejich prone verzí):
+**Závod → Sprint** a **Závod → Technical** (každá se svou prone verzí – přepínač vpravo nahoře, když závod má obě):
 - **Formát** (⚙): pravidla stejná jako v 0.21.
   - **A – vyřazovací:** rozjížďky (případně semifinále) → finále A, B… Plán kol navrhne plánovač podle počtu závodníků.
   - **B – bodovaná kola:** všichni jedou zadaný počet kol, body = umístění, nejhorší kolo se škrtá, pak finále podle bodů.
@@ -258,7 +310,8 @@ V časomíře:
 - **Pozdě přihlášení** (od 2.3.1): u skupiny jsou uvedení jako nenasazení s tlačítkem **+ jméno**. Zařadí se do rozjížďky 1. kola
   (předvybraná je nejméně plná), u bodovaných kol a para jízd do rozjížďky v každém kole. Jen dokud ty rozjížďky nejely.
 
-**Harmonogram** (od 2.3.1, v záložce Rozjížďky čip 🕒 Harmonogram – Sprint / Technical; Prone a para jízdy jsou v něm také):
+**Závod → Harmonogram** (od 2.3.1, od 2.7.0 samostatná položka; přepínač Sprint / Technical; Prone a para jízdy jsou v něm také):
+- **Časová osa dne:** barevné bloky jízd (barva sady čísel kategorie, šířka podle délky), aktuální jízda orámovaná, počet jízd, odhad konce, upozornění.
 - **Nastavení:** začátek, délka jízdy (min), přechod mezi jízdami, polední pauza (jízda, která by ji nestihla, jede až po ní),
   pořadí jízd po kategoriích nebo střídavě, pauza mezi koly kategorie a konec dne (obojí jen upozorní).
 - **Kola okruhu:** minuty na kolo okruhu a počet kol v rozjížďce (R), semifinále (SF), finále A a nižších finále – pro všechny i
@@ -289,7 +342,7 @@ V časomíře:
 
 ## Zařízení a víc telefonů (od 2.4.0)
 
-**Závod → Zařízení:**
+**Závod → Nastavení → Zařízení a offline:**
 - **Telefony a časomíra:** adresa časomíry s QR kódem (na notebooku adresy v místní síti), seznam telefonů, které měřily
   (kdo, kolik zápisů, kdy naposledy odeslaly).
 - Měřit může víc telefonů najednou (např. start a cíl, nebo dva v cíli). Zápisy se počítají podle času, kdy vznikly v telefonu
@@ -331,7 +384,9 @@ společnou Wi-Fi; bez Wi-Fi jde časomíra otevřít přímo na notebooku. Podro
 
 ## Veřejný web, tabule a výstupy (od 2.5.0)
 
-Vše je v **Závod → Výsledky**.
+Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, Medailisté a **Web, tabule, tisk**; podkategorie a celkové pořadí v Nastavení → Výsledky).
+
+- **Výsledky v administraci:** tabulky po kategoriích se jmény všech (i bez souhlasu), podkategorie, hledání, tisk; **Medailisté** i průběžně.
 
 - **Veřejný web závodu** `zavod.php?z=<zkratka>` (odkaz dejte na web klubu nebo do propozic):
   - záložky Přihlášení, Rozjížďky (podle harmonogramu, další jízda orámovaná), Long distance živě a Výsledky (KONEČNÉ / PRŮBĚŽNÉ);
@@ -354,7 +409,7 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
 
 ## Federace (od 2.6.0)
 
-Horní menu **Federace** (správce). Pravidla výpočtu jsou stejná jako v 0.21.
+Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking, Bodování. Pravidla výpočtu jsou stejná jako v 0.21.
 
 - **Přehled:** sezóna (závody, přihlášky, osoby, seriály), probíhající a nejbližší závod, **Ke schválení** (závody mimo aplikaci bez výsledků,
   proběhlé závody v seriálu bez konečných výsledků, závody bez pořadatele, kolize termínů, závody k archivaci, možná stejní závodníci, uživatelé
@@ -397,14 +452,20 @@ Horní menu **Federace** (správce). Pravidla výpočtu jsou stejná jako v 0.21
 
 ## Aktualizace na novou verzi
 
-1. **Přehled → Zapnout údržbu.**
+1. **Provoz → Zapnout údržbu** (do verze 2.6.0 **Přehled → Zapnout údržbu**).
 2. Přes FTP nahrajte obsah nového zipu přes stávající soubory. Složku `data/` zip neobsahuje, data zůstanou.
 3. Otevřete administraci. Změny databáze (migrace) se provedou samy při prvním požadavku.
-4. **Přehled → Ukončit údržbu.**
+4. **Provoz → Ukončit údržbu.**
 
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.6.0 na 2.7.0:** Nové rozhraní administrace (viz Administrace): horní lišta s hledáním Ctrl K, lišta ikon pro Správu federace
+a Správu závodu, Přehled závodu, Registrace s dlaždicemi a Platbami, Sprint a Technical zvlášť, samostatný Harmonogram s časovou osou,
+Para, Výsledky přímo v administraci (tabulky, medailisté), Nastavení závodu s vnitřním menu. Nově **Soutěž klubů** (viz Soutěž klubů).
+Údržba a převod dat jsou v **Provozu**. Dřívější odkazy (`#race/…/heats`, `…/reg`, `…/devices`) se přesměrují.
+**Databáze se mění** (migrace 008: nominace na soupisku soutěže klubů; převezme soupisky z 0.21). Migrace se provede sama.
 
 **Z verze 2.5.0 na 2.6.0:** Federace – seriály, bodovací systémy, ranking, závody mimo aplikaci, rozcestník a kalendář (viz Federace).
 Nové menu **Federace**, `zavod.php` bez zkratky je kalendář federace. **Databáze se mění** (migrace 007: bodovací systémy, seriály,
