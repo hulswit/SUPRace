@@ -1,13 +1,14 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.3.1**:
+Verze **2.4.0**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **závody** s disciplínami, kategoriemi a sadami čísel,
 - **přihlášky** (i veřejný formulář se startovným), **osoby** a **kluby**,
 - **časomíra long distance** na telefonu, i bez signálu,
 - **rozjížďky** (sprint, technical race, prone, para jízdy) s harmonogramem v administraci i v časomíře,
-- **štafety**.
+- **štafety**,
+- **závod bez internetu** na notebooku (telefony přes Wi-Fi notebooku) a víc měřicích telefonů najednou.
 
 Veřejné výsledky a další přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
 Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdoménu a vlastní data, navzájem se neovlivňují.
@@ -286,6 +287,48 @@ V časomíře:
 - **Další: #n** přejde na další jízdu. **Pořadí:** průběžné pořadí skupin.
 - Bez signálu se zápisy řadí ve frontě telefonu a odešlou se samy (⏳).
 
+## Zařízení a víc telefonů (od 2.4.0)
+
+**Závod → Zařízení:**
+- **Telefony a časomíra:** adresa časomíry s QR kódem (na notebooku adresy v místní síti), seznam telefonů, které měřily
+  (kdo, kolik zápisů, kdy naposledy odeslaly).
+- Měřit může víc telefonů najednou (např. start a cíl, nebo dva v cíli). Zápisy se počítají podle času, kdy vznikly v telefonu
+  (opraveného o rozdíl hodin telefonu a serveru), ne podle toho, kdy dorazily – telefon bez signálu může poslat zápisy později.
+- **Kontrola zápisů:** když dva telefony zapíšou tentýž dojezd (nebo dvakrát start), platí dřívější zápis a ostatní jsou tu ke kontrole.
+  U long distance se navíc uloží jako čas bez čísla, takže se nic neztratí. **Zrušit zápis** ho odstraní (jako VRÁTIT).
+
+## Závod bez internetu – notebook (od 2.4.0)
+
+Celý závod jde vést na notebooku (Windows, Mac nebo Linux) bez internetu. Telefony se připojí na Wi-Fi notebooku (hotspot) nebo na
+společnou Wi-Fi; bez Wi-Fi jde časomíra otevřít přímo na notebooku. Podrobně i v `notebook/CTIMNE.txt`.
+
+**Doma, s internetem**
+1. Rozbalte zip aplikace na notebook (např. `C:\SUP\sup-zavody-v2`). Windows: spusťte `notebook\Pripravit-PHP.bat` (stáhne PHP, jednou;
+   když PHP nejde spustit, nainstalujte *Microsoft Visual C++ Redistributable x64* – odkaz vypíše skript). Mac / Linux: PHP 8.2+ se SQLite.
+2. Telefony, které měřily online, nechte odeslat všechny zápisy (⏳ zmizí).
+3. Online: **závod → Zařízení → Převzít do notebooku** a uložte soubor `….sup2zavod`. Online se závod **zamkne jen pro čtení**
+   (nahoře svítí pruh) a online přihláška se zavře. Balíček jde stáhnout znovu (**Stáhnout balíček znovu**, stejné převzetí).
+4. Na notebooku spusťte `notebook\Spustit-zavod.bat` (Mac / Linux `notebook/spustit-zavod.sh`) – otevře se prohlížeč.
+   Zvolte **Notebook: založit z balíčku závodu**, nahrajte balíček, zadejte jméno, e-mail a heslo správce notebooku.
+   Windows se zeptá na přístup PHP k síti – povolte pro soukromou síť (jinak se telefony nepřipojí).
+
+**Na závodě**
+5. Spusťte `Spustit-zavod.bat` a okno nechte otevřené po celý závod (zavřením se aplikace zastaví, data zůstanou).
+6. Pracujete jako online: přihlášky na místě (evidence osob je v balíčku, kontakty jen u přihlášených), rozjížďky, long distance, štafeta.
+   PINy časomíry z online platí i na notebooku. Nahoře svítí pruh „Místní závod na notebooku“.
+7. Telefony: **závod → Zařízení** ukazuje adresu notebooku (např. `http://192.168.137.1:8090/casomira.php`) a QR kód.
+8. Data jsou ve složce `data` (nebo `sup-data-v2` vedle aplikace) – na konci dne ji zkopírujte na flashku.
+
+**Po závodě, s internetem**
+9. Na notebooku: **závod → Zařízení → Vrátit závod online** – stáhne se soubor `…-vysledky-….sup2zavod`.
+10. Online: **závod → Zařízení → Nahrát výsledky z notebooku** – náhled (přihlášky, nové, nové osoby, zápisy měření), potvrzení slovem **NAHRÁT**.
+    Složení závodu (přihlášky, rozjížďky, týmy, nastavení) se nahradí stavem z notebooku, zápisy měření a záznam změn se připojí,
+    nové osoby se napojí na evidenci (stejné jméno a ročník), závod se odemkne. Nic se nepřečísluje.
+
+- **Zrušit převzetí** (potvrzení ZRUŠIT) odemkne závod bez dat z notebooku – balíček z notebooku pak už nejde nahrát.
+- **Další závod na notebooku:** smažte nebo přejmenujte složku `data` a začněte bodem 3.
+- Na notebooku a online mějte stejnou verzi aplikace (náhled na rozdíl upozorní).
+
 ## Osoby a kluby (správce)
 
 - **Osoby:**
@@ -308,6 +351,11 @@ V časomíře:
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.3.1 na 2.4.0:** Závod bez internetu na notebooku, víc telefonů a kontrola zápisů (viz Zařízení a Závod bez internetu).
+Nová záložka **Zařízení** u závodu a složka `notebook/` v zipu. **Databáze se mění** (migrace 006: kdo závod převzal). Migrace se provede sama.
+Zápisy měření se nově počítají podle času vzniku v telefonu (dřív podle pořadí doručení) – u dosavadních dat se výsledky nemění,
+pokud telefony neposílaly zápisy se zpožděním.
 
 **Z verze 2.3.0 na 2.3.1:** Harmonogram, přesun a zařazení do rozjížďky, štafety (viz Rozjížďky a Štafeta). **Databáze se mění**
 (migrace 005: zaplaceno a pořadí týmů štafety). Migrace se provede sama. Harmonogram, nastavení a týmy štafety z 0.21 včetně měření

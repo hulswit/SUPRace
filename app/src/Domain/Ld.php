@@ -67,7 +67,7 @@ final class Ld
     {
         $settings ??= json_decode((string)$race['settings'], true) ?: [];
         $rows = self::entrants($race, $ev, $settings);
-        $events = Db::all('SELECT id, type, at_ms, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY cursor', [$race['id'], $ev['id']]);
+        $events = Db::all('SELECT id, type, at_ms, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY at_ms, cursor', [$race['id'], $ev['id']]);
         $voided = [];
         foreach ($events as $e) if ($e['type'] === 'void') { $d = json_decode($e['data'], true) ?: []; if (!empty($d['ref'])) $voided[$d['ref']] = $e['id']; }
         $starts = []; $free = []; $closed = false; $outcome = [];
@@ -91,7 +91,7 @@ final class Ld
             switch ($e['type']) {
                 case 'start':
                     $w = (int)($d['wave'] ?? 1);
-                    if ($closed || isset($starts[$w])) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('ld.start_dup', ['w' => $w])]; break; }
+                    if ($closed || isset($starts[$w])) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('ld.start_dup', ['w' => $w]), 'check' => true]; break; }
                     $starts[$w] = $at;
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.started', ['w' => $w, 't' => self::clock($at)])];
                     break;
@@ -110,7 +110,7 @@ final class Ld
                     if ($closed) { $toFree($id, $at, null, [], I18n::t('ld.closed_free')); break; }
                     if ($r) {
                         if ($state($r) === 'course') { $rows[$ent]['fin'] = max($at, (int)$starts[$r['wave']]); $rows[$ent]['touched'] = true; $outcome[$id] = ['kind' => 'finish', 'msg' => I18n::t('ld.finish', ['n' => $label($r)]), 'entrant' => $ent]; }
-                        else $toFree($id, $at, $r['bib'], [], I18n::t($state($r) === 'done' ? 'ld.already' : 'ld.not_started', ['n' => $label($r)]));
+                        else { $toFree($id, $at, $r['bib'], [], I18n::t($state($r) === 'done' ? 'ld.already' : 'ld.not_started', ['n' => $label($r)])); if ($state($r) === 'done') $outcome[$id]['check'] = true; }
                         break;
                     }
                     $no = isset($d['no']) && $d['no'] !== '' ? (int)$d['no'] : null;
@@ -127,12 +127,13 @@ final class Ld
                     } else {
                         $why = !$same ? 'ld.nobody' : (array_filter($same, fn($x) => $state($x) === 'done') ? 'ld.no_done' : 'ld.no_wait');
                         $toFree($id, $at, $no, [], I18n::t($why, ['n' => $no]) . ' ' . I18n::t('ld.saved_free', ['t' => self::clock($at)]));
+                        if ($why === 'ld.no_done') $outcome[$id]['check'] = true;
                     }
                     break;
                 case 'assign':
                     $f = $free[$d['free'] ?? ''] ?? null;
                     if (!$f || !$r) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('ld.assign_bad')]; break; }
-                    if ($state($r) !== 'course' || $f['at'] < $starts[$r['wave']]) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('ld.assign_not_course', ['n' => $label($r)])]; break; }
+                    if ($state($r) !== 'course' || $f['at'] < $starts[$r['wave']]) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('ld.assign_not_course', ['n' => $label($r)]), 'check' => true]; break; }
                     $rows[$ent]['fin'] = $f['at']; $rows[$ent]['touched'] = true;
                     unset($free[$f['id']]);
                     $outcome[$id] = ['kind' => 'finish', 'msg' => I18n::t('ld.assigned', ['t' => self::clock($f['at']), 'n' => $label($r)]), 'entrant' => $ent];

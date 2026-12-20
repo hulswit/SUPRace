@@ -13,6 +13,7 @@ use Sup\Core\Throttle;
 use Sup\Core\Ulid;
 use Sup\Domain\Org;
 use Sup\Ops\DataDir;
+use Sup\Ops\Offline;
 
 /** Stav aplikace, instalace, přihlášení, organizace, údržba. */
 final class SystemApi
@@ -25,14 +26,15 @@ final class SystemApi
         return [
             'status' => [
                 'auth' => 'public', 'pre' => true,
-                'ret' => '{ installed: boolean; version: string; maintenance: boolean; org: ' . self::ORG . ' | null; me: ' . self::ME . '; warnings: string[] }',
+                'ret' => '{ installed: boolean; version: string; maintenance: boolean; org: ' . self::ORG . ' | null; me: ' . self::ME . '; warnings: string[]; local: { race_id: string; name: string; src: string; at: number } | null }',
                 'run' => fn() => [
                     'installed' => Config::installed(),
                     'version' => APP_VERSION,
                     'maintenance' => Maintenance::on(),
                     'org' => Config::installed() ? Org::public() : null,
                     'me' => self::me(),
-                    'warnings' => Config::installed() && Auth::isAdmin() ? self::warnings() : [],
+                    'warnings' => Config::installed() && Auth::isAdmin() && !Offline::local() ? self::warnings() : [],
+                    'local' => ($l = Offline::local()) ? ['race_id' => (string)$l['race_id'], 'name' => (string)($l['name'] ?? ''), 'src' => (string)($l['src'] ?? ''), 'at' => (int)($l['at'] ?? 0)] : null,
                 ],
             ],
             'install' => [

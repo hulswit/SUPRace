@@ -679,7 +679,7 @@ final class Heats
         // výsledky jednotlivých rozjížděk z událostí
         $st = [];
         foreach ($starts as $s) $st[$s['id']] = ['at' => null, 'order' => [], 'time' => [], 'status' => []];
-        $events = Db::all('SELECT id, type, at_ms, start_id, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY cursor', [$race['id'], $ev['id']]);
+        $events = Db::all('SELECT id, type, at_ms, start_id, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY at_ms, cursor', [$race['id'], $ev['id']]);
         $voided = [];
         foreach ($events as $e) if ($e['type'] === 'void') { $d = json_decode($e['data'], true) ?: []; if (!empty($d['ref'])) $voided[$d['ref']] = true; }
         $outcome = [];
@@ -699,7 +699,7 @@ final class Heats
             $timed = self::cfg($ev, $byId[$sid]['grp'] ?? '')['timed'];
             switch ($e['type']) {
                 case 'hstart':
-                    if ($x['at'] !== null) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('heats.start_dup')]; break; }
+                    if ($x['at'] !== null) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('heats.start_dup'), 'check' => true]; break; }
                     $x['at'] = (int)$e['at_ms'];
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('heats.started', ['t' => Ld::clock((int)$e['at_ms'])])];
                     break;
@@ -708,7 +708,7 @@ final class Heats
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('heats.start_cancelled')];
                     break;
                 case 'tap':
-                    if (in_array($ent, $x['order'], true)) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('heats.tap_dup', ['n' => $label($ent)])]; break; }
+                    if (in_array($ent, $x['order'], true)) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('heats.tap_dup', ['n' => $label($ent)]), 'check' => true]; break; }
                     unset($x['status'][$ent]);
                     $x['order'][] = $ent;
                     if ($timed && $x['at'] !== null) $x['time'][$ent] = max(0, (int)$e['at_ms'] - $x['at']);

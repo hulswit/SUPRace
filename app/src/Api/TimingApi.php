@@ -109,6 +109,35 @@ final class TimingApi
                     return ['rev' => $rev, 'changed' => $rev !== $a['rev'], 'now' => (int)floor(microtime(true) * 1000)];
                 },
             ],
+            'timingDevices' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ id: string; name: string; user: string | null; last_sync: number | null; events: number; last_at: number | null }[]',
+                'run' => fn(array $a) => array_map(fn($d) => ['id' => $d['id'], 'name' => $d['name'], 'user' => $d['user_label'], 'last_sync' => $d['last_sync'] !== null ? (int)$d['last_sync'] : null,
+                    'events' => (int)$d['n'], 'last_at' => $d['last_at'] !== null ? (int)$d['last_at'] : null],
+                    Db::all('SELECT d.*, (SELECT COUNT(*) FROM events e WHERE e.device_id = d.id AND e.race_id = d.race_id) AS n,
+                        (SELECT MAX(at_ms) FROM events e WHERE e.device_id = d.id AND e.race_id = d.race_id) AS last_at FROM devices d WHERE d.race_id = ? ORDER BY d.last_sync DESC', [$a['race_id']])),
+            ],
+            'timingChecks' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ id: string; event_id: string; event: string; type: string; at: number; device: string; msg: string }[]',
+                'run' => function (array $a) {
+                    // zápisy, které se srazily s jiným (dvě zařízení, dvojí start, dvojí dojezd) – výsledek se nezměnil, rozhodčí je zkontroluje
+                    $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $out = [];
+                    foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind IN ('wave', 'heats', 'relay') ORDER BY sort", [$race['id']]) as $ev) {
+                        $oc = $ev['kind'] === 'heats' ? Heats::project($race, $ev)['outcome'] : Ld::project($race, $ev)['outcome'];
+                        $ids = array_keys(array_filter($oc, fn($o) => !empty($o['check'])));
+                        if (!$ids) continue;
+                        foreach (Db::all('SELECT e.id, e.type, e.at_ms, COALESCE(d.name || COALESCE(\' · \' || d.user_label, \'\'), e.actor) AS dev FROM events e LEFT JOIN devices d ON d.id = e.device_id WHERE e.id IN ('
+                            . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY e.at_ms', $ids) as $e)
+                            $out[] = ['id' => $e['id'], 'event_id' => $ev['id'], 'event' => I18n::lang() === 'en' && $ev['name_en'] ? $ev['name_en'] : $ev['name'], 'type' => $e['type'],
+                                'at' => (int)$e['at_ms'], 'device' => (string)$e['dev'], 'msg' => (string)$oc[$e['id']]['msg']];
+                    }
+                    return $out;
+                },
+            ],
             'timingPush' => [
                 'auth' => 'race', 'pin' => true, 'write' => true,
                 'args' => [

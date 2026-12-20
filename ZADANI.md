@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.4.0 ✅ závod bez internetu na notebooku (telefony přes Wi-Fi), víc zařízení, kontrola kolizí
 - 2.3.1 ✅ harmonogram, přesun a zařazení do rozjížďky, štafety
 - 2.3.0 ✅ rozjížďky: plánovač a vyřazovací systém, bodovaná kola, para jízdy, časomíra rozjížděk
 - 2.2.0 ✅ časomíra long distance (mobilní, i bez signálu), PINy, vlny, výsledky LD, převod LD z 0.21
@@ -28,6 +29,21 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.4.0 (20. 12. 2026) – závod bez internetu a víc zařízení
+
+- Pokyn: „pokračuj“ – etapa 2.4 podle plánu. Výchozí zadání: zpravidla bez Wi-Fi (jen notebook); když Wi-Fi je, telefony se připojí k notebooku.
+- Rozhodnutí (vychází z 0.21.65):
+  - **Převzetí do notebooku** online (balíček .sup2zavod), online se závod zamkne jen pro čtení; **místní instalace** z balíčku na
+    čistém notebooku (správce s heslem); **vrácení** balíčkem s výsledky, online nahrání s potvrzením NAHRÁT; **zrušení převzetí** ZRUŠIT.
+  - Proti 0.21: nic se nepřečíslovává (ULID), zápisy měření se při vrácení jen přidají; notebook poslouchá i na místní síti
+    (php -S 0.0.0.0:8090), adresy a QR kód pro telefony jsou v aplikaci; skripty pro Windows i Mac / Linux.
+  - Balíček: evidence osob kvůli přihlášce na místě, kontakty a para třída jen u přihlášených do závodu (pravidlo soukromí).
+  - Při vrácení: osoba vytvořená na notebooku se napojí na shodnou osobu v evidenci (jméno + ročník), klub na stejnojmenný;
+    prázdné údaje z notebooku online údaje nesmažou.
+  - **Víc zařízení:** výpočet zpracovává zápisy podle času zařízení (opraveného o posun hodin), ne podle pořadí doručení –
+    zápis odeslaný později z telefonu bez signálu se zařadí správně. Při kolizi (tentýž dojezd ze dvou telefonů, dvojí start) platí
+    dřívější zápis, ostatní jsou v **Kontrole zápisů** (záložka Zařízení) s možností zápis zrušit. Seznam zařízení se počtem zápisů.
 
 ## 2.3.1 (20. 12. 2026) – harmonogram, ruční úpravy rozjížděk, štafety
 

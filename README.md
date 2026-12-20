@@ -8,6 +8,11 @@ Návrh: [NAVRH.md](NAVRH.md) · etapy: [PLAN.md](PLAN.md) · zadání: [ZADANI.m
 app/
   bootstrap.php         verze (APP_VERSION), složka dat sup_data_dir(): SUP_DATA_DIR → data-path.php → ../sup-data-v2 (config.json / .sup-data) → ROOT/data;
                         DATA_DIR, DATA_LOC (env | path | sibling | inside); autoload Sup\ → app/src
+  src/Ops/Offline.php   závod bez internetu: balíček sup2-race-1 (JSON + gzip; checkout / return), zámek races.lock_device (= klíč převzetí,
+                        Kernel vrací OFFLINE), installLocal (config.json local), import (osoby a kluby napojit, složení nahradit, události
+                        a audit INSERT OR IGNORE; upsert ON CONFLICT – ne REPLACE kvůli kaskádám), lanIps
+  src/Api/OfflineApi.php offlineInfo / Checkout / Cancel / Upload / Import / Return, localUpload + localInstall (před instalací), localInfo
+  notebook/             skripty pro notebook: Pripravit-PHP.bat (+ ps1), Spustit-zavod.bat, spustit-zavod.sh (php -S 0.0.0.0:8090 -t public)
   src/Ops/              DataDir (umístění dat: kontrola cíle, přesun z data/ mimo web s ověřením kopie, data-stara-RRRRMMDD)
   migrations/NNN_*.php  migrace (vrací fn(PDO)); 001_zaklad = celé schéma jádra
   lang/cs.php, en.php   texty serveru (chyby)
@@ -32,7 +37,7 @@ app/
                         heatsAdvance, heatsUndo, heatsMove, heatsAddOptions, heatsAdd, scheduleSave, scheduleOrder; výsledky přes timingPush
   src/Api/RelayApi.php  relayState, relayCfgSave (race_events R .format), teamSave, teamDelete, teamPaid
   src/Api/TimingApi.php PINy (pinsList/pinCreate/pinDelete, loginPin – relace kind 'pin' jen pro funkce s 'pin' => true), ldWavesSave,
-                        timingState / timingPoll / timingPush (dávka ≤100 událostí; duplicitní ID = původní výsledek; at = at_raw + offset,
+                        timingState / timingPoll / timingPush / timingDevices / timingChecks (kolize: outcome.check) (dávka ≤100 událostí; duplicitní ID = původní výsledek; at = at_raw + offset,
                         mimo [teď−12 h, teď+5 s] čas serveru; cursor = pořadí příjmu)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
 public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),

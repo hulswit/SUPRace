@@ -1,10 +1,14 @@
 {
-  "_c-index-BMurE12B.js": {
-    "file": "c-index-BMurE12B.js",
+  "_c-index-kYZObUnw.js": {
+    "file": "c-index-kYZObUnw.js",
     "name": "index",
     "css": [
       "index.css"
     ]
+  },
+  "_c-qrcode-CWKHzRGU.js": {
+    "file": "c-qrcode-CWKHzRGU.js",
+    "name": "qrcode"
   },
   "_c-ulid--aXpzCF7.js": {
     "file": "c-ulid--aXpzCF7.js",
@@ -20,7 +24,8 @@
     "src": "admin/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-BMurE12B.js",
+      "_c-index-kYZObUnw.js",
+      "_c-qrcode-CWKHzRGU.js",
       "_c-ulid--aXpzCF7.js"
     ],
     "css": [
@@ -33,7 +38,8 @@
     "src": "reg/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-BMurE12B.js"
+      "_c-index-kYZObUnw.js",
+      "_c-qrcode-CWKHzRGU.js"
     ],
     "css": [
       "reg.css"
@@ -45,7 +51,7 @@
     "src": "timing/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-BMurE12B.js",
+      "_c-index-kYZObUnw.js",
       "_c-ulid--aXpzCF7.js"
     ],
     "css": [

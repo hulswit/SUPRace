@@ -1,0 +1,26 @@
+SUP závody v2 – závod bez internetu (notebook)
+==============================================
+
+Doma (s internetem):
+  1. Rozbalte zip aplikace na notebook, např. do C:\SUP\sup-zavody-v2.
+  2. Windows: spusťte notebook\Pripravit-PHP.bat – stáhne PHP pro Windows (jednou).
+     Mac / Linux: nainstalujte PHP 8.2+ s SQLite (např. brew install php).
+  3. V online aplikaci: závod → Zařízení → „Převzít do notebooku“ a uložte soubor .sup2zavod.
+     Online se závod zamkne jen pro čtení. Telefony před tím odešlou všechny zápisy (⏳ musí zmizet).
+  4. Spusťte notebook\Spustit-zavod.bat (Mac / Linux: notebook/spustit-zavod.sh) – otevře se prohlížeč.
+     Zvolte „Notebook: založit z balíčku závodu“, nahrajte soubor a zvolte jméno, e-mail a heslo.
+     Windows se zeptá na přístup PHP k síti – povolte (soukromá síť), jinak se telefony nepřipojí.
+
+Na závodě (bez internetu):
+  5. Spusťte Spustit-zavod.bat a okno nechte otevřené po celý závod.
+  6. Telefony připojte na Wi-Fi notebooku (hotspot ve Windows: Nastavení → Síť → Mobilní hotspot) nebo na společnou Wi-Fi.
+     Adresu časomíry a QR kód najdete v aplikaci: závod → Zařízení.
+     Bez Wi-Fi jde časomíra otevřít přímo na notebooku (http://127.0.0.1:8090/casomira.php).
+  7. Data jsou ve složce data (nebo sup-data-v2 vedle aplikace). Na konci dne si ji zkopírujte na flashku.
+
+Po závodě (s internetem):
+  8. Na notebooku: závod → Zařízení → „Vrátit závod online“ – stáhne se soubor …-vysledky-….sup2zavod.
+  9. Online: závod → Zařízení → Nahrát výsledky z notebooku → potvrdit slovem NAHRÁT. Závod se odemkne.
+
+Další závod na notebooku: smažte (nebo přejmenujte) složku data a začněte bodem 3.
+Podrobně: NAVOD.md → Závod bez internetu.

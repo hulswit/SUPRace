@@ -114,7 +114,9 @@ final class RacesApi
 
     public static function get(string $id): array
     {
-        $r = Db::one('SELECT id, slug, name, name_en, place, country, date_from, date_to, status, external, settings FROM races WHERE id = ?', [$id]) ?? throw new ApiError('NOT_FOUND');
+        $r = Db::one('SELECT id, slug, name, name_en, place, country, date_from, date_to, status, external, settings, lock_device FROM races WHERE id = ?', [$id]) ?? throw new ApiError('NOT_FOUND');
+        $r['locked'] = $r['lock_device'] !== null && $r['lock_device'] !== '';
+        unset($r['lock_device']);
         $r = Rows::bools($r);
         $r['settings'] = (object)(json_decode($r['settings'], true) ?: []);
         $r['events'] = Db::all("SELECT re.id, re.code, re.kind, re.name, re.name_en, re.sort,
