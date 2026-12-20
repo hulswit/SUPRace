@@ -1,0 +1,346 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Domain;
+
+use PDO;
+use Sup\Core\Audit;
+use Sup\Core\Config;
+use Sup\Core\Db;
+use Sup\Core\Ulid;
+
+/**
+ * Převod dat z dosavadní aplikace (0.21.x, SQLite) do v2.
+ *
+ * Převádí: uživatele (s hesly), kluby a aliasy, osoby (sloučené osoby → cílová osoba), členství, historii souhlasů,
+ * závody (i mimo aplikaci), disciplíny, kategorie a sady čísel podle šablony, přihlášky (čísla, platby, poznámky, kontakty),
+ * týmy štafet, přístupy pořadatelů k závodům, název a barvu organizace.
+ * Výsledky (rozjížďky, long distance, mimo aplikaci) a seriály převedou další etapy ze stejného souboru (data/import-v1.sqlite)
+ * přes mapu ID v tabulce v1_map.
+ */
+final class ImportV1
+{
+    public const FILE = 'import-v1.sqlite';
+    private PDO $src;
+    private array $map = [];
+    private array $stats = [];
+    private int $now;
+
+    public function __construct(string $path)
+    {
+        $this->src = new PDO('sqlite:' . $path, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+        $this->now = time();
+    }
+
+    public static function path(): string { return DATA_DIR . '/' . self::FILE; }
+
+    /** Je soubor databáze dosavadní aplikace? Vrátí chybu nebo null. */
+    public static function check(string $path): ?string
+    {
+        if (!is_file($path) || filesize($path) < 1024) return 'empty';
+        if (file_get_contents($path, false, null, 0, 16) !== "SQLite format 3\0") return 'not_sqlite';
+        try {
+            $pdo = new PDO('sqlite:' . $path, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $t = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN);
+            foreach (['persons', 'entries', 'races', 'users', 'clubs', 'entry_discs'] as $need) if (!in_array($need, $t, true)) return 'not_v1';
+        } catch (\Throwable) { return 'not_sqlite'; }
+        return null;
+    }
+
+    /** Počty v souboru (náhled před převodem). */
+    public function preview(): array
+    {
+        $c = fn(string $sql) => (int)$this->src->query($sql)->fetchColumn();
+        return [
+            'users' => $c('SELECT COUNT(*) FROM users'),
+            'clubs' => $c('SELECT COUNT(*) FROM clubs'),
+            'persons' => $c('SELECT COUNT(*) FROM persons WHERE merged_into IS NULL'),
+            'persons_merged' => $c('SELECT COUNT(*) FROM persons WHERE merged_into IS NOT NULL'),
+            'races' => $c('SELECT COUNT(*) FROM races WHERE external = 0'),
+            'races_ext' => $c('SELECT COUNT(*) FROM races WHERE external = 1'),
+            'entries' => $c('SELECT COUNT(*) FROM entries'),
+            'teams' => $this->has('relay_teams') ? $c('SELECT COUNT(*) FROM relay_teams') : 0,
+            'consents' => $this->has('consents') ? $c('SELECT COUNT(*) FROM consents') : 0,
+            'memberships' => $this->has('memberships') ? $c('SELECT COUNT(*) FROM memberships') : 0,
+            'version' => $this->has('schema_version') ? $c('SELECT MAX(version) FROM schema_version') : 0,
+        ];
+    }
+
+    /** Jsou ve v2 už nějaká data závodů a osob? */
+    public static function targetEmpty(): bool
+    {
+        return !Db::val('SELECT 1 FROM races LIMIT 1') && !Db::val('SELECT 1 FROM persons LIMIT 1') && !Db::val('SELECT 1 FROM clubs LIMIT 1');
+    }
+
+    /** Smaže závody, osoby, kluby a mapu (uživatelé zůstanou) – pro opakovaný převod. */
+    public static function wipeTarget(): void
+    {
+        foreach (['v1_map', 'consents', 'memberships', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
+    }
+
+    public function run(): array
+    {
+        return Db::tx(function () {
+            $this->org();
+            $this->users();
+            $this->clubs();
+            $this->persons();
+            Clubs::fixCountries();
+            $this->memberships();
+            $this->races();
+            $this->entries();
+            $this->teams();
+            $this->consents();
+            $this->saveMap();
+            Audit::log('import.v1', null, $this->stats);
+            return $this->stats;
+        });
+    }
+
+    // ---------------------------------------------------------------------------------------------
+
+    private function has(string $table): bool
+    {
+        return (bool)$this->src->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = " . $this->src->quote($table))->fetchColumn();
+    }
+
+    private function rows(string $sql): array { return $this->src->query($sql)->fetchAll(); }
+
+    private function setting(string $k): ?string
+    {
+        $v = $this->src->query('SELECT v FROM settings WHERE k = ' . $this->src->quote($k))->fetchColumn();
+        return $v === false ? null : (string)$v;
+    }
+
+    private function id(int $ts): string { return Ulid::new(max(0, $ts) * 1000); }
+
+    private function stat(string $k, int $n = 1): void { $this->stats[$k] = ($this->stats[$k] ?? 0) + $n; }
+
+    private function org(): void
+    {
+        $name = $this->setting('org_name');
+        $color = $this->setting('color_brand');
+        if (!$name) return;
+        $o = Config::get('org', []);
+        $o['name'] = $name;
+        if ($color && preg_match('/^#[0-9a-f]{6}$/i', $color)) $o['color'] = strtolower($color);
+        $o['langs'] ??= ['cs', 'en'];
+        Config::set('org', $o);
+    }
+
+    private function users(): void
+    {
+        foreach ($this->rows('SELECT * FROM users') as $u) {
+            $email = mb_strtolower(trim($u['email']));
+            $have = Db::val('SELECT id FROM users WHERE email = ?', [$email]);
+            if ($have) { $this->map['user'][$u['id']] = $have; $this->stat('users_existing'); continue; }
+            $id = $this->id((int)$u['created_at']);
+            $hash = (string)($u['password_hash'] ?? '');
+            Db::insert('users', [
+                'id' => $id, 'email' => $email, 'name' => $u['name'] ?: $email,
+                'pw_hash' => str_starts_with($hash, '$2y$') || str_starts_with($hash, '$argon') ? $hash : '!',   // ! = heslo nastaví správce
+                'role' => in_array($u['role'], ['admin', 'organizer'], true) ? $u['role'] : 'organizer',
+                'lang' => 'cs', 'active' => (int)$u['active'], 'created_at' => (int)$u['created_at'], 'last_login' => $u['last_login_at'] ? (int)$u['last_login_at'] : null,
+            ]);
+            $this->map['user'][$u['id']] = $id;
+            $this->stat('users');
+        }
+    }
+
+    private function clubs(): void
+    {
+        foreach ($this->rows('SELECT * FROM clubs ORDER BY id') as $c) {
+            $id = Clubs::find($c['name']);
+            if (!$id) {
+                $id = $this->id((int)$c['created_at']);
+                Db::insert('clubs', ['id' => $id, 'name' => $c['name'], 'name_norm' => Clubs::norm($c['name']), 'short' => null, 'country' => 'CZE',
+                    'created_at' => (int)$c['created_at'], 'updated_at' => (int)$c['created_at']]);
+                $this->stat('clubs');
+            }
+            $this->map['club'][$c['id']] = $id;
+        }
+        if ($this->has('club_aliases')) foreach ($this->rows('SELECT * FROM club_aliases') as $a) {
+            $club = $this->map['club'][$a['club_id']] ?? null;
+            $norm = Clubs::norm($a['alias'] ?: $a['alias_norm']);
+            if (!$club || $norm === '' || Db::val('SELECT 1 FROM club_aliases WHERE alias = ?', [$norm]) || Db::val('SELECT 1 FROM clubs WHERE name_norm = ?', [$norm])) continue;
+            Db::insert('club_aliases', ['alias' => $norm, 'club_id' => $club]);
+            $this->stat('club_aliases');
+        }
+    }
+
+    private function persons(): void
+    {
+        $all = $this->rows('SELECT * FROM persons ORDER BY id');
+        $byId = array_column($all, null, 'id');
+        $src = ['registry' => 'registry', 'entry' => 'entry', 'ext' => 'ext', 'self' => 'web'];
+        foreach ($all as $p) {
+            if ($p['merged_into'] !== null) continue;
+            $nat = strtoupper(trim((string)$p['nat']));
+            $club = (int)($p['club_id'] ?? 0) && isset($this->map['club'][$p['club_id']]) ? $this->map['club'][$p['club_id']]
+                : Clubs::ensure((string)$p['club'], $nat ?: 'CZE', (int)$p['created_at']);
+            $id = $this->id((int)$p['created_at']);
+            Db::insert('persons', [
+                'id' => $id, 'first_name' => trim($p['first_name']), 'last_name' => trim($p['last_name']),
+                'gender' => in_array($p['gender'], ['M', 'F'], true) ? $p['gender'] : 'X',
+                'birth_year' => $p['birth_year'] ? (int)$p['birth_year'] : null, 'nation' => $nat,
+                'club_id' => $club, 'member_no' => $p['member_no'] !== '' ? $p['member_no'] : null,
+                'email' => $p['email'] !== '' ? mb_strtolower($p['email']) : null, 'phone' => $p['phone'] !== '' ? $p['phone'] : null,
+                'note' => ($p['note'] ?? '') !== '' ? $p['note'] : null,
+                'para_class' => ($p['para_class'] ?? '') !== '' ? $p['para_class'] : null,
+                'consent_publish' => (int)($p['consent_public'] ?? 0), 'consent_gdpr' => (int)($p['consent_gdpr'] ?? 0), 'consent_photo' => (int)($p['consent_photo'] ?? 0),
+                'member' => (int)$p['member'], 'source' => $src[$p['source']] ?? 'import',
+                'created_at' => (int)$p['created_at'], 'updated_at' => (int)$p['updated_at'],
+            ]);
+            $this->map['person'][$p['id']] = $id;
+            $this->stat('persons');
+        }
+        // sloučené osoby → cílová osoba (řetěz sloučení)
+        foreach ($all as $p) {
+            if ($p['merged_into'] === null) continue;
+            $t = $p; $guard = 0;
+            while ($t && $t['merged_into'] !== null && $guard++ < 20) $t = $byId[$t['merged_into']] ?? null;
+            if ($t && isset($this->map['person'][$t['id']])) { $this->map['person'][$p['id']] = $this->map['person'][$t['id']]; $this->stat('persons_merged'); }
+        }
+    }
+
+    private function memberships(): void
+    {
+        if (!$this->has('memberships')) return;
+        foreach ($this->rows('SELECT * FROM memberships ORDER BY id') as $m) {
+            $pid = $this->map['person'][$m['person_id']] ?? null;
+            if (!$pid || Db::val('SELECT 1 FROM memberships WHERE person_id = ? AND year = ?', [$pid, $m['year']])) continue;
+            Db::insert('memberships', ['id' => $this->id((int)$m['created_at']), 'person_id' => $pid, 'year' => (int)$m['year'], 'member_no' => $m['member_no'],
+                'club' => $m['club'], 'fee' => $m['fee'] !== null ? (int)$m['fee'] : null, 'paid' => (int)$m['paid'], 'paid_at' => $m['paid_at'] ? (int)$m['paid_at'] : null,
+                'note' => $m['note'], 'created_at' => (int)$m['created_at'], 'updated_at' => (int)$m['updated_at']]);
+            $this->stat('memberships');
+        }
+    }
+
+    private function races(): void
+    {
+        $today = date('Y-m-d');
+        foreach ($this->rows('SELECT * FROM races ORDER BY id') as $r) {
+            $s = json_decode((string)($r['settings'] ?? ''), true) ?: [];
+            $ext = (int)($r['external'] ?? 0);
+            $dateTo = $r['date_to'] ?: $r['date_from'];
+            if ($r['status'] === 'archive') $status = 'archive';
+            elseif ($dateTo && $dateTo < $today) $status = 'done';
+            elseif (!$ext && !empty($s['reg_online']) && (empty($s['reg_until']) || $s['reg_until'] > date('Y-m-d\TH:i'))) $status = 'reg';
+            else $status = 'prep';
+            $legacyKeys = ['fmt', 'fmt_grp', 'plans', 'schedule', 'waves', 'ld_plan', 'overall', 'ccup', 'relay', 'para', 'prone', 'perm_mode',
+                'sub_min', 'sub_nested', 'reduced_nat', 'engine', 'ext_discs', 'wizard'];
+            $settings = array_diff_key($s, array_flip($legacyKeys));
+            unset($settings['discs']);
+            $legacy = array_intersect_key($s, array_flip($legacyKeys));
+            if ($legacy) $settings['v1'] = $legacy;
+            if (($r['note'] ?? '') !== '') $settings['note'] = $r['note'];
+            $id = $this->id((int)$r['created_at']);
+            Db::insert('races', [
+                'id' => $id, 'slug' => $this->freeSlug($r['slug']),
+                'name' => $r['name'], 'name_en' => null, 'place' => $r['place'] ?: null, 'country' => $r['country'] ?: 'CZE',
+                'date_from' => $r['date_from'] ?: date('Y-m-d', (int)$r['created_at']), 'date_to' => $r['date_to'] ?: null,
+                'status' => $status, 'settings' => json_encode($settings ?: new \stdClass(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'settings_v' => 1, 'rev' => 0, 'external' => $ext, 'created_at' => (int)$r['created_at'], 'updated_at' => (int)$r['updated_at'],
+            ]);
+            $this->map['race'][$r['id']] = $id;
+            $this->stat($ext ? 'races_ext' : 'races');
+            if ($ext) continue;
+            $codes = array_values(array_filter((array)($s['discs'] ?? []), fn($c) => isset(Template::EVENTS[$c])));
+            if (!empty($s['relay']['on'])) $codes[] = 'R';
+            $formats = [];
+            foreach ($codes as $c) {
+                $f = array_filter(['fmt' => $s['fmt'][$c] ?? null, 'groups' => $s['fmt_grp'][$c] ?? null, 'plans' => $s['plans'][$c] ?? null, 'schedule' => $s['schedule'][$c] ?? null]);
+                if ($f) $formats[$c] = ['v1' => $f];
+            }
+            Races::setup($id, $codes, $formats);
+        }
+        if ($this->has('race_users')) foreach ($this->rows('SELECT * FROM race_users') as $ru) {
+            $u = $this->map['user'][$ru['user_id']] ?? null; $r = $this->map['race'][$ru['race_id']] ?? null;
+            if ($u && $r) { Db::exec('INSERT OR IGNORE INTO user_races (user_id, race_id) VALUES (?, ?)', [$u, $r]); $this->stat('race_access'); }
+        }
+    }
+
+    private function freeSlug(string $slug): string
+    {
+        $s = $slug; $i = 2;
+        while (Db::val('SELECT 1 FROM races WHERE slug = ?', [$s])) $s = $slug . '-' . $i++;
+        return $s;
+    }
+
+    private function entries(): void
+    {
+        $discs = [];
+        foreach ($this->rows('SELECT entry_id, disc FROM entry_discs') as $d) $discs[$d['entry_id']][] = $d['disc'];
+        $events = [];
+        foreach (Db::all('SELECT id, race_id, code FROM race_events') as $e) $events[$e['race_id']][$e['code']] = $e['id'];
+        foreach ($this->rows('SELECT * FROM entries ORDER BY race_id, seq, id') as $e) {
+            $rid = $this->map['race'][$e['race_id']] ?? null;
+            $pid = $this->map['person'][$e['person_id']] ?? null;
+            if (!$rid || !$pid) { $this->stat('entries_skipped'); continue; }
+            $code = $e['category'] === 'ParaSup' || $e['category'] === 'Sport' || $e['category'] === 'Děti' ? $e['category'] : 'Open';
+            $cat = Races::category($rid, $code, $e['gender']) ?? Races::category($rid, $code, 'M');
+            $status = $e['removed'] !== '' ? 'cancelled' : ($e['status'] === 'CHECK' ? 'check' : 'ok');
+            $id = $this->id((int)$e['registered_at']);
+            Db::insert('entries', [
+                'id' => $id, 'race_id' => $rid, 'person_id' => $pid, 'category_id' => $cat['id'] ?? null, 'group_id' => $cat['group_id'] ?? null,
+                'bib' => $e['start_no'] !== null ? (int)$e['start_no'] : null, 'status' => $status,
+                'fee' => 0, 'paid' => (int)$e['paid'], 'vs' => ($e['paid_vs'] ?: $e['vs']) ?: null, 'source' => $e['source'] === 'manual' ? 'admin' : $e['source'],
+                'note' => ($e['note'] ?? '') !== '' ? $e['note'] : null, 'consent_publish' => (int)$e['consent_public'], 'consent_photo' => (int)($e['consent_photo'] ?? 0),
+                'seq' => (int)$e['seq'], 'pay_method' => $e['pay_method'], 'paid_at' => $e['paid_at'], 'discount' => $e['discount'], 'currency' => $e['currency'] ?: 'CZK',
+                'team_name' => $e['cteam'] ?? '', 'via' => $e['via'] ?? '',
+                'created_at' => (int)$e['registered_at'], 'updated_at' => (int)$e['updated_at'],
+            ]);
+            $this->map['entry'][$e['id']] = $id;
+            $this->stat('entries');
+            foreach ($discs[$e['id']] ?? [] as $d) {
+                if (!isset($events[$rid][$d])) { Races::setup($rid, [...array_keys($events[$rid] ?? []), $d]); $events[$rid][$d] = Db::val('SELECT id FROM race_events WHERE race_id = ? AND code = ?', [$rid, $d]); }
+                if ($events[$rid][$d]) Db::exec('INSERT OR IGNORE INTO entry_events (entry_id, event_id) VALUES (?, ?)', [$id, $events[$rid][$d]]);
+            }
+            // kontakty a para třída z přihlášky doplní osobu, když je osoba nemá
+            $fill = [];
+            if (($e['email'] ?? '') !== '' && !Db::val('SELECT email FROM persons WHERE id = ?', [$pid])) $fill['email'] = mb_strtolower($e['email']);
+            if (($e['phone'] ?? '') !== '' && !Db::val('SELECT phone FROM persons WHERE id = ?', [$pid])) $fill['phone'] = $e['phone'];
+            if (($e['para_class'] ?? '') !== '' && !Db::val('SELECT para_class FROM persons WHERE id = ?', [$pid])) $fill['para_class'] = $e['para_class'];
+            if ($fill) { Db::update('persons', $fill, 'id = ?', [$pid]); $this->stat('person_contacts_from_entry'); }
+        }
+    }
+
+    private function teams(): void
+    {
+        if (!$this->has('relay_teams')) return;
+        foreach ($this->rows('SELECT * FROM relay_teams ORDER BY id') as $t) {
+            $rid = $this->map['race'][$t['race_id']] ?? null;
+            if (!$rid) continue;
+            $ev = Db::val("SELECT id FROM race_events WHERE race_id = ? AND code = 'R'", [$rid]);
+            if (!$ev) { Races::setup($rid, [...array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$rid]), 'code'), 'R']); $ev = Db::val("SELECT id FROM race_events WHERE race_id = ? AND code = 'R'", [$rid]); }
+            $id = $this->id((int)$t['created_at']);
+            Db::insert('teams', ['id' => $id, 'race_id' => $rid, 'event_id' => $ev, 'name' => $t['name'] ?: '—', 'bib' => null, 'category_id' => null, 'group_id' => null]);
+            foreach (json_decode((string)$t['members'], true) ?: [] as $i => $old) {
+                $eid = $this->map['entry'][$old] ?? null;
+                if ($eid) Db::exec('INSERT OR IGNORE INTO team_members (team_id, entry_id, leg) VALUES (?, ?, ?)', [$id, $eid, $i + 1]);
+            }
+            $this->map['team'][$t['id']] = $id;
+            $this->stat('teams');
+        }
+    }
+
+    private function consents(): void
+    {
+        if (!$this->has('consents')) return;
+        foreach ($this->rows('SELECT * FROM consents ORDER BY id') as $c) {
+            $pid = $this->map['person'][$c['person_id']] ?? null;
+            if (!$pid || !in_array($c['kind'], ['gdpr', 'public', 'photo'], true)) continue;
+            Db::insert('consents', ['id' => $this->id((int)$c['created_at']), 'person_id' => $pid, 'kind' => $c['kind'], 'value' => (int)$c['value'],
+                'source' => $c['source'], 'race_id' => $c['race_id'] ? ($this->map['race'][$c['race_id']] ?? null) : null,
+                'entry_id' => $c['entry_id'] ? ($this->map['entry'][$c['entry_id']] ?? null) : null,
+                'actor' => $c['actor'], 'policy' => $c['policy'], 'created_at' => (int)$c['created_at']]);
+            $this->stat('consents');
+        }
+    }
+
+    private function saveMap(): void
+    {
+        foreach ($this->map as $kind => $m) foreach ($m as $old => $new)
+            Db::exec('INSERT OR REPLACE INTO v1_map (kind, old_id, new_id) VALUES (?, ?, ?)', [$kind, (string)$old, $new]);
+    }
+}

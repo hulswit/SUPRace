@@ -1,0 +1,136 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Api;
+
+use Sup\Core\Audit;
+use Sup\Core\Auth;
+use Sup\Core\Db;
+use Sup\Core\I18n;
+use Sup\Core\Ulid;
+use Sup\Domain\Races;
+use Sup\Domain\Rows;
+use Sup\Domain\Template;
+
+/** Závody: seznam (správce vše, ostatní přiřazené), detail se strukturou, založení a úprava. */
+final class RacesApi
+{
+    private const CODES = ['S', 'T', 'L', 'PS', 'PT', 'PL', 'R'];
+
+    private static function editArgs(): array
+    {
+        return [
+            'name' => ['type' => 'string', 'min' => 2, 'max' => 190],
+            'name_en' => ['type' => 'string', 'max' => 190, 'opt' => true],
+            'place' => ['type' => 'string', 'max' => 190, 'opt' => true],
+            'country' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => 'CZE'],
+            'date_from' => 'date',
+            'date_to' => ['type' => 'date', 'opt' => true],
+            'status' => ['type' => 'enum', 'values' => Races::STATUSES],
+            'events' => ['type' => 'array', 'of' => ['type' => 'enum', 'values' => self::CODES], 'max' => 7],
+            'description' => ['type' => 'string', 'max' => 4000, 'opt' => true],
+            'public_url' => ['type' => 'string', 'max' => 300, 'opt' => true],
+        ];
+    }
+
+    public static function fns(): array
+    {
+        return [
+            'racesList' => [
+                'auth' => 'user',
+                'args' => ['external' => ['type' => 'bool', 'opt' => true, 'def' => false]],
+                'ret' => Types::RACE_ROW . '[]',
+                'run' => function (array $a) {
+                    $u = Auth::user();
+                    $w = $a['external'] ? '1 = 1' : 'r.external = 0'; $p = [];
+                    if ($u['role'] !== 'admin') { $w .= ' AND r.id IN (SELECT race_id FROM user_races WHERE user_id = ?)'; $p[] = $u['id']; }
+                    $rows = Db::all("SELECT r.id, r.slug, r.name, r.name_en, r.place, r.country, r.date_from, r.date_to, r.status, r.external,
+                        (SELECT COUNT(*) FROM entries e WHERE e.race_id = r.id AND e.status <> 'cancelled') AS entries,
+                        (SELECT GROUP_CONCAT(code, ',') FROM (SELECT code FROM race_events WHERE race_id = r.id ORDER BY sort)) AS events
+                        FROM races r WHERE $w ORDER BY r.date_from DESC, r.name", $p);
+                    foreach ($rows as &$r) { $r = Rows::bools($r); $r['events'] = $r['events'] ? explode(',', $r['events']) : []; }
+                    return $rows;
+                },
+            ],
+            'raceGet' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid'],
+                'ret' => Types::RACE,
+                'run' => fn(array $a) => self::get($a['race_id']),
+            ],
+            'raceCreate' => [
+                'auth' => 'roles:admin,organizer', 'write' => true,
+                'args' => self::editArgs(),
+                'ret' => Types::RACE,
+                'run' => function (array $a) {
+                    $id = Ulid::new(); $now = time();
+                    Db::insert('races', ['id' => $id, 'slug' => Races::slug($a['name'], $a['date_from']), 'name' => $a['name'], 'name_en' => ($a['name_en'] ?? '') ?: null,
+                        'place' => ($a['place'] ?? '') ?: null, 'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null,
+                        'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, []), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
+                    Races::setup($id, $a['events']);
+                    if (Auth::user()['role'] !== 'admin') Db::insert('user_races', ['user_id' => Auth::user()['id'], 'race_id' => $id]);
+                    Audit::log('race.new', $id, ['name' => $a['name']], $id);
+                    return self::get($id);
+                },
+            ],
+            'raceUpdate' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid'] + self::editArgs(),
+                'ret' => Types::RACE,
+                'run' => function (array $a) {
+                    $old = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $settings = json_decode($old['settings'], true) ?: [];
+                    Db::update('races', ['name' => $a['name'], 'name_en' => ($a['name_en'] ?? '') ?: null, 'place' => ($a['place'] ?? '') ?: null,
+                        'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null, 'status' => $a['status'],
+                        'settings' => json_encode(self::settingsFrom($a, $settings), JSON_UNESCAPED_UNICODE), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
+                    Races::setup($a['race_id'], $a['events']);
+                    $kept = array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$a['race_id']]), 'code');
+                    Audit::log('race.save', $a['race_id'], array_diff_key($a, ['race_id' => 1, 'description' => 1]), $a['race_id']);
+                    $r = self::get($a['race_id']);
+                    $stuck = array_values(array_diff($kept, $a['events']));
+                    if ($stuck) $r['warning'] = I18n::t('race.events_kept', ['e' => implode(', ', $stuck)]);
+                    return $r;
+                },
+            ],
+            'raceAccess' => [
+                'auth' => 'admin', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'user_ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 50]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    Db::exec('DELETE FROM user_races WHERE race_id = ?', [$a['race_id']]);
+                    foreach (array_unique($a['user_ids']) as $u) if (Db::val('SELECT 1 FROM users WHERE id = ?', [$u])) Db::insert('user_races', ['user_id' => $u, 'race_id' => $a['race_id']]);
+                    Audit::log('race.access', $a['race_id'], ['users' => $a['user_ids']], $a['race_id']);
+                    return null;
+                },
+            ],
+        ];
+    }
+
+    private static function settingsFrom(array $a, array $s): array
+    {
+        foreach (['description', 'public_url'] as $k) if (array_key_exists($k, $a)) { if ($a[$k] === '') unset($s[$k]); else $s[$k] = $a[$k]; }
+        return $s;
+    }
+
+    public static function get(string $id): array
+    {
+        $r = Db::one('SELECT id, slug, name, name_en, place, country, date_from, date_to, status, external, settings FROM races WHERE id = ?', [$id]) ?? throw new ApiError('NOT_FOUND');
+        $r = Rows::bools($r);
+        $r['settings'] = (object)(json_decode($r['settings'], true) ?: []);
+        $r['events'] = Db::all("SELECT re.id, re.code, re.kind, re.name, re.name_en, re.sort,
+            (SELECT COUNT(*) FROM entry_events ee JOIN entries e ON e.id = ee.entry_id WHERE ee.event_id = re.id AND e.status <> 'cancelled') AS entries
+            FROM race_events re WHERE re.race_id = ? ORDER BY re.sort", [$id]);
+        $r['categories'] = array_map([Rows::class, 'bools'], Db::all('SELECT id, code, name, name_en, gender, age_min, age_max, para, prone, group_id, sort FROM categories WHERE race_id = ? ORDER BY sort', [$id]));
+        $r['groups'] = Db::all('SELECT id, name, name_en, color, sort FROM start_groups WHERE race_id = ? ORDER BY sort', [$id]);
+        $r['users'] = Db::all('SELECT u.id, u.name FROM user_races ur JOIN users u ON u.id = ur.user_id WHERE ur.race_id = ? ORDER BY u.name', [$id]);
+        return $r;
+    }
+
+    /** Kódy disciplín s názvy (pro formuláře). */
+    public static function eventNames(): array
+    {
+        $o = [];
+        foreach (Template::EVENTS as $c => $e) $o[$c] = I18n::lang() === 'en' ? $e[2] : $e[1];
+        return $o;
+    }
+}

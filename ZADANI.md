@@ -1,6 +1,8 @@
 # SUP závody v2 – zadání a rozhodnutí
 
-Přehled verzí: 2.0.0 ✅ kostra (instalace, účty a role, organizace, údržba, záznam změn, registr polí, API se schématem).
+Přehled verzí:
+- 2.0.0 ✅ kostra (instalace, účty a role, organizace, údržba, záznam změn, registr polí, API se schématem)
+- 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 
 ## Výchozí zadání (20. 12. 2026)
 
@@ -21,6 +23,29 @@ Přehled verzí: 2.0.0 ✅ kostra (instalace, účty a role, organizace, údržb
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.1.0 (20. 12. 2026) – převod dat, závody, přihlášky, osoby, kluby
+
+- Zadání: „Tady jsou aktuální data pro etapu 2.1“ (databáze SQLite 0.21.69).
+  - Obsah databáze: 590 osob, z toho 147 sloučených; 16 klubů; 41 závodů, z toho 8 v aplikaci a 33 mimo ni; 210 přihlášek; 4 štafety; 8 uživatelů; 1 562 záznamů souhlasů; 205 členství.
+- Etapa 2.1 je rozdělená:
+  - 2.1.0 = převod dat a správa,
+  - 2.1.1 = veřejný přihlašovací formulář, startovné a VS, hromadné úpravy, přidělování čísel.
+- Hotovo:
+  - **Převod dat v administraci:** nahrání souboru po částech, náhled, převod v jedné transakci a mapa ID pro další etapy.
+    Převádí uživatele s hesly, kluby a aliasy (text klubu → klub, „Bez oddílu“ = bez klubu), osoby (sloučené → jedna), členství,
+    historii souhlasů, závody i mimo aplikaci, disciplíny a kategorie podle šablony, přihlášky, štafety a přístupy pořadatelů.
+    Nepřevádí SMTP heslo ani jiná citlivá nastavení.
+  - **Závody:** seznam, založení, úprava a přístup pořadatelů.
+  - **Přihlášky:**
+    - **Seznam:** filtry, čísla v barvě sady.
+    - **Nová přihláška:** hledání osoby v registru bez kontaktů; shoda osoby podle jména, příjmení a ročníku bez diakritiky.
+    - **Kontroly a úpravy:** jedinečné číslo v sadě, odhlášení a obnovení, historie souhlasů.
+  - **Osoby:** seznam, karta s přihláškami, členstvím a souhlasy, sloučení.
+  - **Kluby:** aliasy, sloučení.
+- Ověřeno převodem skutečné databáze. Výsledek: 443 osob (147 sloučených), 97 klubů (81 nově z textu u osob), 41 závodů, 210 přihlášek, 553 disciplín,
+  4 štafety s 16 členy, 1 562 souhlasů, 205 členství, 10 přístupů pořadatelů. Žádná přihláška nezůstala bez osoby nebo kategorie.
+- Testy: PHP 31, Vitest 5, e2e 7.
 
 ## 2.0.0 (20. 12. 2026) – kostra
 

@@ -1,7 +1,12 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.0.0** (kostra): instalace, přihlášení, uživatelé a role, nastavení organizace, údržba, záznam změn.
-Závody, přihlášky a časomíra přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
+Verze **2.1.0**:
+- instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn,
+- **převod dat z 0.21**,
+- **závody** s disciplínami, kategoriemi a sadami čísel,
+- **přihlášky**, **osoby** a **kluby**.
+
+Veřejný přihlašovací formulář, startovné a časomíra přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
 Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdoménu a vlastní data, navzájem se neovlivňují.
 
 ## Co hosting musí umět
@@ -54,6 +59,89 @@ Případně nastavte proměnnou prostředí `SUP_DATA_DIR`.
 - Přihlášení má limit 8 pokusů za 10 minut (podle IP a e-mailu).
 - Všechny zápisy jsou chráněné proti podvrženým požadavkům (CSRF).
 
+## Převod dat z dosavadní aplikace (0.21)
+
+Jen správce, menu **Převod dat**.
+
+1. V dosavadní aplikaci si stáhněte databázi: **Provoz → Zálohy → stáhnout** (soubor `.sqlite`), nebo přes FTP soubor `sup.sqlite` ze složky dat.
+2. V2 → **Převod dat → Soubor databáze** → vyberte soubor. Nahraje se po částech (průběh v procentech) a zkontroluje se, že jde o databázi 0.21.
+3. Zobrazí se počty v souboru: uživatelé, kluby, osoby, závody, přihlášky, štafety, souhlasy, členství.
+4. **Převést data.**
+
+### Co se převede
+
+- **Uživatelé:** se stejnými hesly i rolemi a s přístupy pořadatelů k závodům.
+  - Účet, který už ve v2 existuje (stejný e-mail), zůstane beze změny.
+  - Uživatel, který v 0.21 neměl heslo, se nepřihlásí, dokud mu správce heslo nenastaví (**Uživatelé**).
+- **Organizace:** název a barva.
+- **Kluby a aliasy:**
+  - Klub zapsaný u osoby jen textem se přiřadí ke stejnojmennému klubu nebo aliasu (bez ohledu na diakritiku a velká písmena), jinak vznikne nový.
+  - Hodnoty jako „Bez oddílu“ nebo „N/a“ znamenají bez klubu.
+  - Země klubu se určí podle nejčastější národnosti jeho členů.
+- **Osoby:**
+  - Sloučené osoby z 0.21 se převedou jako jedna osoba.
+  - Kontakty a para třída z přihlášky doplní osobu, když je nemá.
+- **Členství a souhlasy:** členství ve federaci a celá historie souhlasů (kdo, kdy, jak, v jakém závodě).
+- **Závody:**
+  - Patří sem i závody mimo aplikaci.
+  - Disciplíny, kategorie a sady čísel se vytvoří podle šablony ČFSAS.
+  - Stav závodu se odvodí podle data a otevřených přihlášek: příprava, přihlášky, proběhl, archiv.
+- **Přihlášky:** čísla, kategorie, disciplíny, platby, VS, poznámky, souhlasy, tým, kdo přihlásil, odhlášení.
+- **Štafety:** týmy s členy.
+
+### Co se zatím nepřevede
+
+- **Převedou další etapy ze stejného souboru**, který zůstává ve složce dat:
+  - výsledky rozjížděk a long distance,
+  - výsledky závodů mimo aplikaci,
+  - seriály.
+- **Nepřevádí se:**
+  - nastavení e-mailu (SMTP),
+  - historie změn z 0.21,
+  - fotky,
+  - účty závodníků,
+  - upozornění.
+
+### Opakovaný převod
+
+Když už ve v2 závody, osoby nebo kluby jsou, převod jde spustit znovu jen se zaškrtnutím **Smazat dosavadní závody, osoby a kluby**.
+Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější záloha.
+
+## Závody a přihlášky
+
+- **Závody:**
+  - **Seznam:** správce vidí všechny závody (zaškrtnutím i závody mimo aplikaci), pořadatel jen přiřazené.
+  - **Nový závod:** název, data, stav, místo, země, disciplíny (S, T, L, PS, PT, PL, štafeta), web a popis.
+    Kategorie a sady čísel se založí podle šablony ČFSAS.
+    - Kategorie: Děti, Open, Sport, ParaSup × ženy a muži, Prone ženy a muži.
+    - Sady čísel: Děti – Dívky, Děti – Chlapci, Open – Ženy, Open – Muži, Sport, ParaSup.
+  - **Založení pořadatelem:** pořadatel, který závod založí, k němu má rovnou přístup.
+- **Závod → Přihlášky:**
+  - **Filtry:** hledání podle jména, klubu, čísla a ročníku; kategorie, disciplína, stav (aktivní / odhlášené / vše) a platba.
+  - **Čísla:** jsou podbarvená barvou sady.
+- **Přidat přihlášku:**
+  - **Osoba:** při psaní jména nabídne osoby z registru (bez kontaktů). Výběrem se údaje doplní, jinak se založí nová osoba.
+    Stejné jméno, příjmení a ročník se považují za stejnou osobu.
+  - **Klub:** stačí napsat název nebo alias.
+  - **Startovní číslo:** musí být jedinečné v rámci sady čísel.
+  - **Ostatní údaje:** disciplíny, platba, způsob platby, VS, tým, poznámka a souhlasy.
+  - **Historie souhlasů:** každá změna souhlasu se zapíše.
+- **Úprava přihlášky:** klepnutím na řádek. Tamtéž **Odhlásit** (přihláška zůstane jako odhlášená) a **Obnovit**.
+- **Závod → Nastavení:** údaje závodu. Disciplínu s přihláškami nejde odebrat.
+  Správce tu určuje **přístup pořadatelů**.
+
+## Osoby a kluby (správce)
+
+- **Osoby:**
+  - **Seznam:** hledání a úprava údajů, souhlasů a členství.
+  - **Karta osoby:** přihlášky ve všech závodech, členství a historie souhlasů.
+  - **Sloučit s jinou osobou:** přihlášky a souhlasy se přesunou, chybějící údaje se doplní a duplicitní osoba se smaže.
+    Když jsou obě osoby přihlášené do stejného závodu, sloučení nejde.
+- **Kluby:**
+  - **Údaje:** název, zkratka, země a aliasy (jiné názvy, podle kterých se klub najde).
+  - **Sloučení do jiného klubu:** osoby se přesunou a název slučovaného klubu se stane aliasem.
+    Hodí se pro dvojice z převodu, např. „Aloha bar“ a „AWH Aloha bar“.
+
 ## Aktualizace na novou verzi
 
 1. **Přehled → Zapnout údržbu.**
@@ -64,5 +152,8 @@ Případně nastavte proměnnou prostředí `SUP_DATA_DIR`.
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.0.0 na 2.1.0:** **Databáze se mění** (migrace 002: souhlasy, členství, rozšíření osob, závodů, kategorií a přihlášek). Migrace se provede sama.
+Pak **Převod dat** (viz výše).
 
 **2.0.0** (20. 12. 2026): první verze v2 – kostra. Nová instalace, databáze se zakládá od nuly.

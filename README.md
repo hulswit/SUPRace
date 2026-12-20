@@ -14,7 +14,9 @@ app/
   src/Api/              Kernel (jediný vstup + oprávnění + kontrola vstupů + údržba + zámek offline + transakce + rev závodu),
                         Schema (popis vstupů → kontrola i TypeScript typy), ApiError, moduly *Api.php (fns() = popis funkcí)
   src/Privacy/          Fields (registr polí × pohledy), Privacy::view – jediná cesta osobních údajů do výstupů
-  src/Domain/           doménová logika (2.0: Org)
+  src/Domain/           doménová logika: Org, Template (šablona ČFSAS – disciplíny, kategorie, sady čísel), Races (slug, setup),
+                        Persons (hledání, uložení, shoda, souhlasy), Clubs (norm, aliasy, ensure), Rows (výstupy přes Privacy),
+                        ImportV1 (převod z 0.21, mapa ID v1_map pro další etapy)
 public/                 kořen webu: index.php (administrace), api.php, .htaccess, assets/ (sestavené – negenerovat ručně)
 web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
@@ -61,6 +63,15 @@ npx vitest run                        # testy sdíleného TS (barvy, ULID)
 CHROME_PATH=/usr/bin/google-chrome npx playwright test -c playwright.config.cjs   # e2e (vlastní php -S a .e2e-data)
 php tools/package.php [složka]        # zip sup-zavody-<verze>.zip
 ```
+
+## Převod z 0.21
+
+`Domain\ImportV1`: soubor `data/import-v1.sqlite` (nahraný přes `importUpload` po 1,5 MB v base64) → `run()` v jedné transakci.
+Mapa `v1_map(kind, old_id, new_id)` (user, club, person, race, entry, team) slouží dalším etapám (výsledky rozjížděk a LD, výsledky mimo aplikaci, seriály).
+Nastavení závodu z 0.21, která v2 zatím nepoužívá (formáty, plány, harmonogram, vlny, para, prone, soutěž klubů…), jsou v `races.settings.v1`.
+Totéž pro disciplíny je v `race_events.format.v1`.
+Testy: `tests/php/prevod_test.php` (malá databáze z `tests/fixtures/v1-mini.php`).
+Skutečnou databázi lze lokálně ověřit takto: `SUP_V1_DB=/cesta/sup.sqlite php tests/php/run.php prevod`. Data nepatří do repozitáře.
 
 ## Zásady kódu
 
