@@ -20,7 +20,7 @@ use Sup\Core\Throttle;
  */
 final class Kernel
 {
-    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class];
+    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class];
 
     private static ?array $fns = null;
 
@@ -82,6 +82,8 @@ final class Kernel
             $sess = Auth::session();
             if (!$sess) throw new ApiError('AUTH');
             if ($auth === 'user' && !$user) throw new ApiError('FORBIDDEN');
+            // relace PINu (časomíra) smí jen funkce označené 'pin' – žádné kontakty, nastavení ani správa
+            if ($sess['kind'] === 'pin' && empty($def['pin'])) throw new ApiError('FORBIDDEN');
             if ($auth === 'admin' && !Auth::isAdmin()) throw new ApiError('FORBIDDEN');
             if (str_starts_with($auth, 'roles:') && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
         }

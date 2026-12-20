@@ -1,0 +1,206 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Api;
+
+use Sup\Core\Audit;
+use Sup\Core\Auth;
+use Sup\Core\Db;
+use Sup\Core\I18n;
+use Sup\Core\Ulid;
+use Sup\Domain\Ld;
+
+/**
+ * Měření: PINy časomíry, přihlášení PINem, stav pro časomíru, příjem událostí ze zařízení (i dávka po výpadku signálu), vlny.
+ * Události nesou ID (ULID ze zařízení) – opakované odeslání je bezpečné. Čas = čas zařízení opravený o jeho posun proti serveru.
+ */
+final class TimingApi
+{
+    public const TYPES = ['start', 'start_edit', 'start_cancel', 'finish', 'assign', 'free_delete', 'time', 'status', 'penalty', 'swap', 'close', 'reopen', 'void'];
+    private const NEED_ENTRANT = ['assign', 'time', 'status', 'penalty'];
+    private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number }';
+    public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave"; closed: boolean; waves: { wave: number; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[] }[] }';
+
+    public static function fns(): array
+    {
+        return [
+            'pinRaces' => [
+                'auth' => 'public',
+                'ret' => '{ slug: string; name: string }[]',
+                'run' => fn() => Db::all('SELECT DISTINCT r.slug, r.name FROM races r JOIN pins p ON p.race_id = r.id WHERE p.valid_from <= ? AND p.valid_to >= ? ORDER BY r.date_from, r.name', [time(), time()]),
+            ],
+            'loginPin' => [
+                'auth' => 'public', 'write' => true, 'maint' => true, 'rate' => [10, 600, 'ip+slug'],
+                'args' => ['slug' => ['type' => 'string', 'max' => 80], 'pin' => ['type' => 'string', 'min' => 4, 'max' => 12]],
+                'ret' => SystemApi::ME,
+                'run' => function (array $a) {
+                    $race = Db::one('SELECT id FROM races WHERE slug = ?', [$a['slug']]);
+                    $now = time();
+                    $pin = null;
+                    foreach ($race ? Db::all('SELECT * FROM pins WHERE race_id = ? AND valid_from <= ? AND valid_to >= ?', [$race['id'], $now, $now]) : [] as $p)
+                        if (password_verify(trim($a['pin']), $p['pin_hash'])) { $pin = $p; break; }
+                    if (!$pin) throw ApiError::of('VALIDATION', 'pin.bad');
+                    Auth::logout();
+                    Auth::loginPin($pin);
+                    Db::exec('UPDATE pins SET last_used_at = ? WHERE id = ?', [$now, $pin['id']]);
+                    Audit::log('login.pin', $pin['id'], ['label' => $pin['label']], $pin['race_id']);
+                    return SystemApi::me();
+                },
+            ],
+            'pinsList' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ id: string; label: string; valid_from: number; valid_to: number; last_used_at: number | null }[]',
+                'run' => fn(array $a) => Db::all('SELECT id, label, valid_from, valid_to, last_used_at FROM pins WHERE race_id = ? ORDER BY created_at', [$a['race_id']]),
+            ],
+            'pinCreate' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'label' => ['type' => 'string', 'min' => 1, 'max' => 80], 'valid_from' => ['type' => 'int', 'min' => 0], 'valid_to' => ['type' => 'int', 'min' => 0]],
+                'ret' => '{ id: string; pin: string }',
+                'run' => function (array $a) {
+                    if ($a['valid_to'] <= $a['valid_from']) throw ApiError::of('VALIDATION', 'pin.range');
+                    $pin = (string)random_int(100000, 999999);
+                    $id = Ulid::new();
+                    Db::insert('pins', ['id' => $id, 'race_id' => $a['race_id'], 'label' => $a['label'], 'pin_hash' => password_hash($pin, PASSWORD_DEFAULT),
+                        'valid_from' => $a['valid_from'], 'valid_to' => $a['valid_to'], 'created_by' => Auth::user()['id'] ?? null, 'created_at' => time()]);
+                    Audit::log('pin.new', $id, ['label' => $a['label']], $a['race_id']);
+                    return ['id' => $id, 'pin' => $pin];   // PIN se ukáže jen teď, uložený je jen hash
+                },
+            ],
+            'pinDelete' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'id' => 'ulid'],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    if (!Db::exec('DELETE FROM pins WHERE id = ? AND race_id = ?', [$a['id'], $a['race_id']])) throw new ApiError('NOT_FOUND');
+                    Db::exec("DELETE FROM sessions WHERE kind = 'pin' AND pin_id = ?", [$a['id']]);
+                    Audit::log('pin.delete', $a['id'], [], $a['race_id']);
+                    return null;
+                },
+            ],
+            'ldWavesSave' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'event_id' => 'ulid', 'waves' => ['type' => 'array', 'of' => ['type' => 'object', 'props' => ['category_id' => 'ulid', 'wave' => ['type' => 'int', 'min' => 1, 'max' => 99]]], 'max' => 40]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    $ev = Db::one("SELECT * FROM race_events WHERE id = ? AND race_id = ? AND kind = 'wave'", [$a['event_id'], $a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $f = json_decode((string)$ev['format'], true) ?: [];
+                    $f['waves'] = [];
+                    foreach ($a['waves'] as $w) $f['waves'][$w['category_id']] = $w['wave'];
+                    Db::update('race_events', ['format' => json_encode($f, JSON_UNESCAPED_UNICODE)], 'id = ?', [$ev['id']]);
+                    Audit::log('ld.waves', $ev['id'], ['waves' => $a['waves']], $a['race_id']);
+                    return null;
+                },
+            ],
+            'timingState' => [
+                'auth' => 'race', 'pin' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ race: { id: string; slug: string; name: string; date_from: string; status: string }; now: number; rev: number; can_write: boolean; sets: { id: string; name: string; name_en: string | null; color: string }[]; events: ' . self::EV . '[] }',
+                'run' => fn(array $a) => self::state($a['race_id']),
+            ],
+            'timingPoll' => [
+                'auth' => 'race', 'pin' => true,
+                'args' => ['race_id' => 'ulid', 'rev' => ['type' => 'int', 'min' => -1]],
+                'ret' => '{ rev: number; changed: boolean; now: number }',
+                'run' => function (array $a) {
+                    $rev = (int)Db::val('SELECT rev FROM races WHERE id = ?', [$a['race_id']]);
+                    return ['rev' => $rev, 'changed' => $rev !== $a['rev'], 'now' => (int)floor(microtime(true) * 1000)];
+                },
+            ],
+            'timingPush' => [
+                'auth' => 'race', 'pin' => true, 'write' => true,
+                'args' => [
+                    'race_id' => 'ulid',
+                    'device' => ['type' => 'object', 'props' => ['id' => 'ulid', 'name' => ['type' => 'string', 'max' => 80]]],
+                    'events' => ['type' => 'array', 'max' => 500, 'of' => ['type' => 'object', 'props' => [
+                        'id' => 'ulid', 'event_id' => 'ulid', 'type' => ['type' => 'enum', 'values' => self::TYPES],
+                        'at_raw' => ['type' => 'int', 'min' => 0], 'offset' => ['type' => 'int', 'opt' => true, 'def' => 0],
+                        'seq' => ['type' => 'int', 'min' => 0, 'opt' => true, 'def' => 0],
+                        'entrant_id' => ['type' => 'ulid', 'opt' => true, 'null' => true], 'data' => ['type' => 'any', 'opt' => true, 'def' => []],
+                    ]]],
+                ],
+                'ret' => '{ results: { id: string; ok: boolean; kind: string; msg: string; choose?: string[]; free?: string; entrant?: string }[]; rev: number; now: number }',
+                'run' => fn(array $a) => self::push($a),
+            ],
+        ];
+    }
+
+    public static function state(string $raceId): array
+    {
+        $race = Db::one('SELECT * FROM races WHERE id = ?', [$raceId]) ?? throw new ApiError('NOT_FOUND');
+        $settings = json_decode((string)$race['settings'], true) ?: [];
+        $evs = [];
+        foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'wave' ORDER BY sort", [$raceId]) as $ev) {
+            $p = Ld::project($race, $ev, $settings);
+            unset($p['outcome']);
+            $evs[] = ['id' => $ev['id'], 'code' => $ev['code'], 'name' => $ev['name'], 'name_en' => $ev['name_en'], 'kind' => 'wave'] + $p;
+        }
+        return [
+            'race' => ['id' => $race['id'], 'slug' => $race['slug'], 'name' => $race['name'], 'date_from' => $race['date_from'], 'status' => $race['status']],
+            'now' => (int)floor(microtime(true) * 1000), 'rev' => (int)$race['rev'], 'can_write' => $race['status'] !== 'archive',
+            'sets' => Db::all('SELECT id, name, name_en, color FROM start_groups WHERE race_id = ? ORDER BY sort', [$raceId]),
+            'events' => $evs,
+        ];
+    }
+
+    private static function push(array $a): array
+    {
+        $rid = $a['race_id'];
+        $race = Db::one('SELECT * FROM races WHERE id = ?', [$rid]);
+        if ($race['status'] === 'archive') throw ApiError::of('VALIDATION', 'timing.archived');
+        $now = (int)floor(microtime(true) * 1000);
+        $dev = $a['device'];
+        $label = Auth::user()['name'] ?? ('PIN ' . (Db::val('SELECT label FROM pins WHERE id = ?', [Auth::session()['pin_id'] ?? '']) ?? ''));
+        Db::exec('INSERT INTO devices (id, race_id, name, last_sync, created_at, user_label) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET last_sync = excluded.last_sync, name = excluded.name, user_label = excluded.user_label', [$dev['id'], $rid, $dev['name'], time(), time(), $label]);
+        $events = array_column(Db::all("SELECT id, code FROM race_events WHERE race_id = ? AND kind = 'wave'", [$rid]), 'code', 'id');
+        $results = []; $touched = [];
+        foreach ($a['events'] as $e) {
+            if (Db::val('SELECT 1 FROM events WHERE id = ?', [$e['id']])) { $results[$e['id']] = ['id' => $e['id'], 'ok' => true, 'kind' => 'dup', 'msg' => '']; $touched[$e['event_id']] = true; continue; }
+            $err = self::check($e, $events);
+            if ($err) { $results[$e['id']] = ['id' => $e['id'], 'ok' => false, 'kind' => 'error', 'msg' => $err]; continue; }
+            // čas zařízení opravený o jeho posun; mimo posledních 12 h (nebo z budoucnosti) = čas serveru
+            $at = $e['at_raw'] + $e['offset'];
+            if ($at < $now - 12 * 3600 * 1000 || $at > $now + 5000) $at = $now;
+            $data = is_array($e['data']) ? $e['data'] : [];
+            $cursor = (int)Db::val('SELECT COALESCE(MAX(cursor), 0) + 1 FROM events WHERE race_id = ?', [$rid]);
+            Db::insert('events', ['id' => $e['id'], 'race_id' => $rid, 'event_id' => $e['event_id'], 'device_id' => $dev['id'], 'seq' => $e['seq'],
+                'at_ms' => $at, 'at_raw_ms' => $e['at_raw'], 'server_at' => time(), 'cursor' => $cursor, 'actor' => Auth::actor(), 'type' => $e['type'],
+                'start_id' => null, 'entrant_id' => $e['entrant_id'] ?? null, 'data' => json_encode($data, JSON_UNESCAPED_UNICODE)]);
+            $results[$e['id']] = ['id' => $e['id'], 'ok' => true, 'kind' => 'pending', 'msg' => ''];
+            $touched[$e['event_id']] = true;
+        }
+        // odezva: výsledek zpracování každé události podle výpočtu disciplíny
+        foreach (array_keys($touched) as $evId) {
+            $ev = Db::one('SELECT * FROM race_events WHERE id = ?', [$evId]);
+            $out = Ld::project($race, $ev)['outcome'];
+            foreach ($results as $id => $r) if (isset($out[$id]) && $r['ok']) $results[$id] = ['id' => $id, 'ok' => true] + $out[$id];
+        }
+        Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]);
+        return ['results' => array_values($results), 'rev' => (int)Db::val('SELECT rev FROM races WHERE id = ?', [$rid]), 'now' => $now];
+    }
+
+    /** Kontrola události před uložením; vrací text chyby nebo null. */
+    private static function check(array $e, array $events): ?string
+    {
+        if (!isset($events[$e['event_id']])) return I18n::t('timing.bad_event');
+        $d = is_array($e['data']) ? $e['data'] : [];
+        $ent = $e['entrant_id'] ?? null;
+        if (in_array($e['type'], self::NEED_ENTRANT, true) && !$ent) return I18n::t('timing.bad_data');
+        if ($ent && !Db::val('SELECT 1 FROM entry_events WHERE entry_id = ? AND event_id = ?', [$ent, $e['event_id']])) return I18n::t('timing.bad_entrant');
+        $ok = match ($e['type']) {
+            'start', 'start_cancel' => is_int($d['wave'] ?? null) && $d['wave'] >= 1 && $d['wave'] <= 999,
+            'start_edit' => is_int($d['wave'] ?? null) && is_int($d['at'] ?? null),
+            'finish' => (!isset($d['no']) || preg_match('/^\d{0,4}$/', (string)$d['no'])) && is_array($d['sets'] ?? []),
+            'assign', 'free_delete' => Ulid::valid($d['free'] ?? null),
+            'time' => array_key_exists('ms', $d) && ($d['ms'] === null || (is_int($d['ms']) && $d['ms'] > 0 && $d['ms'] < 86400000)),
+            'status' => in_array($d['status'] ?? null, ['', ...Ld::STATUSES], true),
+            'penalty' => is_int($d['sec'] ?? null) && $d['sec'] >= 0 && $d['sec'] <= 86400 && mb_strlen((string)($d['reason'] ?? '')) <= 200,
+            'swap' => Ulid::valid($d['a'] ?? null) && Ulid::valid($d['b'] ?? null),
+            'void' => Ulid::valid($d['ref'] ?? null) && (bool)Db::val("SELECT 1 FROM events WHERE id = ? AND event_id = ? AND type <> 'void'", [$d['ref'], $e['event_id']]),
+            'close', 'reopen' => true,
+            default => false,
+        };
+        return $ok ? null : I18n::t('timing.bad_data');
+    }
+}

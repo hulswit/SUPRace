@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.2.0 ✅ časomíra long distance (mobilní, i bez signálu), PINy, vlny, výsledky LD, převod LD z 0.21
 
 ## Výchozí zadání (20. 12. 2026)
 
@@ -25,6 +26,18 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.2.0 (20. 12. 2026) – časomíra long distance
+
+- Pokyn: „Dále“ – pokračovat podle plánu etapou 2.2.
+- Rozhodnutí (z výchozího zadání a 0.21):
+  - **Model:** každý zápis časomíry je událost (start vlny, cíl, čas bez čísla, přiřazení, stav, penalizace, oprava, ukončení, vrácení).
+    Výsledky se z událostí vždy přepočítají; nic se nepřepisuje, „VRÁTIT“ je další událost.
+  - **Bez signálu:** zápisy čekají v telefonu (IndexedDB) a odešlou se samy. Čas se bere z telefonu a opraví o jeho posun proti serveru.
+    Stránka časomíry se otevře i bez signálu (service worker), pokud byla v telefonu aspoň jednou otevřena.
+  - **PIN:** šestimístný, platí jen pro časomíru jednoho závodu a v zadaném období; uložen jen otisk, zobrazí se jednou.
+  - **Start:** jako 0.21 – 10 s na potvrzení klepnutím na velké START, čas při dotyku, siréna.
+  - **Převod z 0.21:** starty, dojezdy, časy bez čísla a ukončení LD se převedou na události; vlny podle kategorií.
 
 ## 2.1.2 (20. 12. 2026) – přihlašování, startovné, hromadné úpravy
 

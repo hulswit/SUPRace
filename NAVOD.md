@@ -1,12 +1,13 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.1.0**:
-- instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn,
+Verze **2.2.0**:
+- instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **závody** s disciplínami, kategoriemi a sadami čísel,
-- **přihlášky**, **osoby** a **kluby**.
+- **přihlášky** (i veřejný formulář se startovným), **osoby** a **kluby**,
+- **časomíra long distance** na telefonu, i bez signálu.
 
-Veřejný přihlašovací formulář, startovné a časomíra přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
+Rozjížďky, štafety, veřejné výsledky a další přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
 Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdoménu a vlastní data, navzájem se neovlivňují.
 
 ## Co hosting musí umět
@@ -128,7 +129,7 @@ Jen správce, menu **Převod dat**.
 ### Co se zatím nepřevede
 
 - **Převedou další etapy ze stejného souboru**, který zůstává ve složce dat:
-  - výsledky rozjížděk a long distance,
+  - výsledky rozjížděk,
   - výsledky závodů mimo aplikaci,
   - seriály.
 - **Nepřevádí se:**
@@ -212,6 +213,26 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Rozpis startovného.**
   - **VS:** prázdné pole = automatický VS, který je vidět šedě.
 
+## Long distance a časomíra (od 2.2.0)
+
+V závodě s long distance je záložka **Long distance**:
+- **Mobilní časomíra:** odkaz otevře časomíru (`casomira.php`). V telefonu ji lze přidat na plochu jako aplikaci.
+- **PINy časomíry:** **Nový PIN** – označení (např. „Cíl – Jana“) a platnost. PIN se zobrazí **jen jednou**, opište ho.
+  Kdo se přihlásí PINem, vidí jen časomíru tohoto závodu (žádné kontakty ani nastavení). Smazáním PINu se jeho telefony odhlásí.
+  Pořadatel a rozhodčí se do časomíry mohou přihlásit i svým účtem.
+- **Vlny:** u každé kategorie číslo vlny. Uložte před startem.
+- **Výsledky:** průběžně podle kategorií (obnovují se samy).
+
+V časomíře:
+- **Start:** **▶ Start vlny** → do 10 s klepněte na velké **START** v okamžiku startu (zazní siréna). Bez klepnutí se start zruší.
+  Čas startu jde opravit, start zrušit. **Ukončit závod** dá DNF závodníkům na trati a DNS neodstartovaným; jde znovu otevřít.
+- **Cíl:** číslo na klávesnici a **CÍL**, nebo klepnutí na dlaždici závodníka. Po zápisu je v upozornění **VRÁTIT**.
+  **Jen čas – číslo doplním** zapíše čas bez čísla; čas pak vyberte a klepněte na závodníka (nebo zadejte číslo a **PŘIŘADIT**).
+  Režimy **DNF / DNS / DSQ / ⚠ +s** označí závodníka klepnutím.
+- **Výsledky:** klepnutím na závodníka stav, penalizace, ruční čas, zrušení dojezdu nebo prohození času.
+- **Bez signálu:** zapisujte dál. Vpravo nahoře je ⏳ s počtem čekajících zápisů; po připojení se odešlou samy (● = vše odesláno).
+  Aby se časomíra otevřela i bez signálu, otevřete ji v telefonu předem, když je signál.
+
 ## Osoby a kluby (správce)
 
 - **Osoby:**
@@ -234,6 +255,10 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.1.2 na 2.2.0:** Časomíra long distance (viz Long distance a časomíra). **Databáze se mění** (migrace 003: vazba událostí na disciplínu,
+poslední použití PINu, označení zařízení). Migrace se provede sama. Výsledky LD z 0.21 převedete opakovaným **Převodem dat**
+se zaškrtnutím **Smazat dosavadní závody, osoby a kluby** (smaže i přihlášky zadané ve v2).
 
 **Z verze 2.1.1 na 2.1.2:** Přihlašování, startovné a hromadné úpravy (viz Přihlašování a startovné). U převedených závodů zůstal ceník a platební údaje z 0.21.
 Zkontrolujte je v **Závod → Přihlašování**. **Databáze se nemění.**

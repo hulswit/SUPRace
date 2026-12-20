@@ -90,6 +90,7 @@ final class ImportV1
             $this->races();
             $this->entries();
             $this->teams();
+            $this->ld();
             $this->consents();
             $this->saveMap();
             Audit::log('import.v1', null, $this->stats);
@@ -321,6 +322,57 @@ final class ImportV1
             }
             $this->map['team'][$t['id']] = $id;
             $this->stat('teams');
+        }
+    }
+
+    /** Long distance z 0.21: vlny podle kategorií, starty, dojezdy, stavy, penalizace, časy bez čísla a ukončení → události. */
+    private function ld(): void
+    {
+        if (!$this->has('ld_starts') || !$this->has('ld_rows')) return;
+        $closed = [];
+        if ($this->has('race_rev')) foreach ($this->rows('SELECT race_id, ld_closed FROM race_rev') as $r) $closed[$r['race_id']] = (int)$r['ld_closed'];
+        $cursor = [];
+        $add = function (string $rid, string $evId, string $type, int $atMs, ?string $entrant, array $data) use (&$cursor) {
+            $cursor[$rid] = ($cursor[$rid] ?? (int)Db::val('SELECT COALESCE(MAX(cursor), 0) FROM events WHERE race_id = ?', [$rid])) + 1;
+            Db::insert('events', ['id' => Ulid::new(max(0, $atMs)), 'race_id' => $rid, 'event_id' => $evId, 'device_id' => null, 'seq' => 0, 'at_ms' => $atMs, 'at_raw_ms' => $atMs,
+                'server_at' => intdiv(max(0, $atMs), 1000), 'cursor' => $cursor[$rid], 'actor' => 'import', 'type' => $type, 'start_id' => null, 'entrant_id' => $entrant,
+                'data' => json_encode($data ?: new \stdClass(), JSON_UNESCAPED_UNICODE)]);
+            $this->stat('ld_events');
+        };
+        foreach ($this->rows('SELECT id, settings FROM races WHERE external = 0') as $race) {
+            $rid = $this->map['race'][$race['id']] ?? null;
+            if (!$rid) continue;
+            $starts = $this->rows('SELECT wave, started_at FROM ld_starts WHERE race_id = ' . (int)$race['id'] . ' ORDER BY started_at');
+            $rows = $this->rows('SELECT * FROM ld_rows WHERE race_id = ' . (int)$race['id']);
+            $free = $this->has('ld_free') ? $this->rows("SELECT * FROM ld_free WHERE kind = '' AND race_id = " . (int)$race['id'] . ' ORDER BY at') : [];
+            $s = json_decode((string)$race['settings'], true) ?: [];
+            $evs = array_column(Db::all("SELECT id, code, format FROM race_events WHERE race_id = ? AND kind = 'wave'", [$rid]), null, 'code');
+            // vlny: 'L|Open – Muži' => 2 → format.waves[category_id]
+            $cats = array_column(Db::all('SELECT id, name FROM categories WHERE race_id = ?', [$rid]), 'id', 'name');
+            foreach ($evs as $code => $ev) {
+                $w = [];
+                foreach ((array)($s['waves'] ?? []) as $k => $n) { [$d, $g] = array_pad(explode('|', (string)$k, 2), 2, ''); if ($d === $code && isset($cats[$g]) && (int)$n > 1) $w[$cats[$g]] = (int)$n; }
+                if ($w) { $f = json_decode((string)$ev['format'], true) ?: []; $f['waves'] = $w; Db::update('race_events', ['format' => json_encode($f, JSON_UNESCAPED_UNICODE)], 'id = ?', [$ev['id']]); }
+            }
+            if (!$starts && !$rows && !$free) continue;
+            $main = $evs['L'] ?? reset($evs);
+            if (!$main) continue;
+            foreach ($starts as $st) foreach ($evs as $ev) $add($rid, $ev['id'], 'start', (int)round($st['started_at'] * 1000), null, ['wave' => (int)$st['wave']]);
+            usort($rows, fn($a, $b) => ($a['finish_at'] ?? INF) <=> ($b['finish_at'] ?? INF));
+            foreach ($rows as $r) {
+                $ent = $this->map['entry'][$r['entry_id']] ?? null; $ev = $evs[$r['disc']] ?? null;
+                if (!$ent || !$ev) continue;
+                if ($r['finish_at'] !== null) $add($rid, $ev['id'], 'finish', (int)round($r['finish_at'] * 1000), $ent, []);
+            }
+            foreach ($free as $f) $add($rid, $main['id'], 'finish', (int)round($f['at'] * 1000), null, $f['hint_no'] !== null ? ['hint' => (int)$f['hint_no']] : []);
+            $last = (int)round(max(array_merge([0], array_map(fn($r) => (float)($r['finish_at'] ?? 0), $rows), array_map(fn($x) => (float)$x['started_at'], $starts))) * 1000) + 1000;
+            foreach ($rows as $r) {
+                $ent = $this->map['entry'][$r['entry_id']] ?? null; $ev = $evs[$r['disc']] ?? null;
+                if (!$ent || !$ev) continue;
+                if ($r['status'] !== '' && !((int)$r['st_auto'] && !empty($closed[$race['id']]))) $add($rid, $ev['id'], 'status', $last, $ent, ['status' => $r['status']]);
+                if ((int)$r['pen_s'] > 0) $add($rid, $ev['id'], 'penalty', $last, $ent, ['sec' => (int)$r['pen_s'], 'add' => false, 'reason' => $r['pen_reason']]);
+            }
+            if (!empty($closed[$race['id']])) foreach ($evs as $ev) $add($rid, $ev['id'], 'close', $last + 1000, null, []);
         }
     }
 

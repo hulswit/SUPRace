@@ -1,6 +1,6 @@
 {
-  "_c-index-D9KcyJ58.js": {
-    "file": "c-index-D9KcyJ58.js",
+  "_c-index-DzVORVxH.js": {
+    "file": "c-index-DzVORVxH.js",
     "name": "index",
     "css": [
       "index.css"
@@ -16,7 +16,7 @@
     "src": "admin/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-D9KcyJ58.js"
+      "_c-index-DzVORVxH.js"
     ],
     "css": [
       "admin.css"
@@ -28,10 +28,22 @@
     "src": "reg/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-D9KcyJ58.js"
+      "_c-index-DzVORVxH.js"
     ],
     "css": [
       "reg.css"
+    ]
+  },
+  "timing/main.tsx": {
+    "file": "timing.js",
+    "name": "timing",
+    "src": "timing/main.tsx",
+    "isEntry": true,
+    "imports": [
+      "_c-index-DzVORVxH.js"
+    ],
+    "css": [
+      "timing.css"
     ]
   }
 }

@@ -17,7 +17,7 @@ use Sup\Ops\DataDir;
 /** Stav aplikace, instalace, přihlášení, organizace, údržba. */
 final class SystemApi
 {
-    private const ME = '{ kind: "user" | "pin" | null; csrf: string; user: { id: string; email: string; name: string; role: "admin" | "organizer" | "judge" | "coach"; lang: "cs" | "en" } | null }';
+    public const ME = '{ kind: "user" | "pin" | null; csrf: string; user: { id: string; email: string; name: string; role: "admin" | "organizer" | "judge" | "coach"; lang: "cs" | "en" } | null; race: { id: string; slug: string; name: string } | null }';
     private const ORG = '{ name: string; color: string; ink: string; langs: ("cs" | "en")[] }';
 
     public static function fns(): array
@@ -159,6 +159,7 @@ final class SystemApi
             'kind' => $s['kind'] ?? null,
             'csrf' => $s['csrf'] ?? '',
             'user' => isset($s['user']) ? ['id' => $s['user']['id'], 'email' => $s['user']['email'], 'name' => $s['user']['name'], 'role' => $s['user']['role'], 'lang' => $s['user']['lang']] : null,
+            'race' => ($s['kind'] ?? '') === 'pin' ? Db::one('SELECT id, slug, name FROM races WHERE id = ?', [$s['race_id']]) : null,
         ];
     }
 

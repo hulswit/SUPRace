@@ -20,10 +20,17 @@ app/
                         Persons (hledání, uložení, shoda, souhlasy), Clubs (norm, aliasy, ensure), Rows (výstupy přes Privacy),
                         ImportV1 (převod z 0.21, mapa ID v1_map pro další etapy),
                         Fees (startovné jako 0.21: ceník, termíny, za disciplínu, na místě, člen, sleva; IBAN, VS, QR SPD/EPC)
+  src/Domain/Ld.php     long distance: výpočet ze sledu událostí (project: řádky, časy bez čísla, vlny, ukončení, výsledek každé události),
+                        pořadí v kategorii, para koeficient, PL podle kategorie prone
+  src/Api/TimingApi.php PINy (pinsList/pinCreate/pinDelete, loginPin – relace kind 'pin' jen pro funkce s 'pin' => true), ldWavesSave,
+                        timingState / timingPoll / timingPush (dávka ≤100 událostí; duplicitní ID = původní výsledek; at = at_raw + offset,
+                        mimo [teď−12 h, teď+5 s] čas serveru; cursor = pořadí příjmu)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
-public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), api.php, .htaccess,
+public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
+                        manifest.webmanifest, sw.js (mezipaměť stránky a assets, API nikdy), api.php, .htaccess,
                         assets/ (sestavené Vite; .vite/manifest.json čte Page::assets – CSS a sdílené části vstupu)
-web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator)
+web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator),
+                        timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, main.tsx), static/ (zvuky, ikony → assets/)
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
 tools/                  gen-api.php (api.gen.ts), package.php (zip)
 ```

@@ -27,7 +27,8 @@ final class Page
         return [$m[$key]['file'], array_keys($css), array_keys($pre)];
     }
 
-    public static function render(string $entry, string $title, array $boot = []): void
+    /** @param string $head další značky do <head> (manifest PWA…), už escapované */
+    public static function render(string $entry, string $title, array $boot = [], string $head = ''): void
     {
         header('Content-Type: text/html; charset=utf-8');
         header('X-Content-Type-Options: nosniff');
@@ -45,6 +46,7 @@ final class Page
             . '<title>' . $e($title . ' · ' . $org['name']) . '</title>'
             . implode('', array_map(fn($c) => '<link rel="stylesheet" href="assets/' . $e($c) . '?v=' . $v . '">', $css))
             . implode('', array_map(fn($c) => '<link rel="modulepreload" href="assets/' . $e($c) . '">', $pre))
+            . $head
             . '</head><body>'
             . '<div id="app"></div>'
             . '<script type="application/json" id="boot">' . $json . '</script>'

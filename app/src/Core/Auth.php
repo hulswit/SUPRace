@@ -81,6 +81,20 @@ final class Auth
         return self::session() ?? throw new ApiError('SERVER');
     }
 
+    /** Relace PINu časomíry: jen pro jeden závod, platí do konce platnosti PINu. */
+    public static function loginPin(array $pin): array
+    {
+        $tok = bin2hex(random_bytes(32));
+        $now = time();
+        Db::insert('sessions', ['id' => hash('sha256', $tok), 'kind' => 'pin', 'user_id' => null, 'pin_id' => $pin['id'], 'race_id' => $pin['race_id'],
+            'csrf' => bin2hex(random_bytes(16)), 'created_at' => $now, 'seen_at' => $now, 'expires_at' => (int)$pin['valid_to'],
+            'ip' => substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64), 'ua' => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200)]);
+        self::cookie($tok, (int)$pin['valid_to']);
+        $_COOKIE[self::COOKIE] = $tok;
+        self::$loaded = false; self::$sess = null;
+        return self::session() ?? throw new ApiError('SERVER');
+    }
+
     public static function logout(): void
     {
         $s = self::session();
