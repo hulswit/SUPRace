@@ -225,7 +225,7 @@ final class FedApi
                 'ext_discs' => array_values((array)($s['ext_discs'] ?? [])), 'rank_on' => (int)$race['rank_on'] === 1,
                 'cups' => array_map(fn($m) => ['id' => $m['id'], 'name' => $m['name'], 'year' => $m['year'], 'short' => $m['short'], 'main' => $m['main'], 'final' => $m['final'], 'open' => $m['fixed_open'], 'sport' => $m['fixed_sport'], 'fq' => $m['fq']], Series::ofRace($id))],
             'rows' => array_map(fn($r) => ['id' => $r['id'], 'disc' => $r['disc'], 'group' => Source::group($r['cat'], $r['gender']), 'place' => $r['place'] === null ? null : (int)$r['place'], 'status' => $r['status'],
-                'name' => trim($r['first_name'] . ' ' . $r['last_name']), 'year' => $r['birth_year'] === null ? null : (int)$r['birth_year'], 'club' => $r['club'], 'member' => $r['member_no'],
+                'name' => trim($r['last_name'] . ' ' . $r['first_name']), 'year' => $r['birth_year'] === null ? null : (int)$r['birth_year'], 'club' => $r['club'], 'member' => $r['member_no'],
                 'nat' => $r['nat'] !== '' ? $r['nat'] : People::nat(), 'time' => $r['time'], 'person_id' => $r['person_id']], $rows),
             'discs' => (object)$discs,
             'log' => array_map(fn($l) => ['at' => (int)$l['created_at'], 'actor' => $l['actor'], 'action' => $l['action'], 'file' => $l['file'], 'discs' => $l['discs'], 'rows' => (int)$l['rows_n'], 'skipped' => (int)$l['skipped']],
@@ -834,7 +834,7 @@ final class FedApi
                         $p = $x['person_id'] ? People::get($x['person_id']) : null;
                         $pub = (int)$x['pub'] === 1;
                         $by[$x['disc']][Source::group($x['cat'], $x['gender'])][] = ['place' => $x['place'] === null ? null : (int)$x['place'], 'status' => $x['status'],
-                            'name' => $pub ? ($p['name'] ?? trim($x['first_name'] . ' ' . $x['last_name'])) : null, 'club' => $pub ? ($p && $p['club'] !== '' ? $p['club'] : $x['club']) : '',
+                            'name' => $pub ? ($p ? trim($p['last'] . ' ' . $p['first']) : trim($x['last_name'] . ' ' . $x['first_name'])) : null, 'club' => $pub ? ($p && $p['club'] !== '' ? $p['club'] : $x['club']) : '',
                             'nat' => $pub ? (($p['nat'] ?? '') ?: ($x['nat'] ?: People::nat())) : '', 'time' => $x['time'],
                             'pts' => array_map(fn($ci) => $pts[$x['disc'] . '|' . $x['person_id']][$ci] ?? 0, array_keys($cups))];
                     }

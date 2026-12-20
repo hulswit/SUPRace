@@ -44,7 +44,7 @@ final class PublicApi
         $en = I18n::lang() === 'en';
         $people = Results::people($race, 'public');
         $pub = [];
-        foreach ($people as $id => $p) $pub[$id] = ['bib' => $p['bib'], 'name' => $p['first'] !== null ? trim($p['first'] . ' ' . $p['last']) : null, 'club' => $p['club'], 'nat' => $p['nat'],
+        foreach ($people as $id => $p) $pub[$id] = ['bib' => $p['bib'], 'name' => $p['first'] !== null ? trim($p['last'] . ' ' . $p['first']) : null, 'club' => $p['club'], 'nat' => $p['nat'],
             'cat' => (string)$p['cat'], 'sub' => $p['sub'] !== $p['code'] ? $p['sub'] : null, 'color' => $p['color']];
         // týmy štafety: název veřejně, členové jen se souhlasem
         foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'relay'", [$race['id']]) as $rev)

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.7.1**:
+Verze **2.7.2**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -472,6 +472,13 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.7.1 na 2.7.2:** Sjednocené rozhraní: všude stejný přepínač pohledů (tlačítkový pruh), stejné zobrazení závodníka
+(číslo v barvě sady, **Příjmení Jméno**, klub pod jménem) a stejné štítky stavu (průběžné / konečné, DNS / DNF / DSQ, stav závodu).
+Klepnutím na jméno závodníka kdekoli v závodě (rozjížďky, výsledky, LD, Para, soutěž klubů) se otevře jeho přihláška; v rozjížďkách
+se závodník přesouvá tlačítkem ⇄. Ve Výsledcích lze filtrovat kategorii. Jména jsou všude v pořadí **Příjmení Jméno** (i ve veřejném
+webu, seriálech a rankingu). **Hledání na veřejném webu nerozlišuje háčky a čárky** (např. „webova“ najde „Webová“), stejně jako
+v administraci. **Databáze se nemění.**
 
 **Z verze 2.7.0 na 2.7.1:** Obsah administrace je na širokém okně uprostřed (jako v 0.21). Sprint a Technical mají přepínač
 **Rozjížďky | Formát**: rozjížďky po kategoriích ve sloupcích kol nebo podle harmonogramu, formát s pravidly pro všechny a kartami kategorií

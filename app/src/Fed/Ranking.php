@@ -229,7 +229,7 @@ final class Ranking
     private static function row(array $r, array $who, int $rank, int $pos): array
     {
         $o = $who[$r['p']] ?? ['name' => '?', 'club' => '', 'nat' => '', 'year' => null, 'member' => '', 'pub' => false];
-        return ['rank' => $rank, 'pos' => $pos, 'p' => $r['p'], 'name' => $o['name'], 'club' => $o['club'], 'nat' => $o['nat'] !== '' ? $o['nat'] : People::nat(),
+        return ['rank' => $rank, 'pos' => $pos, 'p' => $r['p'], 'name' => People::label($r['p'], $o['name']), 'club' => $o['club'], 'nat' => $o['nat'] !== '' ? $o['nat'] : People::nat(),
             'year' => $o['year'] === null ? null : (int)$o['year'], 'member' => $o['member'], 'pub' => (bool)$o['pub'],
             'pts' => $r['pts'], 'all' => $r['all'] ?? $r['pts'], 'n' => $r['n'], 'd' => (object)$r['d'], 'base' => $r['base'], 'res' => $r['res']];
     }

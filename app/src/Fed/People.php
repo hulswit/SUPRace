@@ -35,6 +35,14 @@ final class People
 
     public static function get(string $id): ?array { return self::all()[$id] ?? null; }
 
+    /** Jméno pro zobrazení „Příjmení Jméno“ (2.7.2 – všude stejně); bez osoby náhradní text. */
+    public static function label(?string $id, ?string $fallback): ?string
+    {
+        if ($fallback === null) return null;
+        $p = $id !== null ? self::get($id) : null;
+        return $p ? trim($p['last'] . ' ' . $p['first']) : $fallback;
+    }
+
     /** Kanonická osoba (union-find přes ruční spojení). */
     public static function canon(): \Closure
     {

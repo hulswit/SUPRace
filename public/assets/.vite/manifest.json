@@ -57,6 +57,10 @@
     "file": "c-qrcode-CWKHzRGU.js",
     "name": "qrcode"
   },
+  "_c-search-2gplcvmV.js": {
+    "file": "c-search-2gplcvmV.js",
+    "name": "search"
+  },
   "_c-ulid--aXpzCF7.js": {
     "file": "c-ulid--aXpzCF7.js",
     "name": "ulid"
@@ -73,7 +77,8 @@
     "imports": [
       "_c-index-ZKexW0zx.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-ulid--aXpzCF7.js"
+      "_c-ulid--aXpzCF7.js",
+      "_c-search-2gplcvmV.js"
     ],
     "css": [
       "admin.css"
@@ -138,7 +143,8 @@
     "isEntry": true,
     "imports": [
       "_c-index-ZKexW0zx.js",
-      "_c-common-Dbh1ZTVN.js"
+      "_c-common-Dbh1ZTVN.js",
+      "_c-search-2gplcvmV.js"
     ],
     "css": [
       "web.css"

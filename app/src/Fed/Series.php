@@ -300,7 +300,7 @@ final class Series
                 if ($i === 0 || $cmp($x, $rows[$i - 1]) !== 0) $rank = $i + 1;
                 $o = $ppl[$x['p']];
                 if ($x['sum'] <= 0) continue;
-                $out[] = ['rank' => $rank, 'p' => $x['p'], 'name' => $o['name'], 'club' => $o['club'], 'year' => $o['year'] ?: null, 'nat' => $o['nat'] !== '' ? $o['nat'] : People::nat(), 'member' => $o['member'],
+                $out[] = ['rank' => $rank, 'p' => $x['p'], 'name' => People::label($x['p'], $o['name']), 'club' => $o['club'], 'year' => $o['year'] ?: null, 'nat' => $o['nat'] !== '' ? $o['nat'] : People::nat(), 'member' => $o['member'],
                     'pub' => $o['pub'], 'sport' => $o['sport'], 'sum' => $x['sum'],
                     'res' => array_map(fn($it, $j) => ['r' => $it['r'], 'd' => $it['d'], 'v' => $it['v'], 'pl' => $it['pl'], 'c' => $j < $n ? 1 : 0], $x['rs'], array_keys($x['rs']))];
             }

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.7.2 ✅ jednotné rozhraní (pohledy, závodník, štítky), Příjmení Jméno, hledání bez diakritiky na veřejném webu
 - 2.7.1 ✅ rozjížďky a formát jako v 0.21, obsah uprostřed
 - 2.7.0 ✅ nové rozhraní administrace (Správa federace / Správa závodu), soutěž klubů
 - 2.6.0 ✅ federace: seriály, bodovací systémy, ranking, závody mimo aplikaci, rozcestník a kalendář
@@ -33,6 +34,20 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.7.2 (20. 12. 2026) – jednotné rozhraní
+
+- Pokyn: „GUI staré verze bylo více méně OK, ale místy nekonzistentní. V nové ho to chce zachovat a sloučit funkcionalitu, aby se mezi
+  jednotlivými částmi nelišila a reflektovala novou datovou strukturu.“ Plán v bodech 1–5 schválen („podle plánu“).
+- Pokyn: „Přidej, aby se vyhledávání na veřejném webu chovalo jako v administraci a hledalo bez ohledu na háčky a čárky.“
+- Rozhodnutí: pořadí jmen „dle doporučení“ = **Příjmení Jméno všude** (administrace, veřejný web, seriály, ranking, exporty jmen z federace);
+  interně se osoba dál páruje podle „Jméno Příjmení“ (import výsledků mimo aplikaci).
+- Jednotné prvky (`web/admin/kit.tsx`): přepínač pohledů `Seg` (čipy jen pro vícenásobný výběr ve formulářích), závodník `Racer`
+  (klik = karta přihlášky v celém závodě), štítky `ResFlag` / `ResStatus` / `EntryStatus`, `statusBadge` pro stav závodu.
+  Společné hledání `web/shared/search.ts` (bez diakritiky, číslo = přesná shoda startovního čísla).
+- Přesun v rozjížďkách tlačítkem ⇄ (klik na jméno otevírá přihlášku). Výsledky s filtrem kategorie.
+- Do 2.8.0 zbývá: jednotný zápis výsledků / „Na řadě“ / tisk a export, nastavení po sekcích s jedním Uložit, Para jako 0.21,
+  redukovaný národní ranking, skutečný způsob úhrady.
 
 ## 2.7.1 (20. 12. 2026) – rozjížďky a formát jako 0.21
 
