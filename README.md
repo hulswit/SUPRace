@@ -54,6 +54,7 @@ app/
   src/Ops/Sheet.php     čtení .xlsx (první list) / .csv / vloženého textu
   src/Domain/ClubCup.php soutěž klubů (0.21 Race\ClubCup): nastavení settings.cup (jinak v1.ccup), soupisky entries.cup_club_id, kandidáti,
                         výpočet (redukované pořadí, DNF/DSQ/DNS, započtené, náhrady, shoda), list exportu, adoptLegacy (team_name → cup_club_id)
+  src/Domain/Para.php    para závod (0.21 Race\Para): nastavení (settings.para před v1), disciplíny, faktory PD, celkové pořadí para; Api/ParaApi.php paraCfg / paraCfgSave
   src/Api/CupApi.php    cupState, cupCfgSave, cupCandidates, cupTeamSave; RacesApi::raceOverview (přihlášky, seriály, soutěž, para, poslední změny);
                         ResultsApi::resultsView (výsledky pro administraci, medailisté)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)

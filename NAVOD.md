@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.7.2**:
+Verze **2.7.3**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -176,7 +176,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Seskupit do kategorií** (zapnuté): přihlášky pod barvou sady čísel.
   - **Sloupce:** číslo v barvě sady, jméno a klub, podkategorie (Děti 9, Junior, Master 40+…) barevně, ročník, disciplíny, stát, stav, startovné (✓ = zaplaceno).
   - **Přidělit čísla**, **Startovní listina** (tisk), hromadné akce po zaškrtnutí.
-  - **Platby** (přepínač vpravo nahoře): předepsáno, zaplaceno (převodem / hotově), nezaplaceno, osvobozeno; filtr klubu, stavu a způsobu;
+  - **Platby** (přepínač vpravo nahoře): předepsáno, zaplaceno (převodem / hotově / kartou podle skutečné úhrady), nezaplaceno, osvobozeno;
+    filtr klubu, stavu a úhrady; u řádku **Převodem** / **Hotově** (od 2.7.3 se zapíše, jak bylo zaplaceno; v kartě přihlášky i kartou);
     u řádku **Zaplaceno** jedním klepnutím (a **zrušit**), hromadně po zaškrtnutí, **Tisk přehledu plateb**.
 - **Přidat přihlášku (+ Nový závodník):**
   - **Osoba:** při psaní jména nabídne osoby z registru (bez kontaktů). Výběrem se údaje doplní, jinak se založí nová osoba.
@@ -277,13 +278,18 @@ V závodě s long distance je záložka **Long distance**:
 - **Vlny:** u každé kategorie číslo vlny. Uložte před startem.
 - **Výsledky:** průběžně podle kategorií (obnovují se samy).
 
-V časomíře:
+V časomíře (od 2.7.3 rozvržení jako v 0.21): nahoře ikona a název pohledu – klepnutím nabídka **Long / Štafeta / Rozjížďky / Para**,
+obnovení dat, změna závodu a jazyk. Long, štafeta a para long mají záložky **Start – Cíl – Výsledky**; po startu poslední vlny se časomíra
+přepne na Cíl a zvolená záložka se pamatuje.
 - **Start:** **▶ Start vlny** → do 10 s klepněte na velké **START** v okamžiku startu (zazní siréna). Bez klepnutí se start zruší.
   Čas startu jde opravit, start zrušit. **Ukončit závod** dá DNF závodníkům na trati a DNS neodstartovaným; jde znovu otevřít.
 - **Cíl:** číslo na klávesnici a **CÍL**, nebo klepnutí na dlaždici závodníka. Po zápisu je v upozornění **VRÁTIT**.
   **Jen čas – číslo doplním** zapíše čas bez čísla; čas pak vyberte a klepněte na závodníka (nebo zadejte číslo a **PŘIŘADIT**).
-  Režimy **DNF / DNS / DSQ / ⚠ +s** označí závodníka klepnutím.
-- **Výsledky:** klepnutím na závodníka stav, penalizace, ruční čas, zrušení dojezdu nebo prohození času.
+  Pod časy startů vln (např. „1 10:40:10 2 10:40:17“) je přepínač **123 / Abc** – Abc hledá závodníky na trati podle příjmení, jména
+  nebo klubu. U posledního dojezdu jsou tlačítka ⇄ (prohození), ⚠ (penalizace) a ↶ (zrušení dojezdu).
+  Režimy **DNF / DNS / DSQ / ⚠ Pen.** označí závodníka klepnutím (penalizace +10 / 30 / 60 / 120 s s důvodem nebo ✕ zrušení);
+  po 20 s nečinnosti se režim vrátí na Cíl.
+- **Výsledky:** hledání čísla nebo jména, filtr kategorie; klepnutím na závodníka stav, penalizace, ruční čas, zrušení dojezdu nebo prohození času.
 - **Bez signálu:** zapisujte dál. Vpravo nahoře je ⏳ s počtem čekajících zápisů; po připojení se odešlou samy (● = vše odesláno).
   Aby se časomíra otevřela i bez signálu, otevřete ji v telefonu předem, když je signál.
 
@@ -313,7 +319,9 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
 - **Nasadit vše / Nasadit:** podle pole **Nasazení (ranking)** u přihlášky (1 = nejlepší), bez něj losem. Had: 1→A, 2→B, 3→C, 4→C…
   Přenasadit skupinu s výsledky jde jen s potvrzením (výsledky se zahodí).
   Kdo se přihlásí po nasazení, je u skupiny uvedený jako nenasazený – přenasaďte skupinu, dokud nemá výsledky.
-- **Výsledky** u rozjížďky: pořadí, čas od startu (m:ss.d) a stav DNS / DNF / DSQ. Uložení nahradí dosavadní výsledky rozjížďky.
+- **Výsledky** u rozjížďky (od 2.7.3 jako v 0.21): klepejte na závodníky v pořadí dojezdu (opětovné klepnutí pořadí zruší), tlačítko stavu
+  přepíná DNS → DNF → DSQ, čas (m:ss.d) rozhoduje při shodě umístění napříč rozjížďkami; **Zpět**, **Vymazat**, **Uložit výsledky**.
+  Para časovaná jízda: jen časy, pořadí se dopočte. Uložení nahradí dosavadní výsledky rozjížďky.
   Značky: **>A**, **>B** (do finále), **Q** (postup umístěním), **q** (postup časem), **q?** (kandidát, čeká se na ostatní rozjížďky).
 - **Další kolo →:** po dojetí kola nasadí další kolo podle plánu (nebo finále podle bodů). **Smazat poslední kolo** vrátí skupinu o kolo zpět.
 - **Lucky losers:** jakmile dojede nižší finále, jeho nejlepší se sami objeví ve vyšším finále (značka LL).
@@ -345,12 +353,15 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
 - **Měření** v časomíře: štafeta je mezi disciplínami nahoře a měří se jako long distance (Start, Cíl číslem nebo klepnutím, stavy,
   penalizace, ukončení). Pořadí a časy jsou v záložce Štafeta.
 
-**V časomíře** (stejná aplikace a PIN jako u long distance) je disciplína s rozjížďkami mezi čipy nahoře:
-- **Jízdy:** všechny rozjížďky v pořadí (#1, #2…); otevře se první nedojetá.
-- **Rozjížďka:** **Start rozjížďky** → do 10 s klepnout na velké **START** (siréna). Pak klepejte na dlaždice v pořadí, jak dojíždějí –
-  zapíše se pořadí i čas od startu. **Vrátit poslední dojezd**, režimy **DNS / DNF / DSQ**, **Zrušit start**. Bez časomíry se start nezapisuje.
-- **Další: #n** přejde na další jízdu. **Pořadí:** průběžné pořadí skupin.
-- Bez signálu se zápisy řadí ve frontě telefonu a odešlou se samy (⏳).
+**V časomíře** (stejná aplikace a PIN jako u long distance; od 2.7.3 jako v 0.21, jedna obrazovka bez záložek) – pohled **Rozjížďky**,
+disciplíny (Sprint, Technical, Prone) v čipech nahoře:
+- **Jízda:** výběr „č. 1 · Děti – Dívky · 1. kolo, rozjížďka 1 · 10:00“ (✓ = zapsáno), tlačítko **▶ Na řadě** skočí na první nezapsanou.
+- **START ROZJÍŽĎKY** (když se měří časy) → do 10 s klepnout na velké **START** (siréna). **Zrušit start** ho zruší.
+- **Seznam závodníků:** klepejte v pořadí dojezdu (opětovné klepnutí pořadí zruší, čas od startu se vezme z okamžiku klepnutí),
+  tlačítko stavu přepíná DNS → DNF → DSQ. Nahoře „Dojezd: 5 → 3 → …“, klepnutí do 1 s po sobě označí **těsný dojezd**.
+- **Zpět**, **Vymazat**, **ULOŽIT VÝSLEDKY** – uloží celou rozjížďku a přejde na další jízdu. Bez signálu se uložení odešle samo (⏳).
+- **Para** (pohled Para v para závodě): časované jízdy na stejné obrazovce – po startu jízdy klepnutí na závodníka zapíše čas jízdy
+  (cíl − start), opětovné klepnutí ho smaže; čas jde zapsat i ručně (m:ss.d). Para long je na téže stránce jako long.
 
 ## Zařízení a víc telefonů (od 2.4.0)
 
@@ -395,6 +406,9 @@ společnou Wi-Fi; bez Wi-Fi jde časomíra otevřít přímo na notebooku. Podro
 - Na notebooku a online mějte stejnou verzi aplikace (náhled na rozdíl upozorní).
 
 ## Veřejný web, tabule a výstupy (od 2.5.0)
+
+Od 2.7.3 jsou ve Výsledcích také **Para celkově** (para závod s aspoň dvěma disciplínami: součet přepočtených časů, zvlášť ženy a muži)
+a výběr **Redukované pořadí** (jen závodníci zvoleného státu, přečíslovaní – jako v 0.21; export pak obsahuje i redukované listy).
 
 Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, Medailisté a **Web, tabule, tisk**; podkategorie a celkové pořadí v Nastavení → Výsledky).
 
@@ -472,6 +486,13 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.7.2 na 2.7.3:** Mobilní časomíra jako v 0.21: nabídka pohledů z titulku (Long, Štafeta, Rozjížďky, Para), rozjížďky na jedné
+obrazovce bez záložek jako seznam (klepání v pořadí dojezdu, uložení celé rozjížďky), long s hledáním podle jména a akcemi u posledního dojezdu.
+V administraci se výsledky rozjížďky zapisují klepáním v pořadí dojezdu. **Skutečný způsob úhrady** (převodem / hotově / kartou) zvlášť od
+zvoleného způsobu platby. Výsledky: **redukované pořadí** podle státu a **para celkově**. V para závodě jedou ženy a muži para jízdy společně
+(pořadí zvlášť, jako 0.21). **Databáze se mění** (migrace 009: způsob úhrady; doplní se z převodu 0.21, jinak podle zvoleného způsobu).
+Para rozjížďky para závodu z 0.21 převedete opakovaným **Převodem dat**.
 
 **Z verze 2.7.1 na 2.7.2:** Sjednocené rozhraní: všude stejný přepínač pohledů (tlačítkový pruh), stejné zobrazení závodníka
 (číslo v barvě sady, **Příjmení Jméno**, klub pod jménem) a stejné štítky stavu (průběžné / konečné, DNS / DNF / DSQ, stav závodu).

@@ -239,6 +239,8 @@ return [
     'off.confirm' => 'Type {w} to confirm.',
     'err.OFFLINE' => 'The race is checked out to a notebook – online is read-only. Record on the notebook.',
     'res.overall' => 'Overall',
+    'res.bad_nat' => 'Enter a three-letter country code, e.g. CZE.',
+    'res.para' => 'Para – overall', 'res.reduced' => 'reduced {n}',
     'res.bad_points' => 'Enter points as numbers separated by commas, e.g. 0, 2, 3, 4.',
     'x.group' => 'Group',
     'x.rank' => 'Rank',

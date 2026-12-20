@@ -39,7 +39,7 @@ final class Source
     public static function isParaRace(array $race): bool
     {
         $s = is_array($race['settings'] ?? null) ? $race['settings'] : (json_decode((string)($race['settings'] ?? '{}'), true) ?: []);
-        return (($s['v1']['para']['mode'] ?? ($s['para']['mode'] ?? '')) === 'race');
+        return \Sup\Domain\Para::race($s);
     }
 
     private static array $mem = [];

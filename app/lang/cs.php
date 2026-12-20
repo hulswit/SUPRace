@@ -239,6 +239,8 @@ return [
     'off.confirm' => 'Pro potvrzení napište {w}.',
     'err.OFFLINE' => 'Závod je převzatý do notebooku – online jde jen číst. Zápisy dělejte na notebooku.',
     'res.overall' => 'Celkově',
+    'res.bad_nat' => 'Zadejte třípísmenný kód státu, např. CZE.',
+    'res.para' => 'Para – celkově', 'res.reduced' => 'redukované {n}',
     'res.bad_points' => 'Body zadejte jako čísla oddělená čárkou, např. 0, 2, 3, 4.',
     'x.group' => 'Skupina',
     'x.rank' => 'Pořadí',

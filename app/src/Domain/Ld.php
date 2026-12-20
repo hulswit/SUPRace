@@ -38,8 +38,8 @@ final class Ld
         foreach ($cats as $c) if ($c['prone']) $proneCat[$c['gender']] = $c;
         $sets = array_column(Db::all('SELECT id, name, name_en, color FROM start_groups WHERE race_id = ?', [$race['id']]), null, 'id');
         $waves = self::waves($ev);
-        $para = (($settings['v1']['para']['mode'] ?? ($settings['para']['mode'] ?? '')) === 'race');
-        $factors = (array)($settings['v1']['para']['factors'] ?? []) + self::PD_FACTORS;
+        $para = in_array('L', Para::discs($settings, Para::codes($race['id'])), true) && !$prone;
+        $factors = Para::cfg($settings)['factors'];
         $out = [];
         foreach (Db::all("SELECT e.id, e.bib, e.status, e.category_id, e.group_id, p.first_name, p.last_name, p.gender, p.para_class, c.name AS club
             FROM entries e JOIN entry_events ee ON ee.entry_id = e.id JOIN persons p ON p.id = e.person_id LEFT JOIN clubs c ON c.id = p.club_id

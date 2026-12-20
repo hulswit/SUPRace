@@ -57,6 +57,7 @@ final class EntriesApi
                     'status' => ['type' => 'enum', 'values' => ['ok', 'check', 'cancelled'], 'opt' => true, 'def' => 'ok'],
                     'paid' => ['type' => 'bool', 'opt' => true, 'def' => false],
                     'pay_method' => ['type' => 'enum', 'values' => ['', 'online', 'cash'], 'opt' => true, 'def' => ''],
+                    'paid_how' => ['type' => 'enum', 'values' => ['', 'transfer', 'cash', 'card'], 'opt' => true, 'def' => ''],
                     'vs' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
                     'note' => ['type' => 'string', 'max' => 2000, 'opt' => true, 'def' => ''],
                     'team_name' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
@@ -82,11 +83,12 @@ final class EntriesApi
             'entriesBulk' => [
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000],
-                    'action' => ['type' => 'enum', 'values' => ['paid', 'unpaid', 'cancel', 'restore', 'check', 'ok']]],
+                    'action' => ['type' => 'enum', 'values' => ['paid', 'unpaid', 'cancel', 'restore', 'check', 'ok']],
+                    'how' => ['type' => 'enum', 'values' => ['', 'transfer', 'cash', 'card'], 'opt' => true, 'def' => '']],
                 'ret' => '{ count: number; message: string }',
                 'run' => function (array $a) {
                     $set = match ($a['action']) {
-                        'paid' => ['paid' => 1, 'paid_at' => date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => ''],
+                        'paid' => ['paid' => 1, 'paid_at' => date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => '', 'paid_how' => ''],
                         'cancel' => ['status' => 'cancelled'], 'restore', 'ok' => ['status' => 'ok'], 'check' => ['status' => 'check'],
                     };
                     $n = 0;
@@ -94,9 +96,11 @@ final class EntriesApi
                         $w = 'id = ? AND race_id = ?';
                         if ($a['action'] === 'paid') $w .= ' AND paid = 0';
                         if ($a['action'] === 'restore') $w .= " AND status = 'cancelled'";
-                        $n += Db::update('entries', $set + ['updated_at' => time()], $w, [$id, $a['race_id']]);
+                        $extra = [];
+                        if ($a['action'] === 'paid') $extra['paid_how'] = $a['how'] !== '' ? $a['how'] : self::howOf((string)Db::val('SELECT pay_method FROM entries WHERE id = ?', [$id]), $a['race_id']);
+                        $n += Db::update('entries', $set + $extra + ['updated_at' => time()], $w, [$id, $a['race_id']]);
                     }
-                    Audit::log('entry.bulk', null, ['action' => $a['action'], 'count' => $n], $a['race_id']);
+                    Audit::log('entry.bulk', null, ['action' => $a['action'], 'count' => $n] + ($a['how'] !== '' ? ['how' => $a['how']] : []), $a['race_id']);
                     return ['count' => $n, 'message' => I18n::t('bulk.done', ['n' => $n])];
                 },
             ],
@@ -139,6 +143,17 @@ final class EntriesApi
         ];
     }
 
+    /** Skutečný způsob úhrady podle zvoleného způsobu platby (prázdný = výchozí závodu): převodem / hotově. */
+    private static function howOf(string $payMethod, string $raceId): string
+    {
+        if ($payMethod === '') {
+            $race = Db::one('SELECT * FROM races WHERE id = ?', [$raceId]);
+            $settings = json_decode((string)($race['settings'] ?? ''), true) ?: [];
+            $payMethod = Fees::cfg($race, $settings, array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$raceId]), 'code'))['default_pay'] ?? 'cash';
+        }
+        return $payMethod === 'online' ? 'transfer' : 'cash';
+    }
+
     private static function save(array $a): array
     {
         $rid = $a['race_id'];
@@ -167,6 +182,8 @@ final class EntriesApi
             'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']), 'seed' => $a['seed'] ?? null,
             'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'updated_at' => $now];
         if ($a['paid'] && !($old['paid'] ?? 0)) $row['paid_at'] = date('Y-m-d');
+        $row['paid_how'] = $a['paid'] ? ($a['paid_how'] !== '' ? $a['paid_how'] : (($old['paid_how'] ?? '') ?: self::howOf($a['pay_method'], $rid))) : '';
+        if (!$a['paid']) $row['paid_at'] = '';
         // nasazení: ruční zadání má přednost před rankingem, ruční vymazání ranking už nedoplní
         $oldSeed = isset($old['seed']) ? (int)$old['seed'] : null;
         if (!$old) $row['seed_src'] = $row['seed'] !== null ? 'manual' : '';

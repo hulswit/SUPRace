@@ -296,7 +296,7 @@ final class ImportV1
                 'bib' => $e['start_no'] !== null ? (int)$e['start_no'] : null, 'status' => $status,
                 'fee' => 0, 'paid' => (int)$e['paid'], 'vs' => ($e['paid_vs'] ?: $e['vs']) ?: null, 'source' => $e['source'] === 'manual' ? 'admin' : $e['source'],
                 'note' => ($e['note'] ?? '') !== '' ? $e['note'] : null, 'consent_publish' => (int)$e['consent_public'], 'consent_photo' => (int)($e['consent_photo'] ?? 0),
-                'seq' => (int)$e['seq'], 'pay_method' => $e['pay_method'], 'paid_at' => $e['paid_at'], 'discount' => $e['discount'], 'currency' => $e['currency'] ?: 'CZK',
+                'seq' => (int)$e['seq'], 'pay_method' => $e['pay_method'], 'paid_at' => $e['paid_at'], 'paid_how' => (int)$e['paid'] ? (['prevod' => 'transfer', 'hotove' => 'cash', 'karta' => 'card'][$e['paid_how'] ?? ''] ?? ($e['pay_method'] === 'online' ? 'transfer' : 'cash')) : '', 'discount' => $e['discount'], 'currency' => $e['currency'] ?: 'CZK',
                 'team_name' => $e['cteam'] ?? '', 'via' => $e['via'] ?? '', 'seed' => isset($e['ranking']) && $e['ranking'] !== null && (int)$e['ranking'] > 0 ? (int)$e['ranking'] : null,
                 'seed_src' => in_array($e['ranking_src'] ?? '', ['manual', 'cleared', 'rank'], true) ? $e['ranking_src'] : '',
                 'created_at' => (int)$e['registered_at'], 'updated_at' => (int)$e['updated_at'],
@@ -425,7 +425,9 @@ final class ImportV1
             $evs = array_column(Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'heats'", [$rid]), null, 'code');
             $keyOf = array_column(Db::all('SELECT id, name FROM categories WHERE race_id = ?', [$rid]), 'id', 'name');
             $paraRace = Heats::paraRace($s);
-            if (!$paraRace) { $keyOf['ParaSup'] = 'para'; $keyOf['ParaSup – Muži'] = 'para'; $keyOf['ParaSup – Ženy'] = 'para'; }
+            // ParaSup společně (mimo para závod i společné časované jízdy para závodu, 0.21.9 HEAT_GRP); para závod nasazený dřív po kategoriích si je nechá
+            $keyOf['ParaSup'] = 'para';
+            if (!$paraRace) { $keyOf['ParaSup – Muži'] = 'para'; $keyOf['ParaSup – Ženy'] = 'para'; }
             // harmonogram (0.20+): názvy skupin → klíče v2 (kategorie, 'para'), ruční pořadí 'disc|skupina|kolo|rozjížďka'
             $sch = [];
             foreach (['S', 'T'] as $b) {

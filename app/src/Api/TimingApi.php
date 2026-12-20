@@ -97,7 +97,7 @@ final class TimingApi
             'timingState' => [
                 'auth' => 'race', 'pin' => true,
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ race: { id: string; slug: string; name: string; date_from: string; status: string }; now: number; rev: number; can_write: boolean; sets: { id: string; name: string; name_en: string | null; color: string }[]; events: ' . self::EV . '[]; heats: ' . HeatsApi::HEV . '[] }',
+                'ret' => '{ race: { id: string; slug: string; name: string; date_from: string; status: string }; now: number; rev: number; can_write: boolean; sets: { id: string; name: string; name_en: string | null; color: string }[]; events: ' . self::EV . '[]; heats: ' . HeatsApi::HEV . '[]; para: { on: boolean; cats: string[] } }',
                 'run' => fn(array $a) => self::state($a['race_id']),
             ],
             'timingPoll' => [
@@ -174,6 +174,8 @@ final class TimingApi
             'sets' => Db::all('SELECT id, name, name_en, color FROM start_groups WHERE race_id = ? ORDER BY sort', [$raceId]),
             'events' => $evs,
             'heats' => HeatsApi::states($race, $settings),
+            // para závod (0.21.9): vlastní pohled Para – časované jízdy (skupiny para) a long distance para kategorií
+            'para' => ['on' => \Sup\Domain\Para::race($settings), 'cats' => array_column(Db::all('SELECT id FROM categories WHERE race_id = ? AND para = 1', [$raceId]), 'id')],
         ];
     }
 

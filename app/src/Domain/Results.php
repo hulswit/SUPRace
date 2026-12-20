@@ -30,6 +30,7 @@ final class Results
         return [
             'sub_min' => max(0, min(50, (int)($r['sub_min'] ?? $v1['sub_min'] ?? 3))),
             'sub_nested' => (bool)($r['sub_nested'] ?? $v1['sub_nested'] ?? true),
+            'reduced_nat' => strtoupper((string)($r['reduced_nat'] ?? $v1['reduced_nat'] ?? '')),
             'overall' => ['on' => (bool)($o['on'] ?? true), 'discs' => array_values(array_intersect(['S', 'T', 'L'], (array)($o['discs'] ?? ['S', 'T', 'L']))),
                 'points' => (string)($o['points'] ?? ''), 'weights' => ['S' => (int)($o['weights']['S'] ?? 1), 'T' => (int)($o['weights']['T'] ?? 2), 'L' => (int)($o['weights']['L'] ?? 3)]],
         ];
@@ -68,7 +69,7 @@ final class Results
                 'club' => $pv['club'] ?? null, 'nat' => $pv['nation'] ?? null, 'birth_year' => $pv['birth_year'] ?? null, 'member_no' => $pv['member_no'] ?? null,
                 'cat_id' => $e['cat_id'], 'cat' => $en && $e['cat_en'] ? $e['cat_en'] : $e['cat_name'], 'code' => (string)$e['code'],
                 'sub' => isset($pv['first_name']) ? $sub : null, 'sub_real' => $sub, 'color' => $sets[$e['group_id'] ?? ''] ?? '#dddddd',
-                'cancelled' => $e['status'] === 'cancelled', 'consent' => $consent];
+                'cancelled' => $e['status'] === 'cancelled', 'consent' => $consent, 'nat_real' => strtoupper((string)$e['nation'])];
         }
         return $out;
     }
@@ -99,6 +100,9 @@ final class Results
         $people ??= self::people($race, 'organizer');
         $en = I18n::lang() === 'en';
         $events = [];
+        $paraRace = Para::race($settings);
+        $catName = [];
+        foreach (Db::all('SELECT id, name, name_en FROM categories WHERE race_id = ?', [$race['id']]) as $c) $catName[$c['id']] = $en && $c['name_en'] ? $c['name_en'] : $c['name'];
         foreach (Db::all('SELECT * FROM race_events WHERE race_id = ? ORDER BY sort', [$race['id']]) as $ev) {
             $groups = [];
             if ($ev['kind'] === 'heats') {
@@ -106,7 +110,14 @@ final class Results
                 foreach ($p['groups'] as $g) {
                     if (!$g['rounds']) continue;
                     $rows = array_map(fn($r) => ['id' => $r['entry_id'], 'rank' => $r['rank'], 'pos' => $r['pos'], 'status' => $r['status'], 'res' => $r['detail'],
-                        'fin' => $r['fin'], 'pts' => $r['pts'], 'll' => $r['ll'], 'gap' => ''], $g['standings']['rows']);
+                        'fin' => $r['fin'], 'pts' => $r['pts'], 'll' => $r['ll'], 'gap' => '', 'val' => $r['val'] ?? null], $g['standings']['rows']);
+                    if ($paraRace && $g['para_run']) {
+                        // společné časované jízdy para závodu: pořadí zvlášť po kategoriích (ženy, muži)
+                        $byCat = [];
+                        foreach ($rows as $r) $byCat[$people[$r['id']]['cat_id'] ?? ''][] = $r;
+                        foreach ($byCat as $cid => $rs) $groups[] = ['key' => $g['key'] . ':' . $cid, 'name' => $catName[$cid] ?? $g['name'], 'complete' => $g['standings']['complete'], 'rows' => self::rerank($rs)];
+                        continue;
+                    }
                     $groups[] = ['key' => $g['key'], 'name' => $g['name'], 'complete' => $g['standings']['complete'], 'rows' => $rows];
                 }
             } else {
@@ -117,7 +128,7 @@ final class Results
                     $complete = $p['closed'] || !array_filter($rs, fn($r) => $r['state'] !== 'done');
                     $rows = array_map(fn($r) => ['id' => $r['id'], 'rank' => $r['rank'], 'pos' => $r['rank'], 'status' => $r['status'] !== '' ? $r['status'] : ($r['state'] === 'done' ? '' : ($r['state'] === 'course' ? 'RUN' : 'WAIT')),
                         'res' => $r['result'] !== null ? Ld::fmt($r['result']) : '', 'pen' => $r['pen'], 'gap' => $r['gap'] ? '+' . Ld::fmt($r['gap']) : '',
-                        'fin' => '', 'pts' => null, 'll' => false], $rs);
+                        'fin' => '', 'pts' => null, 'll' => false, 'val' => $r['result']], $rs);
                     $groups[] = ['key' => $cat, 'name' => $rs[0]['cat_name'], 'complete' => $complete, 'rows' => $rows];
                 }
             }
@@ -125,7 +136,63 @@ final class Results
             unset($g);
             $events[] = ['code' => $ev['code'], 'kind' => $ev['kind'], 'name' => $en && $ev['name_en'] ? $ev['name_en'] : $ev['name'], 'groups' => $groups];
         }
-        return ['events' => $events, 'overall' => self::overall($cfg, $events, $people, $race)];
+        $para = Para::overall($race, $settings, $events, $people);
+        if ($para) foreach ($para['groups'] as &$g) $g['subs'] = self::subs($g['rows'], $people, $cfg['sub_min'], $cfg['sub_nested']);
+        unset($g);
+        return ['events' => $events, 'overall' => self::overall($cfg, $events, $people, $race), 'para' => $para];
+    }
+
+    /** Přečíslování podmnožiny řádků (dělená místa zůstávají dělená); ztráta u časů se přepočte od nového vítěze. */
+    public static function rerank(array $rows): array
+    {
+        $i = 0; $place = 0; $prev = null; $base = null;
+        foreach ($rows as $r) if ($r['rank'] !== null && isset($r['val'])) { $base = $r['val']; break; }
+        foreach ($rows as &$r) {
+            $r['orig'] = $r['rank'];
+            if ($r['rank'] === null) { if (($r['pos'] ?? null) !== null) $r['pos'] = null; continue; }
+            $i++;
+            if ($prev === null || $r['rank'] !== $prev) $place = $i;
+            $prev = $r['rank'];
+            $r['rank'] = $place; $r['pos'] = $place;
+            if (($r['gap'] ?? '') !== '' && $base !== null && isset($r['val'])) $r['gap'] = $r['val'] > $base ? '+' . Ld::fmt((int)$r['val'] - (int)$base) : '';
+            elseif ($place === 1) $r['gap'] = '';
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /** Státní příslušnosti závodníků ve výsledcích podle počtu: [{nat, n}]. */
+    public static function nats(array $res, array $people): array
+    {
+        $ids = [];
+        foreach ($res['events'] as $ev) foreach ($ev['groups'] as $g) foreach ($g['rows'] as $r) $ids[$r['id']] = true;
+        $cnt = [];
+        foreach (array_keys($ids) as $id) { $n = (string)($people[$id]['nat_real'] ?? ''); if (preg_match('/^[A-Z]{3}$/', $n)) $cnt[$n] = ($cnt[$n] ?? 0) + 1; }
+        uksort($cnt, fn($x, $y) => ($cnt[$y] <=> $cnt[$x]) ?: strcmp($x, $y));
+        return array_map(fn($n) => ['nat' => $n, 'n' => $cnt[$n]], array_keys($cnt));
+    }
+
+    /**
+     * Redukované pořadí (0.21 Results::reduced): jen závodníci dané státní příslušnosti, přečíslovaní; podkategorie a celkové pořadí z redukovaných.
+     */
+    public static function reduced(array $race, array $res, array $people, string $nat): array
+    {
+        $settings = json_decode((string)$race['settings'], true) ?: [];
+        $cfg = self::cfg($settings);
+        $mine = array_filter($people, fn($p) => ($p['nat_real'] ?? '') === $nat);
+        $f = function (array $groups) use ($mine, $people, $cfg) {
+            $out = [];
+            foreach ($groups as $g) {
+                $rows = array_values(array_filter($g['rows'], fn($r) => isset($mine[$r['id']])));
+                if (!$rows) continue;
+                $rows = self::rerank($rows);
+                $out[] = ['rows' => $rows, 'subs' => self::subs($rows, $people, $cfg['sub_min'], $cfg['sub_nested'])] + $g;
+            }
+            return $out;
+        };
+        $events = array_map(fn($ev) => ['groups' => $f($ev['groups'])] + $ev, $res['events']);
+        $para = $res['para'] ? ['groups' => $f($res['para']['groups'])] + $res['para'] : null;
+        return ['events' => $events, 'overall' => self::overall($cfg, $events, $mine, $race), 'para' => $para, 'nat' => $nat];
     }
 
     /** Body za umístění: pořadí, nebo vlastní řada („0, 2, 3, 4“ – dál +1 za každé místo). */
@@ -219,6 +286,7 @@ final class Results
         };
         foreach ($res['events'] as $ev) $add($ev['code'], $ev['name'], $ev['groups']);
         if ($res['overall']) $add('overall', I18n::t('res.overall'), $res['overall']['groups']);
+        if (!empty($res['para'])) $add('para', I18n::t('res.para'), $res['para']['groups']);
         return $out;
     }
 }

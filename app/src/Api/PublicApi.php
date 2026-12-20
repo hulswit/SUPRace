@@ -24,7 +24,8 @@ final class PublicApi
     public const RACE = '{ race: { slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; description: string; public_url: string; external: boolean }; '
         . 'org: { name: string; color: string; ink: string }; rev: number; now: number; reg_open: boolean; '
         . 'people: Record<string, ' . self::PERSON . '>; entries: { id: string; events: string[] }[]; '
-        . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
+        . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
+        . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; '
         . 'heats: { code: string; name: string; base: string; starts: { id: string; seq: number; time: string; grp_name: string; name: string; type: string; round: number; heat: number; done: boolean; at: number | null; '
         . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: string; mk: string; ll: boolean }[] }[]; planned: { seq: number; time: string; grp_name: string; name: string }[] }[]; '
         . 'ld: { code: string; name: string; kind: string; closed: boolean; waves: { wave: number; start: number | null; count: number; course: number; cats: string[] }[]; '
@@ -50,6 +51,22 @@ final class PublicApi
         foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'relay'", [$race['id']]) as $rev)
             foreach (Relay::teams($race, $rev) as $t) $pub[$t['id']] = ['bib' => $t['bib'], 'name' => $t['name'], 'club' => implode(', ', array_map(fn($m) => ($people[$m['id']]['last'] ?? null) ?? ('#' . ($m['bib'] ?? '?')), $t['members'])),
                 'nat' => null, 'cat' => $en && $rev['name_en'] ? $rev['name_en'] : $rev['name'], 'sub' => null, 'color' => $t['color'], 'team' => true];
+        // výsledky a redukovaná pořadí po státech (0.21: jen když jsou ve výsledcích aspoň dva státy); počítá se ze všech závodníků,
+        // řádky bez souhlasu se zveřejněním se v redukovaném pořadí nezobrazují (prozradily by státní příslušnost)
+        $res = Results::forRace($race, $people);
+        $nats = Results::nats($res, $people);
+        $red = [];
+        if (count($nats) > 1) foreach ($nats as $n) {
+            $r = Results::reduced($race, $res, $people, $n['nat']);
+            unset($r['nat']);
+            $r = self::hideSubs($r, $people);
+            $vis = function (array $groups) use ($people) { foreach ($groups as &$g) $g['rows'] = array_values(array_filter($g['rows'], fn($x) => $people[$x['id']]['consent'] ?? false)); return array_values(array_filter($groups, fn($g) => $g['rows'])); };
+            foreach ($r['events'] as &$e) $e['groups'] = $vis($e['groups']);
+            unset($e);
+            if ($r['overall']) $r['overall']['groups'] = $vis($r['overall']['groups']);
+            if ($r['para']) $r['para']['groups'] = $vis($r['para']['groups']);
+            $red[$n['nat']] = $r;
+        } else $nats = [];
         $entries = [];
         $ev = [];
         foreach (Db::all('SELECT ee.entry_id, re.code FROM entry_events ee JOIN race_events re ON re.id = ee.event_id WHERE re.race_id = ? ORDER BY re.sort', [$race['id']]) as $x) $ev[$x['entry_id']][] = $x['code'];
@@ -77,7 +94,8 @@ final class PublicApi
                 'status' => $race['status'], 'description' => (string)($settings['description'] ?? ''), 'public_url' => (string)($settings['public_url'] ?? ''), 'external' => (bool)$race['external']],
             'org' => array_intersect_key(Org::public(), array_flip(['name', 'color', 'ink'])), 'rev' => (int)$race['rev'], 'now' => (int)floor(microtime(true) * 1000),
             'reg_open' => RegApi::state($race, $settings)['open'],
-            'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs(Results::forRace($race, $people), $people), 'heats' => $heats, 'ld' => $ld, 'cup' => self::cup($race),
+            'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs($res, $people), 'heats' => $heats, 'ld' => $ld, 'cup' => self::cup($race),
+            'reduced' => (object)$red, 'nats' => $nats, 'nat_hint' => Results::cfg($settings)['reduced_nat'],
         ];
     }
 
@@ -98,7 +116,7 @@ final class PublicApi
             foreach ($groups as &$g) {
                 foreach ($g['subs'] ?? [] as $k => $sub) $g['subs'][$k]['rows'] = array_values(array_filter($sub['rows'], fn($r) => $people[$r['id']]['consent'] ?? false));
                 if (isset($g['subs'])) $g['subs'] = array_values(array_filter($g['subs'], fn($x) => $x['rows']));
-                foreach ($g['rows'] as &$r) unset($r['sum']);
+                foreach ($g['rows'] as &$r) unset($r['sum'], $r['val'], $r['orig']);
                 unset($r);
             }
             return $groups;
@@ -106,6 +124,8 @@ final class PublicApi
         foreach ($res['events'] as &$e) $e['groups'] = $f($e['groups']);
         unset($e);
         if ($res['overall']) $res['overall'] = ['discs' => $res['overall']['discs'], 'groups' => $f($res['overall']['groups'])];
+        if (!empty($res['para'])) $res['para'] = ['discs' => $res['para']['discs'], 'groups' => $f($res['para']['groups'])];
+        else $res['para'] = null;
         return $res;
     }
 

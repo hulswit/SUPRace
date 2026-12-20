@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.7.3 ✅ časomíra jako 0.21 (Long / Štafeta / Rozjížďky / Para), zápis rozjížďky klepáním, způsob úhrady, redukované pořadí, para celkově
 - 2.7.2 ✅ jednotné rozhraní (pohledy, závodník, štítky), Příjmení Jméno, hledání bez diakritiky na veřejném webu
 - 2.7.1 ✅ rozjížďky a formát jako v 0.21, obsah uprostřed
 - 2.7.0 ✅ nové rozhraní administrace (Správa federace / Správa závodu), soutěž klubů
@@ -34,6 +35,21 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.7.3 (20. 12. 2026) – časomíra jako 0.21
+
+- Pokyn: „S tím sjednocováním jsme to trochu přehnali. V mobilní časomíře by měl mít sekci Start-Cíl-Výsledky jen Long, kde to dává smysl,
+  jelikož startuje několik vln. U rozjížděk určitě zachovat původní zobrazení jako seznam a ne dlaždice s původní funkcionalitou. A i v administraci
+  zapisování výsledků rozjížďky klikáním.“
+- Upřesnění: „V mobilní časomíře pro rozjížďky stejné rozhraní jako stará verze, to samé pro long. Štafety jsou velmi zjednodušený long (jedna vlna),
+  může mít stejné rozhraní jako long. Para long je taky jako long a para rozjížďky ve své podstatě taky, ale potřebují rozhraní rozjížďky bez
+  přepínání záložek, protože sprint může být velmi krátký.“ „I vizuálně se inspiruj starou verzí.“
+- Rozhodnutí: pohledy z titulku jako 0.21 (⏱ Long, 🔁 Štafeta, 🏁 Rozjížďky, ♿ Para); rozjížďky = výběr jízdy + ▶ Na řadě + seznam
+  (klepání v pořadí, stav DNS → DNF → DSQ, Zpět / Vymazat / Uložit výsledky – celá rozjížďka jednou událostí result); para časované jízdy =
+  totéž, klepnutí zapíše čas jízdy; long / štafeta / para long = Start – Cíl – Výsledky (123 / Abc, akce u posledního dojezdu, penalizace s důvodem).
+  Vzhled: ostré hrany, zvýraznění světle modrou (--hl), černé aktivní prvky jako 0.21.
+- Rozpracováno z 2.8.0 a dodáno: skutečný způsob úhrady (entries.paid_how, migrace 009), redukované pořadí podle státu (administrace, veřejný web
+  – data, export), para celkově, společné para jízdy mužů a žen v para závodě (Domain\Para, nastavení settings.para má přednost před v1).
 
 ## 2.7.2 (20. 12. 2026) – jednotné rozhraní
 

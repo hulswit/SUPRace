@@ -138,7 +138,7 @@ final class RegApi
         return [$race, json_decode((string)$race['settings'], true) ?: []];
     }
 
-    private static function paraRace(array $s): bool { return ($s['v1']['para']['mode'] ?? ($s['para']['mode'] ?? '')) === 'race'; }
+    private static function paraRace(array $s): bool { return \Sup\Domain\Para::race($s); }
 
     /** Je online přihláška otevřená? why: off = vypnutá, status = závod není ve fázi přihlášek, closed = po uzávěrce, offline = měří se na notebooku. */
     public static function state(array $race, array $s): array

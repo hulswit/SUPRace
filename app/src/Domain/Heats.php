@@ -101,7 +101,7 @@ final class Heats
 
     public static function paraRace(array $settings): bool
     {
-        return (($settings['v1']['para']['mode'] ?? ($settings['para']['mode'] ?? '')) === 'race');
+        return Para::race($settings);
     }
 
     /**
@@ -113,7 +113,11 @@ final class Heats
         $settings ??= json_decode((string)$race['settings'], true) ?: [];
         $prone = in_array($ev['code'], Template::PRONE, true);
         $paraRace = self::paraRace($settings);
-        $factors = (array)($settings['v1']['para']['factors'] ?? []) + Ld::PD_FACTORS;
+        $factors = Para::cfg($settings)['factors'];
+        $base = ['PS' => 'S', 'PT' => 'T'][$ev['code']] ?? $ev['code'];
+        $paraHere = $paraRace && in_array($base, Para::discs($settings, Para::codes($race['id'])), true);
+        // para závod nasazený dřív po kategoriích (ženy / muži zvlášť) si dosavadní rozjížďky nechá (0.21.9)
+        $paraLegacy = $paraHere && (bool)Db::val("SELECT 1 FROM starts s JOIN categories c ON c.id = s.grp WHERE s.event_id = ? AND c.para = 1 LIMIT 1", [$ev['id']]);
         $cats = [];
         foreach (Db::all('SELECT * FROM categories WHERE race_id = ? ORDER BY sort', [$race['id']]) as $c) $cats[$c['id']] = $c;
         $proneCat = [];
@@ -126,13 +130,14 @@ final class Heats
             WHERE e.race_id = ? AND ee.event_id = ?", [$race['id'], $ev['id']]) as $e) {
             $cat = $prone ? ($proneCat[$e['gender']] ?? null) : ($cats[$e['category_id']] ?? null);
             if (!$cat) continue;
-            if ($cat['para'] && !$paraRace && !$prone) { $key = 'para'; $name = 'ParaSup'; }
+            // ParaSup: mimo para závod společně (běžné jízdy); v para závodě společné časované jízdy mužů a žen (pořadí zvlášť – Results)
+            if ($cat['para'] && !$prone && (!$paraRace || ($paraHere && !$paraLegacy))) { $key = 'para'; $name = 'ParaSup'; }
             else { $key = $cat['id']; $name = $en && $cat['name_en'] ? $cat['name_en'] : $cat['name']; }
-            $groups[$key] ??= ['key' => $key, 'name' => $name, 'sort' => (int)$cat['sort'], 'para_run' => $paraRace && (bool)$cat['para'] && !$prone];
+            $groups[$key] ??= ['key' => $key, 'name' => $name, 'sort' => (int)$cat['sort'], 'para_run' => $paraHere && (bool)$cat['para'] && !$prone];
             $rows[$e['id']] = ['id' => $e['id'], 'bib' => $e['bib'] !== null ? (int)$e['bib'] : null, 'first' => $e['first_name'], 'last' => $e['last_name'],
                 'club' => $e['club'], 'grp' => $key, 'color' => $sets[$e['group_id'] ?? ''] ?? '#dddddd', 'seed' => $e['seed'] !== null ? (int)$e['seed'] : null,
                 'ok' => $e['status'] === 'ok', 'cancelled' => $e['status'] === 'cancelled',
-                'factor' => $paraRace && $cat['para'] && isset($factors[$e['para_class'] ?? '']) ? (float)$factors[$e['para_class']] : 1.0];
+                'factor' => $paraHere && $cat['para'] && isset($factors[$e['para_class'] ?? '']) ? (float)$factors[$e['para_class']] : 1.0];
         }
         uasort($groups, fn($a, $b) => $a['sort'] <=> $b['sort'] ?: strcmp($a['name'], $b['name']));
         return ['groups' => $groups, 'rows' => $rows];

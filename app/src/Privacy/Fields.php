@@ -72,6 +72,7 @@ final class Fields
             'seed_src' => ['organizer' => true, 'offline' => true],
             'pay_method' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'paid_at' => ['organizer' => true, 'coach' => true, 'offline' => true],
+            'paid_how' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'discount' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'currency' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'team_name' => self::NAME,
