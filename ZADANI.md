@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.3.0 ✅ rozjížďky: plánovač a vyřazovací systém, bodovaná kola, para jízdy, časomíra rozjížděk
 - 2.2.0 ✅ časomíra long distance (mobilní, i bez signálu), PINy, vlny, výsledky LD, převod LD z 0.21
 
 ## Výchozí zadání (20. 12. 2026)
@@ -26,6 +27,19 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.3.0 (20. 12. 2026) – rozjížďky
+
+- Pokyn: „Dále“ – etapa 2.3 podle plánu. Rozdělena na 2.3.0 (rozjížďky, para jízdy, časomíra rozjížděk) a 2.3.1 (harmonogram, ruční přesuny, štafety).
+- Rozhodnutí:
+  - **Pravidla beze změny z 0.21:** plánovač (Q + q), nasazení hadem, další kolo s co nejméně závodníky ze stejné rozjížďky, finále A, B…,
+    lucky losers, bodovaná kola se škrtem nejhoršího kola, para jízdy (součet bez nejhorší × faktor PD), pořadí skupiny. Testy plánovače převzaty.
+  - **Jen nový systém (plány):** skupiny z 0.21 nasazené dosavadním systémem se před dalším kolem nasadí znovu.
+  - **Skupina = kategorie** (prone disciplíny: Prone ženy / muži; ParaSup mimo para závod společně).
+  - **Složení rozjížděk mění jen pořadatel** (nasazení, další kolo). **Výsledky jsou události** jako u long distance: start, klepnutí
+    dojezdu (pořadí + čas od startu), stav, celé výsledky z formuláře, VRÁTIT. Lucky losers se dopočítají z výsledků nižšího finále.
+  - **Nasazení:** nové pole přihlášky *Nasazení (ranking)*, převádí se z rankingu v 0.21; bez něj stálý los.
+  - Časomíra rozjížděk je ve stejné aplikaci jako long distance (stejný PIN, stejná fronta bez signálu).
 
 ## 2.2.0 (20. 12. 2026) – časomíra long distance
 

@@ -22,6 +22,10 @@ app/
                         Fees (startovné jako 0.21: ceník, termíny, za disciplínu, na místě, člen, sleva; IBAN, VS, QR SPD/EPC)
   src/Domain/Ld.php     long distance: výpočet ze sledu událostí (project: řádky, časy bez čísla, vlny, ukončení, výsledek každé události),
                         pořadí v kategorii, para koeficient, PL podle kategorie prone
+  src/Domain/Planner.php plánovač vyřazovacího formátu (převzatý z 0.21 beze změny pravidel)
+  src/Domain/Heats.php  rozjížďky: skupiny (kategorie), nasazení (had, bodovaná kola, seedAvoid), postup Q + q, finále, lucky losers (počítané),
+                        body, para jízdy, pořadí; project() = stav z starts/start_slots + událostí hstart / hcancel / tap / hstatus / result / void
+  src/Api/HeatsApi.php  heatsState (i PIN), heatsFormatSave, heatsPlans, heatsSeed, heatsAdvance, heatsUndo; výsledky přes timingPush
   src/Api/TimingApi.php PINy (pinsList/pinCreate/pinDelete, loginPin – relace kind 'pin' jen pro funkce s 'pin' => true), ldWavesSave,
                         timingState / timingPoll / timingPush (dávka ≤100 událostí; duplicitní ID = původní výsledek; at = at_raw + offset,
                         mimo [teď−12 h, teď+5 s] čas serveru; cursor = pořadí příjmu)
@@ -30,7 +34,7 @@ public/                 kořen webu: index.php (administrace), prihlaska.php (ve
                         manifest.webmanifest, sw.js (mezipaměť stránky a assets, API nikdy), api.php, .htaccess,
                         assets/ (sestavené Vite; .vite/manifest.json čte Page::assets – CSS a sdílené části vstupu)
 web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator),
-                        timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, main.tsx), static/ (zvuky, ikony → assets/)
+                        timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, common.tsx siréna/start/VRÁTIT, main.tsx LD, heats.tsx rozjížďky), static/ (zvuky, ikony → assets/)
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
 tools/                  gen-api.php (api.gen.ts), package.php (zip)
 ```

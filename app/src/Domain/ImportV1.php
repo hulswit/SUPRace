@@ -91,6 +91,7 @@ final class ImportV1
             $this->entries();
             $this->teams();
             $this->ld();
+            $this->heats();
             $this->consents();
             $this->saveMap();
             Audit::log('import.v1', null, $this->stats);
@@ -288,7 +289,7 @@ final class ImportV1
                 'fee' => 0, 'paid' => (int)$e['paid'], 'vs' => ($e['paid_vs'] ?: $e['vs']) ?: null, 'source' => $e['source'] === 'manual' ? 'admin' : $e['source'],
                 'note' => ($e['note'] ?? '') !== '' ? $e['note'] : null, 'consent_publish' => (int)$e['consent_public'], 'consent_photo' => (int)($e['consent_photo'] ?? 0),
                 'seq' => (int)$e['seq'], 'pay_method' => $e['pay_method'], 'paid_at' => $e['paid_at'], 'discount' => $e['discount'], 'currency' => $e['currency'] ?: 'CZK',
-                'team_name' => $e['cteam'] ?? '', 'via' => $e['via'] ?? '',
+                'team_name' => $e['cteam'] ?? '', 'via' => $e['via'] ?? '', 'seed' => isset($e['ranking']) && $e['ranking'] !== null && (int)$e['ranking'] > 0 ? (int)$e['ranking'] : null,
                 'created_at' => (int)$e['registered_at'], 'updated_at' => (int)$e['updated_at'],
             ]);
             $this->map['entry'][$e['id']] = $id;
@@ -373,6 +374,67 @@ final class ImportV1
                 if ((int)$r['pen_s'] > 0) $add($rid, $ev['id'], 'penalty', $last, $ent, ['sec' => (int)$r['pen_s'], 'add' => false, 'reason' => $r['pen_reason']]);
             }
             if (!empty($closed[$race['id']])) foreach ($evs as $ev) $add($rid, $ev['id'], 'close', $last + 1000, null, []);
+        }
+    }
+
+    /**
+     * Rozjížďky z 0.21: formát disciplíny a skupin (fmt, fmt_grp), uložené plány nového systému, složení rozjížděk (heat_rows → starts),
+     * starty rozjížděk a výsledky (→ události hstart a result). Lucky losers se ve v2 dopočítají sami, proto se jejich řádky nepřevádějí.
+     */
+    private function heats(): void
+    {
+        if (!$this->has('heat_rows')) return;
+        $hasStarts = $this->has('heat_starts');
+        foreach ($this->rows('SELECT id, settings FROM races WHERE external = 0') as $race) {
+            $rid = $this->map['race'][$race['id']] ?? null;
+            if (!$rid) continue;
+            $s = json_decode((string)$race['settings'], true) ?: [];
+            $evs = array_column(Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'heats'", [$rid]), null, 'code');
+            $keyOf = array_column(Db::all('SELECT id, name FROM categories WHERE race_id = ?', [$rid]), 'id', 'name');
+            $paraRace = Heats::paraRace($s);
+            if (!$paraRace) { $keyOf['ParaSup'] = 'para'; $keyOf['ParaSup – Muži'] = 'para'; $keyOf['ParaSup – Ženy'] = 'para'; }
+            foreach ($evs as $code => $ev) {
+                $base = ['PS' => 'S', 'PT' => 'T'][$code] ?? $code;
+                $fm = (array)(($s['fmt'] ?? [])[$base] ?? []);
+                $f = json_decode((string)$ev['format'], true) ?: [];
+                foreach (['format', 'size', 'fsize', 'finals', 'll', 'rounds', 'style', 'qrounds', 'max_finals', 'hmin', 'tol', 'min_races'] as $k) if (isset($fm[$k])) $f[$k] = $fm[$k];
+                if (isset($fm['timed'])) $f['timed'] = (int)$fm['timed'] === 1;
+                $runs = $s['para']['runs_' . $code] ?? $s['para']['runs'] ?? null;
+                if ($runs) $f['para_runs'] = (int)$runs;
+                $groups = [];
+                foreach ((array)(($s['fmt_grp'] ?? [])[$base] ?? []) as $g => $o) if (isset($keyOf[$g]))
+                    foreach (['format', 'size', 'fsize', 'finals', 'll', 'pick', 'style', 'qrounds', 'max_finals', 'rounds'] as $k) if (array_key_exists($k, (array)$o)) $groups[$keyOf[$g]][$k] = $o[$k];
+                foreach ((array)(($s['plans'] ?? [])[$code] ?? []) as $g => $plan) if (isset($keyOf[$g]) && is_array($plan) && $plan) $groups[$keyOf[$g]]['plan'] = $plan;
+                if ($groups) $f['groups'] = $groups;
+                Db::update('race_events', ['format' => json_encode($f, JSON_UNESCAPED_UNICODE)], 'id = ?', [$ev['id']]);
+                $heat = [];
+                foreach ($this->rows('SELECT * FROM heat_rows WHERE race_id = ' . (int)$race['id'] . " AND disc = " . $this->src->quote($code) . " AND adv <> 'LL' ORDER BY round, heat, pos") as $r) {
+                    $g = $keyOf[$r['grp']] ?? null; $ent = $this->map['entry'][$r['entry_id']] ?? null;
+                    if (!$g || !$ent) { $this->stat('heat_rows_skipped'); continue; }
+                    $heat[$r['grp'] . '|' . $r['round'] . '|' . $r['heat']][] = $r + ['g' => $g, 'ent' => $ent];
+                }
+                $sts = [];
+                if ($hasStarts) foreach ($this->rows('SELECT * FROM heat_starts WHERE race_id = ' . (int)$race['id'] . ' AND disc = ' . $this->src->quote($code)) as $x) $sts[$x['grp'] . '|' . $x['round'] . '|' . $x['heat']] = (float)$x['started_at'];
+                $cursor = (int)Db::val('SELECT COALESCE(MAX(cursor), 0) FROM events WHERE race_id = ?', [$rid]);
+                $add = function (string $type, int $atMs, string $sid, array $data) use (&$cursor, $rid, $ev) {
+                    Db::insert('events', ['id' => Ulid::new(max(0, $atMs)), 'race_id' => $rid, 'event_id' => $ev['id'], 'device_id' => null, 'seq' => 0, 'at_ms' => $atMs, 'at_raw_ms' => $atMs,
+                        'server_at' => intdiv(max(0, $atMs), 1000), 'cursor' => ++$cursor, 'actor' => 'import', 'type' => $type, 'start_id' => $sid, 'entrant_id' => null,
+                        'data' => json_encode($data ?: new \stdClass(), JSON_UNESCAPED_UNICODE)]);
+                    $this->stat('heat_events');
+                };
+                foreach ($heat as $k => $rows) {
+                    $sid = Ulid::new();
+                    Db::insert('starts', ['id' => $sid, 'race_id' => $rid, 'event_id' => $ev['id'], 'grp' => $rows[0]['g'], 'type' => $rows[0]['type'],
+                        'round' => (int)$rows[0]['round'], 'heat' => (int)$rows[0]['heat'], 'created_at' => time()]);
+                    foreach ($rows as $i => $r) Db::exec('INSERT OR IGNORE INTO start_slots (start_id, entrant_id, pos) VALUES (?, ?, ?)', [$sid, $r['ent'], (int)$r['pos'] ?: $i + 1]);
+                    $this->stat('heats');
+                    $at = isset($sts[$k]) ? (int)round($sts[$k] * 1000) : 0;
+                    if (isset($sts[$k])) $add('hstart', $at, $sid, []);
+                    $res = array_values(array_filter($rows, fn($r) => $r['place'] !== null || $r['status'] !== '' || $r['time_s'] !== null));
+                    if ($res) $add('result', $at ?: (int)(time() * 1000), $sid, ['rows' => array_map(fn($r) => ['id' => $r['ent'], 'place' => $r['place'] !== null ? (int)$r['place'] : null,
+                        'time' => $r['time_s'] !== null ? (int)round($r['time_s'] * 1000) : null, 'status' => (string)$r['status']], $res)]);
+                }
+            }
         }
     }
 

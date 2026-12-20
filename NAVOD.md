@@ -1,13 +1,14 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.2.0**:
+Verze **2.3.0**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **závody** s disciplínami, kategoriemi a sadami čísel,
 - **přihlášky** (i veřejný formulář se startovným), **osoby** a **kluby**,
-- **časomíra long distance** na telefonu, i bez signálu.
+- **časomíra long distance** na telefonu, i bez signálu,
+- **rozjížďky** (sprint, technical race, prone, para jízdy) v administraci i v časomíře.
 
-Rozjížďky, štafety, veřejné výsledky a další přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
+Harmonogram, štafety, veřejné výsledky a další přibývají v dalších etapách (viz [PLAN.md](PLAN.md)).
 Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdoménu a vlastní data, navzájem se neovlivňují.
 
 ## Co hosting musí umět
@@ -129,7 +130,6 @@ Jen správce, menu **Převod dat**.
 ### Co se zatím nepřevede
 
 - **Převedou další etapy ze stejného souboru**, který zůstává ve složce dat:
-  - výsledky rozjížděk,
   - výsledky závodů mimo aplikaci,
   - seriály.
 - **Nepřevádí se:**
@@ -233,6 +233,33 @@ V časomíře:
 - **Bez signálu:** zapisujte dál. Vpravo nahoře je ⏳ s počtem čekajících zápisů; po připojení se odešlou samy (● = vše odesláno).
   Aby se časomíra otevřela i bez signálu, otevřete ji v telefonu předem, když je signál.
 
+## Rozjížďky (od 2.3.0)
+
+**Závod → Rozjížďky** (u závodu se sprintem, technical race nebo jejich prone verzí):
+- **Formát** (⚙): pravidla stejná jako v 0.21.
+  - **A – vyřazovací:** rozjížďky (případně semifinále) → finále A, B… Plán kol navrhne plánovač podle počtu závodníků.
+  - **B – bodovaná kola:** všichni jedou zadaný počet kol, body = umístění, nejhorší kolo se škrtá, pak finále podle bodů.
+  - **Velikost rozjížďky a finále, počet finále** (0 = jedou všichni), **lucky losers**, **styl** (rychlý / vyvážený / víc jízd).
+  - **Časomíra:** s časy postupuje Q z každé rozjížďky + q nejrychlejších z ostatních; bez časů jen stejný počet z každé rozjížďky.
+  - **Para jízdy** (jen para závod): ParaSup jede časované jízdy, rozhoduje součet časů bez nejhorší jízdy × faktor třídy PD.
+- **Skupiny** jsou kategorie (u prone disciplín Prone ženy a muži; ParaSup mimo para závod společně).
+  Klepnutím na skupinu se zobrazí její plán a rozjížďky. Před nasazením lze vybrat jinou alternativu plánu.
+- **Nasadit vše / Nasadit:** podle pole **Nasazení (ranking)** u přihlášky (1 = nejlepší), bez něj losem. Had: 1→A, 2→B, 3→C, 4→C…
+  Přenasadit skupinu s výsledky jde jen s potvrzením (výsledky se zahodí).
+  Kdo se přihlásí po nasazení, je u skupiny uvedený jako nenasazený – přenasaďte skupinu, dokud nemá výsledky.
+- **Výsledky** u rozjížďky: pořadí, čas od startu (m:ss.d) a stav DNS / DNF / DSQ. Uložení nahradí dosavadní výsledky rozjížďky.
+  Značky: **>A**, **>B** (do finále), **Q** (postup umístěním), **q** (postup časem), **q?** (kandidát, čeká se na ostatní rozjížďky).
+- **Další kolo →:** po dojetí kola nasadí další kolo podle plánu (nebo finále podle bodů). **Smazat poslední kolo** vrátí skupinu o kolo zpět.
+- **Lucky losers:** jakmile dojede nižší finále, jeho nejlepší se sami objeví ve vyšším finále (značka LL).
+- **Pořadí** skupiny: konečné po dojetí finále, do té doby průběžné.
+
+**V časomíře** (stejná aplikace a PIN jako u long distance) je disciplína s rozjížďkami mezi čipy nahoře:
+- **Jízdy:** všechny rozjížďky v pořadí (#1, #2…); otevře se první nedojetá.
+- **Rozjížďka:** **Start rozjížďky** → do 10 s klepnout na velké **START** (siréna). Pak klepejte na dlaždice v pořadí, jak dojíždějí –
+  zapíše se pořadí i čas od startu. **Vrátit poslední dojezd**, režimy **DNS / DNF / DSQ**, **Zrušit start**. Bez časomíry se start nezapisuje.
+- **Další: #n** přejde na další jízdu. **Pořadí:** průběžné pořadí skupin.
+- Bez signálu se zápisy řadí ve frontě telefonu a odešlou se samy (⏳).
+
 ## Osoby a kluby (správce)
 
 - **Osoby:**
@@ -255,6 +282,11 @@ V časomíře:
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.2.0 na 2.3.0:** Rozjížďky (viz Rozjížďky). **Databáze se mění** (migrace 004: skupina rozjížďky, nasazení přihlášky).
+Migrace se provede sama. Rozjížďky, jejich výsledky a nasazení (ranking) z 0.21 převedete opakovaným **Převodem dat** se zaškrtnutím
+**Smazat dosavadní závody, osoby a kluby** (smaže i přihlášky zadané ve v2). Skupiny, které 0.21 nasadila dosavadním systémem (bez plánu),
+nasaďte ve v2 znovu, než pojedou další kolo.
 
 **Z verze 2.1.2 na 2.2.0:** Časomíra long distance (viz Long distance a časomíra). **Databáze se mění** (migrace 003: vazba událostí na disciplínu,
 poslední použití PINu, označení zařízení). Migrace se provede sama. Výsledky LD z 0.21 převedete opakovaným **Převodem dat**

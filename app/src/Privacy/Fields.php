@@ -66,6 +66,7 @@ final class Fields
             'consent_publish' => self::ORG_ONLY,
             'consent_photo' => self::ORG_ONLY,
             'seq' => ['organizer' => true, 'export' => true, 'offline' => true],
+            'seed' => ['organizer' => true, 'timing' => true, 'export' => true, 'offline' => true],
             'pay_method' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'paid_at' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'discount' => ['organizer' => true, 'coach' => true, 'offline' => true],

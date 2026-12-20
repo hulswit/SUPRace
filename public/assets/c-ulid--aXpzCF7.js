@@ -1,0 +1,1 @@
+const a="0123456789ABCDEFGHJKMNPQRSTVWXYZ";let n=-1,i=[];function s(r=Date.now()){let e;if(r===n){e=i.slice();for(let t=15;t>=0&&!(++e[t]<32);t--)e[t]=0}else{const t=new Uint8Array(16);crypto.getRandomValues(t),e=Array.from(t,f=>f&31)}n=r,i=e;let l="",o=r;for(let t=0;t<10;t++)l=a[o%32]+l,o=Math.floor(o/32);return l+e.map(t=>a[t]).join("")}export{s as u};

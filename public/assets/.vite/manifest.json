@@ -1,10 +1,14 @@
 {
-  "_c-index-DzVORVxH.js": {
-    "file": "c-index-DzVORVxH.js",
+  "_c-index-BMurE12B.js": {
+    "file": "c-index-BMurE12B.js",
     "name": "index",
     "css": [
       "index.css"
     ]
+  },
+  "_c-ulid--aXpzCF7.js": {
+    "file": "c-ulid--aXpzCF7.js",
+    "name": "ulid"
   },
   "_index.css": {
     "file": "index.css",
@@ -16,7 +20,8 @@
     "src": "admin/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-DzVORVxH.js"
+      "_c-index-BMurE12B.js",
+      "_c-ulid--aXpzCF7.js"
     ],
     "css": [
       "admin.css"
@@ -28,7 +33,7 @@
     "src": "reg/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-DzVORVxH.js"
+      "_c-index-BMurE12B.js"
     ],
     "css": [
       "reg.css"
@@ -40,7 +45,8 @@
     "src": "timing/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-DzVORVxH.js"
+      "_c-index-BMurE12B.js",
+      "_c-ulid--aXpzCF7.js"
     ],
     "css": [
       "timing.css"

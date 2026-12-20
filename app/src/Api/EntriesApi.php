@@ -61,6 +61,7 @@ final class EntriesApi
                     'note' => ['type' => 'string', 'max' => 2000, 'opt' => true, 'def' => ''],
                     'team_name' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
                     'discount' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
+                    'seed' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true],
                     'consent_publish' => ['type' => 'bool', 'opt' => true, 'def' => false],
                     'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
                 ],
@@ -163,7 +164,7 @@ final class EntriesApi
         }
         $now = time();
         $row = ['person_id' => $pid, 'category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'bib' => $bib, 'status' => $a['status'],
-            'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']),
+            'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']), 'seed' => $a['seed'] ?? null,
             'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'updated_at' => $now];
         if ($a['paid'] && !($old['paid'] ?? 0)) $row['paid_at'] = date('Y-m-d');
         if ($old) {

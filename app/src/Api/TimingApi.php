@@ -8,6 +8,7 @@ use Sup\Core\Auth;
 use Sup\Core\Db;
 use Sup\Core\I18n;
 use Sup\Core\Ulid;
+use Sup\Domain\Heats;
 use Sup\Domain\Ld;
 
 /**
@@ -16,8 +17,9 @@ use Sup\Domain\Ld;
  */
 final class TimingApi
 {
-    public const TYPES = ['start', 'start_edit', 'start_cancel', 'finish', 'assign', 'free_delete', 'time', 'status', 'penalty', 'swap', 'close', 'reopen', 'void'];
-    private const NEED_ENTRANT = ['assign', 'time', 'status', 'penalty'];
+    public const TYPES = ['start', 'start_edit', 'start_cancel', 'finish', 'assign', 'free_delete', 'time', 'status', 'penalty', 'swap', 'close', 'reopen', 'void', 'hstart', 'hcancel', 'tap', 'hstatus', 'result'];
+    private const NEED_ENTRANT = ['assign', 'time', 'status', 'penalty', 'tap', 'hstatus'];
+    private const HEAT_TYPES = ['hstart', 'hcancel', 'tap', 'hstatus', 'result'];
     private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number }';
     public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave"; closed: boolean; waves: { wave: number; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[] }[] }';
 
@@ -95,7 +97,7 @@ final class TimingApi
             'timingState' => [
                 'auth' => 'race', 'pin' => true,
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ race: { id: string; slug: string; name: string; date_from: string; status: string }; now: number; rev: number; can_write: boolean; sets: { id: string; name: string; name_en: string | null; color: string }[]; events: ' . self::EV . '[] }',
+                'ret' => '{ race: { id: string; slug: string; name: string; date_from: string; status: string }; now: number; rev: number; can_write: boolean; sets: { id: string; name: string; name_en: string | null; color: string }[]; events: ' . self::EV . '[]; heats: ' . HeatsApi::HEV . '[] }',
                 'run' => fn(array $a) => self::state($a['race_id']),
             ],
             'timingPoll' => [
@@ -117,6 +119,7 @@ final class TimingApi
                         'at_raw' => ['type' => 'int', 'min' => 0], 'offset' => ['type' => 'int', 'opt' => true, 'def' => 0],
                         'seq' => ['type' => 'int', 'min' => 0, 'opt' => true, 'def' => 0],
                         'entrant_id' => ['type' => 'ulid', 'opt' => true, 'null' => true], 'data' => ['type' => 'any', 'opt' => true, 'def' => []],
+                        'start_id' => ['type' => 'ulid', 'opt' => true, 'null' => true],
                     ]]],
                 ],
                 'ret' => '{ results: { id: string; ok: boolean; kind: string; msg: string; choose?: string[]; free?: string; entrant?: string }[]; rev: number; now: number }',
@@ -140,6 +143,7 @@ final class TimingApi
             'now' => (int)floor(microtime(true) * 1000), 'rev' => (int)$race['rev'], 'can_write' => $race['status'] !== 'archive',
             'sets' => Db::all('SELECT id, name, name_en, color FROM start_groups WHERE race_id = ? ORDER BY sort', [$raceId]),
             'events' => $evs,
+            'heats' => HeatsApi::states($race, $settings),
         ];
     }
 
@@ -153,7 +157,7 @@ final class TimingApi
         $label = Auth::user()['name'] ?? ('PIN ' . (Db::val('SELECT label FROM pins WHERE id = ?', [Auth::session()['pin_id'] ?? '']) ?? ''));
         Db::exec('INSERT INTO devices (id, race_id, name, last_sync, created_at, user_label) VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET last_sync = excluded.last_sync, name = excluded.name, user_label = excluded.user_label', [$dev['id'], $rid, $dev['name'], time(), time(), $label]);
-        $events = array_column(Db::all("SELECT id, code FROM race_events WHERE race_id = ? AND kind = 'wave'", [$rid]), 'code', 'id');
+        $events = array_column(Db::all("SELECT id, kind FROM race_events WHERE race_id = ? AND kind IN ('wave', 'heats')", [$rid]), 'kind', 'id');
         $results = []; $touched = [];
         foreach ($a['events'] as $e) {
             if (Db::val('SELECT 1 FROM events WHERE id = ?', [$e['id']])) { $results[$e['id']] = ['id' => $e['id'], 'ok' => true, 'kind' => 'dup', 'msg' => '']; $touched[$e['event_id']] = true; continue; }
@@ -166,14 +170,14 @@ final class TimingApi
             $cursor = (int)Db::val('SELECT COALESCE(MAX(cursor), 0) + 1 FROM events WHERE race_id = ?', [$rid]);
             Db::insert('events', ['id' => $e['id'], 'race_id' => $rid, 'event_id' => $e['event_id'], 'device_id' => $dev['id'], 'seq' => $e['seq'],
                 'at_ms' => $at, 'at_raw_ms' => $e['at_raw'], 'server_at' => time(), 'cursor' => $cursor, 'actor' => Auth::actor(), 'type' => $e['type'],
-                'start_id' => null, 'entrant_id' => $e['entrant_id'] ?? null, 'data' => json_encode($data, JSON_UNESCAPED_UNICODE)]);
+                'start_id' => $e['start_id'] ?? null, 'entrant_id' => $e['entrant_id'] ?? null, 'data' => json_encode($data, JSON_UNESCAPED_UNICODE)]);
             $results[$e['id']] = ['id' => $e['id'], 'ok' => true, 'kind' => 'pending', 'msg' => ''];
             $touched[$e['event_id']] = true;
         }
         // odezva: výsledek zpracování každé události podle výpočtu disciplíny
         foreach (array_keys($touched) as $evId) {
             $ev = Db::one('SELECT * FROM race_events WHERE id = ?', [$evId]);
-            $out = Ld::project($race, $ev)['outcome'];
+            $out = $ev['kind'] === 'heats' ? Heats::project($race, $ev)['outcome'] : Ld::project($race, $ev)['outcome'];
             foreach ($results as $id => $r) if (isset($out[$id]) && $r['ok']) $results[$id] = ['id' => $id, 'ok' => true] + $out[$id];
         }
         Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]);
@@ -184,6 +188,8 @@ final class TimingApi
     private static function check(array $e, array $events): ?string
     {
         if (!isset($events[$e['event_id']])) return I18n::t('timing.bad_event');
+        if (in_array($e['type'], self::HEAT_TYPES, true) !== ($events[$e['event_id']] === 'heats') && $e['type'] !== 'void') return I18n::t('timing.bad_data');
+        if (in_array($e['type'], self::HEAT_TYPES, true) && !Db::val('SELECT 1 FROM starts WHERE id = ? AND event_id = ?', [$e['start_id'] ?? '', $e['event_id']])) return I18n::t('heats.bad_start');
         $d = is_array($e['data']) ? $e['data'] : [];
         $ent = $e['entrant_id'] ?? null;
         if (in_array($e['type'], self::NEED_ENTRANT, true) && !$ent) return I18n::t('timing.bad_data');
@@ -199,6 +205,12 @@ final class TimingApi
             'swap' => Ulid::valid($d['a'] ?? null) && Ulid::valid($d['b'] ?? null),
             'void' => Ulid::valid($d['ref'] ?? null) && (bool)Db::val("SELECT 1 FROM events WHERE id = ? AND event_id = ? AND type <> 'void'", [$d['ref'], $e['event_id']]),
             'close', 'reopen' => true,
+            'hstart', 'hcancel', 'tap' => true,
+            'hstatus' => in_array($d['status'] ?? null, ['', ...Heats::STATUSES], true),
+            'result' => is_array($d['rows'] ?? null) && count($d['rows']) <= 60 && !array_filter($d['rows'], fn($r) => !is_array($r) || !Ulid::valid($r['id'] ?? null)
+                || !(($r['place'] ?? null) === null || (is_int($r['place']) && $r['place'] >= 1 && $r['place'] <= 60))
+                || !(($r['time'] ?? null) === null || (is_int($r['time']) && $r['time'] >= 0 && $r['time'] < 86400000))
+                || !in_array($r['status'] ?? '', ['', ...Heats::STATUSES], true)),
             default => false,
         };
         return $ok ? null : I18n::t('timing.bad_data');
