@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.7.0**:
+Verze **2.7.1**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -289,13 +289,25 @@ V časomíře:
 
 ## Rozjížďky (od 2.3.0)
 
-**Závod → Sprint** a **Závod → Technical** (každá se svou prone verzí – přepínač vpravo nahoře, když závod má obě):
-- **Formát** (⚙): pravidla stejná jako v 0.21.
-  - **A – vyřazovací:** rozjížďky (případně semifinále) → finále A, B… Plán kol navrhne plánovač podle počtu závodníků.
-  - **B – bodovaná kola:** všichni jedou zadaný počet kol, body = umístění, nejhorší kolo se škrtá, pak finále podle bodů.
-  - **Velikost rozjížďky a finále, počet finále** (0 = jedou všichni), **lucky losers**, **styl** (rychlý / vyvážený / víc jízd).
-  - **Časomíra:** s časy postupuje Q z každé rozjížďky + q nejrychlejších z ostatních; bez časů jen stejný počet z každé rozjížďky.
-  - **Para jízdy** (jen para závod): ParaSup jede časované jízdy, rozhoduje součet časů bez nejhorší jízdy × faktor třídy PD.
+**Závod → Sprint** a **Závod → Technical** (každá se svou prone verzí – přepínač pod nadpisem, když závod má obě).
+Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic není nasazené, otevře se Formát).
+
+**Rozjížďky:**
+- **Po kategoriích:** každá kategorie má sloupce kol (1. kolo, 2. kolo… Finále) s rozjížďkami; kola, která ještě nejsou nasazená,
+  jsou podle harmonogramu jako „Plánováno“. U kategorie **Výsledky (průběžné / konečné)**, **Nasadit / Přenasadit**, **Smazat poslední kolo**, **Další kolo →**.
+- **Podle harmonogramu:** všechny jízdy disciplíny (i prone) v pořadí č. 1, 2, 3… s časy.
+- Nahoře **Nasadit všechny skupiny**, **Harmonogram dne →**, **Tisk** (startovní listina), shrnutí formátu s odkazem **změnit**
+  a pruh **▶ Na řadě** s tlačítkem **Zapsat výsledky**.
+- **Karta rozjížďky:** pořadí na startu, číslo, jméno a klub; klepnutím na závodníka (⇄) ho přesunete do jiné rozjížďky téhož kola,
+  dvojklikem na kartu nebo tlačítkem **Výsledky** zapíšete výsledky.
+
+**Formát:**
+- **Pravidla pro všechny** (černý pruh): **Start: max.** (velikost rozjížďky), **Časy** (jen pořadí / měří se), **Finále** (A, A + B, A + B + C,
+  všichni) a **lucky losers**, **formát** (A vyřazovací se stylem / B bodovaná kola s počtem kol). Volba se uloží hned.
+- **Další nastavení formátu:** všechny parametry najednou (velikost finále, para jízdy…).
+- **Karty kategorií** (od největší): schéma plánu (rozjížďky → semifinále → finále), počet jízd pro finalisty A a kolik vypadne;
+  volba plánu (**Kol:** – ★ doporučený), finále a lucky losers jen pro kategorii (**vlastní nastavení**), **↺ jako ostatní**, **Schéma kol**.
+
 - **Skupiny** jsou kategorie (u prone disciplín Prone ženy a muži; ParaSup mimo para závod společně).
   Klepnutím na skupinu se zobrazí její plán a rozjížďky. Před nasazením lze vybrat jinou alternativu plánu.
 - **Nasadit vše / Nasadit:** podle pole **Nasazení (ranking)** u přihlášky (1 = nejlepší), bez něj losem. Had: 1→A, 2→B, 3→C, 4→C…
@@ -460,6 +472,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.7.0 na 2.7.1:** Obsah administrace je na širokém okně uprostřed (jako v 0.21). Sprint a Technical mají přepínač
+**Rozjížďky | Formát**: rozjížďky po kategoriích ve sloupcích kol nebo podle harmonogramu, formát s pravidly pro všechny a kartami kategorií
+(viz Rozjížďky). **Databáze se nemění.**
 
 **Z verze 2.6.0 na 2.7.0:** Nové rozhraní administrace (viz Administrace): horní lišta s hledáním Ctrl K, lišta ikon pro Správu federace
 a Správu závodu, Přehled závodu, Registrace s dlaždicemi a Platbami, Sprint a Technical zvlášť, samostatný Harmonogram s časovou osou,

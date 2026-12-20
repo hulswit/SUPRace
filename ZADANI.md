@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.7.1 ✅ rozjížďky a formát jako v 0.21, obsah uprostřed
 - 2.7.0 ✅ nové rozhraní administrace (Správa federace / Správa závodu), soutěž klubů
 - 2.6.0 ✅ federace: seriály, bodovací systémy, ranking, závody mimo aplikaci, rozcestník a kalendář
 - 2.5.0 ✅ veřejný web závodu, tabule, tisk, export Excel/CSV, kalendář ICS
@@ -32,6 +33,15 @@ Přehled verzí:
   - **Offline:** zpravidla bez Wi-Fi (pak jen notebook). Když Wi-Fi je, připojí se telefony k notebooku.
   - **Jazyky:** angličtina hned.
   - **Data:** převést vše, co dává smysl, včetně kontaktů. Uživatel dodá databázi SQLite.
+
+## 2.7.1 (20. 12. 2026) – rozjížďky a formát jako 0.21
+
+- Pokyn: „Vycentruj pohled jako v minulé verzi (navigace vlevo jak je a data na střed okna). V rozjížďkách změň pohled jako v minulé verzi,
+  zobrazit všechny kategorie a podle harmonogramu. Nastavování formátu jako v minulé verzi.“
+- Rozhodnutí: obsah max. 1280 px uprostřed; Sprint / Technical s přepínačem Rozjížďky | Formát; Rozjížďky po kategoriích (sloupce kol,
+  plánovaná kola z harmonogramu) a podle harmonogramu; Formát = pruh „Pravidla pro všechny“ (rozbalovací volby) + další nastavení + karty
+  kategorií (schéma, plán, finále, LL, vlastní nastavení). Model formátu zůstává z v2 (A vyřazovací / B bodovaná kola), volby 0.21
+  „vícekolová kvalifikace“ odpovídá výběr plánu (počet kol).
 
 ## 2.7.0 (20. 12. 2026) – rozhraní administrace a soutěž klubů
 
