@@ -1,0 +1,121 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Api;
+
+use Sup\Core\Auth;
+use Sup\Core\Config;
+use Sup\Core\Db;
+use Sup\Core\I18n;
+use Sup\Core\Maintenance;
+use Sup\Core\Throttle;
+
+/**
+ * Jediný vstup JSON API (public/api.php): POST {fn, args}. Každá funkce je popsaná v modulu (MODULES):
+ *   auth:  public | user | admin | roles:<r1>,<r2> | race (args.race_id + přístup k závodu)
+ *   write: true = zápis (CSRF u přihlášených, údržba, zámek offline, transakce, rev závodu)
+ *   args:  popis vstupů (Schema), ret: TypeScript typ výsledku, rate: [počet, sekund, 'ip'|'ip+<pole>']
+ *   pre:   true = funguje i před instalací (jen install a status)
+ *   run:   fn(array $args): mixed
+ */
+final class Kernel
+{
+    public const MODULES = [SystemApi::class, UsersApi::class];
+
+    private static ?array $fns = null;
+
+    /** @return array<string,array> */
+    public static function fns(): array
+    {
+        if (self::$fns !== null) return self::$fns;
+        $all = [];
+        foreach (self::MODULES as $m) foreach ($m::fns() as $name => $def) {
+            if (isset($all[$name])) throw new \LogicException("Funkce $name je dvakrát");
+            $def += ['auth' => 'user', 'write' => false, 'args' => [], 'ret' => 'unknown', 'pre' => false];
+            $all[$name] = $def;
+        }
+        return self::$fns = $all;
+    }
+
+    /** Obslouží HTTP požadavek a vypíše JSON. */
+    public static function serve(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        $lang = (string)($_SERVER['HTTP_X_LANG'] ?? 'cs');
+        I18n::set($lang);
+        try {
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new ApiError('UNKNOWN_FN');
+            // vlastní hlavička = prohlížeč ji z cizí stránky neposlat bez CORS (ochrana i pro funkce bez relace)
+            if (($_SERVER['HTTP_X_SUP'] ?? '') !== '2') throw new ApiError('CSRF');
+            $body = json_decode((string)file_get_contents('php://input'), true);
+            if (!is_array($body) || !is_string($body['fn'] ?? null)) throw new ApiError('UNKNOWN_FN');
+            $res = self::call($body['fn'], $body['args'] ?? []);
+            echo json_encode(['ok' => true, 'res' => $res], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (ApiError $e) {
+            http_response_code($e->http());
+            echo json_encode(['ok' => false, 'code' => $e->errCode, 'error' => $e->getMessage(), 'fields' => (object)$e->fields] + $e->extra, JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            error_log('[sup2] ' . $e);
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'code' => 'SERVER', 'error' => I18n::t('err.SERVER')], JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    /** Volání funkce (i z testů a nástrojů). */
+    public static function call(string $fn, mixed $rawArgs): mixed
+    {
+        $def = self::fns()[$fn] ?? throw new ApiError('UNKNOWN_FN');
+        if (!Config::installed()) {
+            if (!$def['pre']) throw new ApiError('NOT_INSTALLED');
+        } else {
+            if ($def['pre'] && $def['write']) throw new ApiError('INSTALLED');   // instalace jen jednou
+            Db::migrate();
+        }
+        $user = Config::installed() ? Auth::user() : null;
+        if ($user) I18n::set($_SERVER['HTTP_X_LANG'] ?? $user['lang']);
+        // oprávnění se kontroluje dřív než vstupy (nepřihlášený se nedozví nic o tvaru funkce)
+        $auth = $def['auth'];
+        $sess = null;
+        if ($auth !== 'public') {
+            $sess = Auth::session();
+            if (!$sess) throw new ApiError('AUTH');
+            if ($auth === 'user' && !$user) throw new ApiError('FORBIDDEN');
+            if ($auth === 'admin' && !Auth::isAdmin()) throw new ApiError('FORBIDDEN');
+            if (str_starts_with($auth, 'roles:') && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
+        }
+        $args = Schema::check($def['args'], $rawArgs ?? []);
+        if ($sess) {
+            if ($auth === 'race') {
+                $rid = $args['race_id'] ?? throw new \LogicException("$fn: auth race bez race_id");
+                $ok = $sess['kind'] === 'pin' ? $sess['race_id'] === $rid : Auth::canRace($rid);
+                if (!$ok) throw new ApiError('FORBIDDEN');
+            }
+            if ($def['write']) Auth::checkCsrf();
+        }
+        if ($def['write'] && Maintenance::on() && empty($def['maint'])) throw new ApiError('MAINTENANCE');
+
+        if (isset($def['rate']) && Config::installed()) {
+            [$n, $sec, $by] = $def['rate'] + [2 => 'ip'];
+            $key = $fn . '|' . ($_SERVER['REMOTE_ADDR'] ?? 'cli');
+            if (str_starts_with($by, 'ip+')) $key .= '|' . mb_strtolower((string)($args[substr($by, 3)] ?? ''));
+            Throttle::hit($key, $n, $sec);
+        }
+
+        if (!$def['write']) return ($def['run'])($args);
+        return Db::tx(function () use ($def, $args) {
+            $rid = $args['race_id'] ?? null;
+            if ($rid !== null && empty($def['lockOk'])) {
+                $lock = Db::val('SELECT lock_device FROM races WHERE id = ?', [$rid]);
+                if ($lock && ($_SERVER['HTTP_X_DEVICE'] ?? '') !== $lock) throw new ApiError('OFFLINE');
+            }
+            $r = ($def['run'])($args);
+            if ($rid !== null) Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]);
+            return $r;
+        });
+    }
+
+    /** Pro testy. */
+    public static function reset(): void { self::$fns = null; }
+}

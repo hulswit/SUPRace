@@ -1,0 +1,71 @@
+# SUP závody v2 – technický popis
+
+Návrh: [NAVRH.md](NAVRH.md) · etapy: [PLAN.md](PLAN.md) · zadání: [ZADANI.md](ZADANI.md) · pro správce: [NAVOD.md](NAVOD.md).
+
+## Struktura
+
+```
+app/
+  bootstrap.php         verze (APP_VERSION), složka dat (SUP_DATA_DIR → data-path.php → ROOT/data), autoload Sup\ → app/src
+  migrations/NNN_*.php  migrace (vrací fn(PDO)); 001_zaklad = celé schéma jádra
+  lang/cs.php, en.php   texty serveru (chyby)
+  src/Core/             Db (SQLite WAL, tx, migrate), Ulid, Config (data/config.json + tabulka settings), Auth (relace, role, CSRF),
+                        Throttle, Audit, Maintenance (data/maintenance.json), I18n, Page (HTML obal s CSP)
+  src/Api/              Kernel (jediný vstup + oprávnění + kontrola vstupů + údržba + zámek offline + transakce + rev závodu),
+                        Schema (popis vstupů → kontrola i TypeScript typy), ApiError, moduly *Api.php (fns() = popis funkcí)
+  src/Privacy/          Fields (registr polí × pohledy), Privacy::view – jediná cesta osobních údajů do výstupů
+  src/Domain/           doménová logika (2.0: Org)
+public/                 kořen webu: index.php (administrace), api.php, .htaccess, assets/ (sestavené – negenerovat ručně)
+web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, tokens.css), admin/
+tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
+tools/                  gen-api.php (api.gen.ts), package.php (zip)
+```
+
+## API
+
+`POST api.php` s hlavičkami `X-Sup: 2`, `X-CSRF-Token` (u zápisů přihlášených), `X-Lang`, `X-Device` (zařízení časomíry), tělo `{fn, args}`.
+Odpověď `{ok: true, res}`, nebo `{ok: false, code, error, fields}`.
+Kódy chyb: AUTH, CSRF, FORBIDDEN, VALIDATION, NOT_FOUND, CONFLICT, RATE, MAINTENANCE, OFFLINE, UNKNOWN_FN, INSTALLED, NOT_INSTALLED, SERVER.
+
+Každá funkce je popsaná v modulu (`fns()`):
+
+| Klíč | Hodnoty a význam |
+|---|---|
+| `auth` | `public`, `user`, `admin`, `roles:a,b`, `race` (args.race_id + přístup k závodu nebo PIN závodu) |
+| `write` | Zápis: CSRF, údržba, zámek offline, transakce, `races.rev + 1` |
+| `args` | Popis vstupů pro Schema |
+| `ret` | TypeScript typ výsledku |
+| `rate` | `[počet, s, 'ip' / 'ip+pole']` |
+| `pre` | Funguje i před instalací |
+| `maint` | Smí i při údržbě |
+
+Pořadí kontrol:
+1. instalace,
+2. oprávnění (před kontrolou vstupů),
+3. vstupy,
+4. přístup k závodu,
+5. CSRF,
+6. údržba,
+7. limit pokusů,
+8. transakce se zámkem offline.
+
+Po změně API spusťte `npm run build` (spustí `tools/gen-api.php`, `tsc` a `vite build`). Frontend, který API nedožene, neprojde kontrolou typů.
+
+## Vývoj a testy
+
+```
+npm install
+npm run build                         # api.gen.ts + kontrola typů + sestavení do public/assets
+php tests/php/run.php [filtr]         # PHP testy (každý test nad čistou databází)
+npx vitest run                        # testy sdíleného TS (barvy, ULID)
+CHROME_PATH=/usr/bin/google-chrome npx playwright test -c playwright.config.cjs   # e2e (vlastní php -S a .e2e-data)
+php tools/package.php [složka]        # zip sup-zavody-<verze>.zip
+```
+
+## Zásady kódu
+
+- ID = ULID (`Core\Ulid`, `web/shared/ulid.ts`).
+- Osobní údaje ven jen přes `Privacy::view`. Nový sloupec osoby nebo přihlášky musí být v `Privacy\Fields`, jinak test selže.
+- Texty: server `app/lang`, frontend `addTexts(cs, en)` u každé části. Každý text česky i anglicky.
+- UI jen ze sdílených komponent (`web/shared/ui`). Upozornění = `toast()`: dole, 3 s (chyba 5 s), vlastní kontrastní barvy.
+- CSP: bez inline skriptů a stylů v HTML. Boot data jdou v `<script type="application/json" id="boot">`.
