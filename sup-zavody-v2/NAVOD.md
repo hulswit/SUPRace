@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.4**:
+Verze **2.9.5**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -758,6 +758,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.4 na 2.9.5:** Oprava tabule: **Právě dojeto** ukazuje poslední zapsanou rozjížďku – i když byla zapsaná v administraci
+bez startu z časomíry (dřív zůstávala zobrazená stará rozjížďka). **Databáze se nemění.**
 
 **Z verze 2.9.3 na 2.9.4:** **Harmonogram jako v 0.21** – barevná tečka kategorie v seznamu jízd, sloupec **Kontrola** (odpočinek od
 předchozího kola, upozornění na krátkou pauzu, souhrn po kolech), hlídání závodníka ve dvou kategoriích (Sprint i Prone) a počet kol okruhu

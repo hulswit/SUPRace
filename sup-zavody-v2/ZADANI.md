@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.5 ✅ oprava: tabule – Právě dojeto se aktualizuje
 - 2.9.4 ✅ harmonogram jako 0.21 – barvy kategorií, kontrola odpočinku, kola pro každé finále
 - 2.9.3 ✅ výsledky jako 0.21 – výsledková listina, medailisté, export Komplet a Kluby
 - 2.9.2 ✅ trenéři a kluby, odkazy pro kluby
@@ -51,6 +52,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.5 (21. 12. 2026) – oprava: tabule Právě dojeto
+
+- Pokyn: „U tabule se neaktualizuje právě dojeto“.
+- Příčina: heatQueue řadil dojeté rozjížďky podle času startu (at). Rozjížďka zapsaná v administraci (událost result bez hstart) má at = null,
+  spadla na konec a tabule dál ukazovala dřívější odstartovanou rozjížďku.
+- Heats::project vrací u rozjížďky last = čas poslední události tap / hstatus / result (po vynechání nepotvrzených změn); publicRace ho posílá,
+  heatQueue řadí dojeté podle last (pak at, pak číslo jízdy sestupně). Revize závodu se zvedá při každém zápisu, tabule se tedy obnoví.
+- Databáze se nemění. Test: PHP harmonogram „Tabule 2.9.5“.
 
 ## 2.9.4 (21. 12. 2026) – harmonogram: barvy kategorií, hlídání odpočinku, kola finále
 

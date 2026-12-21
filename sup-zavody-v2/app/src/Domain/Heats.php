@@ -707,7 +707,7 @@ final class Heats
         $byId = array_column($starts, null, 'id');
         // výsledky jednotlivých rozjížděk z událostí
         $st = [];
-        foreach ($starts as $s) $st[$s['id']] = ['at' => null, 'order' => [], 'time' => [], 'status' => []];
+        foreach ($starts as $s) $st[$s['id']] = ['at' => null, 'order' => [], 'time' => [], 'status' => [], 'last' => null];
         $events = Db::all('SELECT id, type, at_ms, start_id, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY at_ms, cursor', [$race['id'], $ev['id']]);
         // 2.8.17: veřejný pohled jen s potvrzenými výsledky (změny z časomíry po posledním potvrzení se vynechají)
         if ($skip = Confirm::skip($race, $ev, $settings)) $events = array_values(array_filter($events, fn($e) => !isset($skip[$e['id']])));
@@ -737,7 +737,7 @@ final class Heats
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('heats.started', ['t' => Ld::clock((int)$e['at_ms'])])];
                     break;
                 case 'hcancel':
-                    $x = ['at' => null, 'order' => [], 'time' => [], 'status' => []];
+                    $x = ['at' => null, 'order' => [], 'time' => [], 'status' => [], 'last' => null];
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('heats.start_cancelled')];
                     break;
                 case 'tap':
@@ -768,6 +768,8 @@ final class Heats
                 default:
                     $outcome[$id] = ['kind' => 'ignored', 'msg' => ''];
             }
+            // 2.9.5: čas posledního zápisu výsledku (tabule „Právě dojeto“ – i rozjížďka zapsaná v administraci bez startu)
+            if (in_array($e['type'], ['tap', 'hstatus', 'result'], true)) $x['last'] = max((int)$x['last'], (int)$e['at_ms']);
             unset($x);
         }
         // řádky podle skupin
@@ -837,7 +839,7 @@ final class Heats
             usort($hs, fn($a, $b) => $a->pos <=> $b->pos);
             $outStarts[] = ['id' => $s['id'], 'grp' => $g, 'grp_name' => $groups[$g]['name'], 'gsort' => $groups[$g]['sort'], 'type' => $s['type'], 'round' => (int)$s['round'], 'heat' => (int)$s['heat'],
                 'name' => self::heatName((object)['type' => $s['type'], 'round' => (int)$s['round'], 'heat' => (int)$s['heat']]),
-                'at' => $st[$s['id']]['at'], 'timed' => $cfgs[$g]['timed'] ?? true,
+                'at' => $st[$s['id']]['at'], 'last' => $st[$s['id']]['last'], 'timed' => $cfgs[$g]['timed'] ?? true,
                 'done' => $hs && !array_filter($hs, fn($h) => !self::isDone($h)), 'touched' => (bool)array_filter($hs, fn($h) => self::hasResult($h)) || $st[$s['id']]['at'] !== null,
                 'rows' => array_map(fn($h) => ['id' => $h->entry_id, 'pos' => $h->pos, 'place' => $h->place, 'time' => $h->time, 'status' => $h->status,
                     'mk' => $h->mk ?? ($h->adv === 'Y' ? 'Y' : ''), 'll' => $h->ll], $hs)];
