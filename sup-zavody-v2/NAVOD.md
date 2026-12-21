@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.14**:
+Verze **2.8.15**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -216,6 +216,13 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     - Kategorie: Děti, Open, Sport, ParaSup × ženy a muži, Prone ženy a muži.
     - Sady čísel: Děti – Dívky, Děti – Chlapci, Open – Ženy, Open – Muži, Sport, ParaSup.
   - **Založení pořadatelem:** pořadatel, který závod založí, k němu má rovnou přístup.
+  - **Průvodce nastavením** (od 2.8.15, jako v 0.21): po založení závodu se otevře sám, kdykoli znovu v **Nastavení → Průvodce nastavením**.
+    Kroky: 🏁 **Závod** (údaje a disciplíny) → 🏆 **Rozjížďky** (formát sprintu a technicalu, jen když se jedou) → 🌊 **Long distance**
+    (startovní vlny po kategoriích, jdou nastavit už před přihláškami) → 💳 **Startovné** → ✍ **Přihlášky** (online přihlášky, GDPR) → ✅ **Hotovo**.
+    Každý krok se ukládá tlačítkem **Uložit a pokračovat**, krok jde **přeskočit** nebo se k němu vrátit klepnutím na jeho název nahoře.
+    **Hotovo** ukáže, co ještě chybí (prázdný ceník, správce osobních údajů, číslo účtu – s odkazem na krok), stav online přihlášek
+    s tlačítkem **Otevřít přihlášky** (přepne závod do stavu Přihlášky), odkazy na web závodu a přihlášku s **Kopírovat**
+    a co přijde na řadu v den závodu (harmonogram, PINy časomíry, pořadatelé).
 - **Závod → Přehled:** dlaždice (přihlášeno, ke kontrole, bez čísla, zaplaceno), údaje závodu se stavem online přihlášek,
   **Kompletní export**, odkaz na veřejný web, **Připravenost** (kontrola přihlášek, čísla, platby, souhlasy, týmy štafety – s odkazem na nápravu),
   body vítěze v seriálech, počty podle kategorií a disciplín, poslední změny.
@@ -586,6 +593,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.14 na 2.8.15:** **Průvodce nastavením závodu** – otevře se po založení závodu, jinak v Nastavení → Průvodce nastavením.
+**Databáze se nemění.**
 
 **Z verze 2.8.13 na 2.8.14:** **Dojezd** přehraje zvuk (klakson) a velká verze zabírá **celé okno** – zpět se přepne tlačítkem
 **⇲ Malé** v rohu. **Databáze se nemění.**

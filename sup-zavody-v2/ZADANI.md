@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.15 ✅ průvodce nastavením nového závodu
 - 2.8.14 ✅ zvuk při Dojezdu, velký Dojezd přes celé okno
 - 2.8.13 ✅ tlačítko Dojezd (dřív Čas bez čísla) s přepínačem velké / malé
 - 2.8.12 ✅ vlny para v long distance (para závod vlastní start, jinak se Sportem); zrušení startu maže časy bez čísla
@@ -34,6 +35,21 @@ Přehled verzí:
 
 
 
+
+## 2.8.15 (21. 12. 2026) – průvodce nastavením závodu
+
+- Pokyn: „Pokračuj podle plánu“ – z řádku plánu „Výsledky a nastavení jako v 0.21“ je v této verzi průvodce nastavením nového závodu
+  (jako wizard.js v 0.21); jednotný zápis výsledků a nastavení po sekcích s jedním Uložit přijdou v dalších verzích (Na řadě a tisk už rozjížďky mají).
+- Kroky a texty jako 0.21: Závod 🏁 (včetně disciplín), Rozjížďky 🏆 (jen S/T/PS/PT), Long distance 🌊 (jen L/PL), Startovné 💳, Přihlášky ✍,
+  Hotovo ✅. Každý krok používá stávající editor (RaceForm, FormatForm, WavesEditor, RegSettings part="fees"/"reg"), takže se nic neduplikuje;
+  „Uložit a pokračovat“ uloží a přejde dál, Přeskočit / Zpět, krok drží sessionStorage.
+- Vlny LD jdou nastavit před přihláškami: Ld::project vrací cat_waves (vlny všech kategorií disciplíny, i bez závodníků; para podle druhu závodu).
+  Editor vln je teď samostatná komponenta WavesEditor (stejná v záložce Long distance i v průvodci).
+- Hotovo: chybějící údaje (disciplíny, ceník, číslo účtu při platbě převodem, správce osobních údajů při online přihláškách) s odkazem na krok;
+  stav online přihlášek z raceOverview; Otevřít přihlášky = stav závodu Přihlášky (raceUpdate se stávajícími údaji), když jsou online přihlášky vypnuté,
+  vede na krok Přihlášky; odkazy na web a přihlášku s Kopírovat; den závodu – harmonogram, PINy (Long distance), pořadatelé.
+- Po založení závodu administrace otevře #race/<id>/settings/wizard; v Nastavení je Průvodce první položka.
+- Databáze se nemění. Testy: PHP casomira (cat_waves), e2e – průchod průvodcem (formát, vlna, GDPR, otevření přihlášek, odkaz na chybějící krok).
 
 ## 2.8.14 (21. 12. 2026) – zvuk a Dojezd přes celé okno
 

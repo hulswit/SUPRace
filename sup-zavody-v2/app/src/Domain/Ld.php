@@ -261,8 +261,16 @@ final class Ld
         }
         ksort($waves);
         $waves = array_values(array_map(fn($w) => ['cats' => array_keys($w['cats'])] + $w, $waves));
-        $pw = ($ev['kind'] ?? 'wave') === 'wave' ? self::effWaves($race, $ev, $settings)['para'] : '';
-        return ['rows' => $out, 'free' => array_values($free), 'waves' => $waves, 'closed' => $closed, 'outcome' => $outcome, 'para_wave' => $pw];
+        // 2.8.15: vlny všech kategorií disciplíny (i bez přihlášených) – průvodce a záložka Long distance je nastaví předem
+        $pw = ''; $cw = [];
+        if (($ev['kind'] ?? 'wave') === 'wave') {
+            $eff = self::effWaves($race, $ev, $settings);
+            $pw = $eff['para'];
+            $prone = in_array($ev['code'], Template::PRONE, true);
+            foreach (Db::all('SELECT id, prone FROM categories WHERE race_id = ? ORDER BY sort', [$race['id']]) as $c)
+                if ((bool)$c['prone'] === $prone) $cw[$c['id']] = $eff['waves'][$c['id']] ?? 1;
+        }
+        return ['rows' => $out, 'free' => array_values($free), 'waves' => $waves, 'closed' => $closed, 'outcome' => $outcome, 'para_wave' => $pw, 'cat_waves' => (object)$cw];
     }
 
     /** Pořadí v kategoriích (jako 0.21): s výsledkem podle výsledného času, pak DNF, DSQ, DNS, na trati, na startu. */
