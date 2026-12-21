@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.6**:
+Verze **2.8.7**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -567,6 +567,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.6 na 2.8.7:** Oprava mobilní časomíry (jako 0.21.54): po startu vlny nebo rozjížďky klepnutím na velké **START**
+se zvednutí prstu už nepropíše na tlačítko či závodníka, který se mezitím objevil pod prstem. **Databáze se nemění.**
 
 **Z verze 2.8.5 na 2.8.6:** **Para závod jako v 0.21** – záložka Para s časovanými jízdami (start, cíl klepnutím nebo číslem,
 zápis časů a stavů v tabulce, průběžné pořadí, startovky), Long distance para, výsledky a celkové pořadí; nová sekce **Nastavení → Para**

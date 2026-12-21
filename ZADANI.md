@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.7 ✅ oprava: klepnutí na START v časomíře už neprokliká na tlačítko pod prstem
 - 2.8.6 ✅ para závod jako 0.21 (záložka Para s měřením a zápisem v tabulce, Nastavení → Para)
 - 2.8.5 ✅ parametry kvality startovního pole v seriálu a rankingu jako 0.21 (sbalitelné, náhled křivky)
 - 2.8.4 ✅ veřejný web na hlavní adrese, administrace na /administrace
@@ -26,6 +27,16 @@ Přehled verzí:
 
 
 
+
+## 2.8.7 (21. 12. 2026) – oprava prokliknutí po startu
+
+- Pokyn: „V mobilní časomíře máme stejný problém, jako jsme řešili ve staré verzi. Po startu rozjížďky nebo vlny kliknutím na tlačítko start
+  se zároveň stiskne i skryté tlačítko v místě kliknutí pod tlačítkem start.“
+- Příčina: START odpaluje už při dotyku (pointerdown, kvůli přesnosti času), odpočet zmizí a click vzniklý zvednutím prstu dopadne na prvek,
+  který se pod prstem mezitím objevil (u rozjížďky závodník – zapsal se jako první v cíli).
+- Rozhodnutí (jako 0.21.54): clickShield() v web/timing/common.tsx – neviditelná vrstva přes obrazovku spolkne pointerup / touchend / click
+  a zmizí 450 ms po zvednutí prstu (nejpozději za 3 s). Tlačítko START reaguje i na click (klávesnice), dvojí odpálení hlídá příznak.
+- Test: e2e časomíry a rozjížděk klepou skutečným dotykem (page.tap); bez štítu test rozjížděk selže (označený závodník), se štítem projde.
 
 ## 2.8.6 (21. 12. 2026) – para závod jako 0.21
 
