@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.9**:
+Verze **2.9.10**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -622,6 +622,13 @@ Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, M
   - stránka se sama obnovuje (po 20 s), přepíná CZ / EN, tlačítko Přihlásit se vede na přihlášku, je-li otevřená;
   - `&embed=1` skryje hlavičku pro vložení do jiného webu (iframe); `zavod.php` bez zkratky je seznam závodů.
   - Závod ve fázi **Příprava** se nezobrazuje.
+  - **Živě a rozjížďky (od 2.9.10 jako 0.21):** v den závodu pruh **Živě** (co je na vodě a na řadě s časem startu, kolik je na trati
+    long distance, tlačítko **Sledovat výsledky**). **Rozjížďky:** disciplína, **Po kategoriích / Podle harmonogramu**, karty rozjížděk
+    (#pořadí, název, skupina, čas, *Na řadě* orámovaná, *dojeto*, *bude nasazeno*; pořadí, čas a značky postupu **Q**, **q**, **q?**, **→ A**,
+    **LL**), **📍 Sledovat aktuální** (stránka se drží u rozjížďky na řadě), **📺 Tabule**. **Long distance živě:** vlny s během času (zastaví se,
+    když jsou všichni v cíli), start a počet v cíli, výběr kategorie, **Vše / V cíli / Na trati / Nedokončili**, tabulky se ztrátou.
+    **Mobilní / Plná verze** (v mobilní jsou karty rozjížděk sbalené, rozbalená je ta na řadě a ta s hledaným závodníkem; pamatuje se).
+    Při hledání se u záložek, kde je hledaný závodník, ukáže 🔍.
   - **Výsledky (od 2.9.9 jako 0.21):** pohledy disciplín, **🏆 Celkově** s vysvětlením pravidel, **♿ Para** (para závod – para disciplíny
     a para celkově zvlášť, v disciplínách se para skupiny nezobrazují), **🔁 Štafeta** (číslo týmu, tým a členové, výsledek, ztráta)
     a **🏅 Soutěž klubů** (pravidla, body po disciplínách, kluby mimo soutěž). Tabulky: pořadí, číslo, jméno s klubem a vlajkou,
@@ -799,6 +806,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.9 na 2.9.10:** **Živě a rozjížďky na veřejném webu jako v 0.21** – pruh Živě, rozjížďky po kategoriích i podle harmonogramu
+se značkami postupu, Sledovat aktuální, long distance s vlnami a filtry, mobilní verze, 🔍 u záložek při hledání. **Databáze se nemění.**
 
 **Z verze 2.9.8 na 2.9.9:** **Výsledky na veřejném webu jako v 0.21** – Celkově s pravidly, Para, Štafeta, Soutěž klubů s pravidly,
 výběr státní příslušnosti (redukované pořadí s původním umístěním), podkategorie a penalizace v tabulkách, odkaz na zvolený pohled.

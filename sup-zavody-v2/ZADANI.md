@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.10 ✅ veřejný web: živě a rozjížďky jako 0.21
 - 2.9.9 ✅ veřejný web: výsledky jako 0.21
 - 2.9.8 ✅ čitelný záznam změn jako 0.21
 - 2.9.7 ✅ denní souhrny pořadatelům, upozornění trenérům a správcům
@@ -56,6 +57,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.10 (22. 12. 2026) – veřejný web: živě a rozjížďky jako 0.21
+
+- Jen frontend (`web/web/main.tsx`, `web.css`): LiveStrip (den závodu nebo stav Probíhá, ne v iframe), Heats (Po kategoriích / Podle harmonogramu
+  v localStorage `sup2-hmode`, plánovaná kola jako karty, Sledovat aktuální `sup2-follow-cur` = scrollIntoView karty na řadě), HeatCard (Mk: Q, q, q?, →X, LL;
+  sbalování v mobilní verzi), WhoStack (jméno a pod ním klub), LdLive (vlny s hodinami, filtr kategorie a stavu, ztráta od vítěze kategorie),
+  přepínač Mobilní / Plná verze (`sup2-mobile`, výchozí podle šířky), 🔍 u záložek podle hledání.
 
 ## 2.9.9 (22. 12. 2026) – veřejný web: výsledky jako 0.21
 
