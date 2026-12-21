@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.9 ✅ veřejný web: výsledky jako 0.21
 - 2.9.8 ✅ čitelný záznam změn jako 0.21
 - 2.9.7 ✅ denní souhrny pořadatelům, upozornění trenérům a správcům
 - 2.9.6 ✅ upozornění jako 0.21 – zvoneček, push notifikace, e-maily, zpráva účastníkům
@@ -55,6 +56,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.9 (22. 12. 2026) – veřejný web: výsledky jako 0.21
+
+- Veřejný web dokončujeme podle 0.21 ve čtyřech krocích: 2.9.9 výsledky, 2.9.10 živě a rozjížďky, 2.9.11 tabule, 2.9.12 kalendář.
+- `PublicApi`: v redukovaném pořadí zůstává `orig` (původní umístění), celkové pořadí nese `series` a `weights` (text pravidel), skupiny `para`,
+  soutěž klubů `count`, `cats`, `fill` a efektivní stát uzavřené soutěže. Soutěž klubů veřejně dál jen kluby a body (bez jmen).
+- `web/web/main.tsx`: Results – pohledy disciplín (bez para skupin v para závodě), Celkově, Para, Štafeta, Soutěž klubů; výběr státu;
+  GroupTable s podkategorií, penalizací, LL, původním umístěním a pořadím podkategorií; RelayTable; adresa podle pohledu (tab, d, nat).
 
 ## 2.9.8 (22. 12. 2026) – čitelný záznam změn (jako 0.21)
 

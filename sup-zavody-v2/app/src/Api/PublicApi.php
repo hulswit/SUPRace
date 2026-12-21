@@ -19,17 +19,17 @@ use Sup\Domain\Schedule;
 final class PublicApi
 {
     private const PERSON = '{ bib: number | null; name: string | null; club: string | null; nat: string | null; cat: string; sub: string | null; color: string; team?: boolean; prof?: string }';
-    public const ROW = '{ id: string; rank: number | null; pos: number | null; status: string; res: string; gap: string; fin: string; pts: number | null; ll: boolean; pen?: number }';
-    private const GROUP = '{ key: string; name: string; complete: boolean; rows: ' . self::ROW . '[]; subs?: { sub: string; rows: { id: string; rank: number | null; overall: number | null; status: string; res: string }[] }[] }';
+    public const ROW = '{ id: string; rank: number | null; pos: number | null; status: string; res: string; gap: string; fin: string; pts: number | null; ll: boolean; pen?: number; orig?: number | null }';
+    private const GROUP = '{ key: string; name: string; complete: boolean; para?: boolean; rows: ' . self::ROW . '[]; subs?: { sub: string; rows: { id: string; rank: number | null; overall: number | null; status: string; res: string }[] }[] }';
     public const RACE = '{ race: { slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; description: string; public_url: string; external: boolean; country: string }; '
         . 'org: { name: string; color: string; ink: string; accent: string }; rev: number; now: number; reg_open: boolean; cups_fq: { name: string; short: string; main: boolean; est: boolean; tables: { table: string; n: number; v: number }[] }[]; '
         . 'people: Record<string, ' . self::PERSON . '>; entries: { id: string; events: string[] }[]; '
-        . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
-        . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; '
+        . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; series: number[]; weights: Record<string, number>; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
+        . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; series: number[]; weights: Record<string, number>; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; '
         . 'heats: { code: string; name: string; base: string; starts: { id: string; seq: number; time: string; grp_name: string; name: string; type: string; round: number; heat: number; done: boolean; at: number | null; last: number | null; '
         . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: string; mk: string; ll: boolean }[] }[]; planned: { seq: number; time: string; grp_name: string; name: string }[] }[]; '
         . 'ld: { code: string; name: string; kind: string; closed: boolean; waves: { wave: number; start: number | null; count: number; course: number; cats: string[] }[]; '
-        . 'rows: { id: string; cat: string; cat_name: string; wave: number; state: string; start: number | null; fin: number | null; net: number | null; result: number | null; rank: number | null; status: string; pen: number }[] }[] ; cup: { complete: boolean; discs: string[]; nat: string; min: number; clubs: { club: string; rank: number | null; eligible: boolean; total: number; started: number; sums: Record<string, number> }[] } | null }';
+        . 'rows: { id: string; cat: string; cat_name: string; wave: number; state: string; start: number | null; fin: number | null; net: number | null; result: number | null; rank: number | null; status: string; pen: number }[] }[] ; cup: { complete: boolean; discs: string[]; nat: string; min: number; count: number; cats: number; fill: number; clubs: { club: string; rank: number | null; eligible: boolean; total: number; started: number; sums: Record<string, number> }[] } | null }';
 
     private static function race(string $slug): array
     {
@@ -68,7 +68,7 @@ final class PublicApi
         if (count($nats) > 1) foreach ($nats as $n) {
             $r = Results::reduced($race, $res, $people, $n['nat']);
             unset($r['nat']);
-            $r = self::hideSubs($r, $people);
+            $r = self::hideSubs($r, $people, true);   // 2.9.9: původní umístění (v závorce) jako 0.21
             $vis = function (array $groups) use ($people) { foreach ($groups as &$g) $g['rows'] = array_values(array_filter($g['rows'], fn($x) => $people[$x['id']]['consent'] ?? false)); return array_values(array_filter($groups, fn($g) => $g['rows'])); };
             foreach ($r['events'] as &$e) $e['groups'] = $vis($e['groups']);
             unset($e);
@@ -115,26 +115,27 @@ final class PublicApi
     {
         $c = \Sup\Domain\ClubCup::compute($race);
         if (!$c || !$c['clubs']) return null;
-        return ['complete' => $c['complete'], 'discs' => $c['cfg']['discs'], 'nat' => $c['cfg']['nat'], 'min' => $c['cfg']['min'],
+        return ['complete' => $c['complete'], 'discs' => $c['cfg']['discs'], 'nat' => (string)($c['cfg']['nat_eff'] ?? $c['cfg']['nat']), 'min' => $c['cfg']['min'],
+            'count' => $c['cfg']['count'], 'cats' => $c['cfg']['cats'], 'fill' => $c['cfg']['fill'],
             'clubs' => array_map(fn($x) => ['club' => $x['club'], 'rank' => $x['rank'], 'eligible' => $x['eligible'], 'total' => $x['total'], 'started' => $x['started'],
                 'sums' => (object)array_map(fn($d) => $d['sum'], $x['discs'])], $c['clubs'])];
     }
 
     /** Podkategorie prozrazují věk: závodník bez souhlasu se zveřejněním v nich není vidět (místa ostatních zůstávají, jak jsou). */
-    private static function hideSubs(array $res, array $people): array
+    private static function hideSubs(array $res, array $people, bool $orig = false): array
     {
-        $f = function (array $groups) use ($people) {
+        $f = function (array $groups) use ($people, $orig) {
             foreach ($groups as &$g) {
                 foreach ($g['subs'] ?? [] as $k => $sub) $g['subs'][$k]['rows'] = array_values(array_filter($sub['rows'], fn($r) => $people[$r['id']]['consent'] ?? false));
                 if (isset($g['subs'])) $g['subs'] = array_values(array_filter($g['subs'], fn($x) => $x['rows']));
-                foreach ($g['rows'] as &$r) unset($r['sum'], $r['val'], $r['orig']);
+                foreach ($g['rows'] as &$r) { unset($r['sum'], $r['val'], $r['parts']); if (!$orig) unset($r['orig']); }
                 unset($r);
             }
             return $groups;
         };
         foreach ($res['events'] as &$e) $e['groups'] = $f($e['groups']);
         unset($e);
-        if ($res['overall']) $res['overall'] = ['discs' => $res['overall']['discs'], 'groups' => $f($res['overall']['groups'])];
+        if ($res['overall']) $res['overall'] = ['discs' => $res['overall']['discs'], 'series' => array_values($res['overall']['series'] ?? []), 'weights' => (object)($res['overall']['weights'] ?? []), 'groups' => $f($res['overall']['groups'])];
         if (!empty($res['para'])) $res['para'] = ['discs' => $res['para']['discs'], 'groups' => $f($res['para']['groups'])];
         else $res['para'] = null;
         return $res;

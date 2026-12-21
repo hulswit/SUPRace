@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.8**:
+Verze **2.9.9**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -622,6 +622,11 @@ Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, M
   - stránka se sama obnovuje (po 20 s), přepíná CZ / EN, tlačítko Přihlásit se vede na přihlášku, je-li otevřená;
   - `&embed=1` skryje hlavičku pro vložení do jiného webu (iframe); `zavod.php` bez zkratky je seznam závodů.
   - Závod ve fázi **Příprava** se nezobrazuje.
+  - **Výsledky (od 2.9.9 jako 0.21):** pohledy disciplín, **🏆 Celkově** s vysvětlením pravidel, **♿ Para** (para závod – para disciplíny
+    a para celkově zvlášť, v disciplínách se para skupiny nezobrazují), **🔁 Štafeta** (číslo týmu, tým a členové, výsledek, ztráta)
+    a **🏅 Soutěž klubů** (pravidla, body po disciplínách, kluby mimo soutěž). Tabulky: pořadí, číslo, jméno s klubem a vlajkou,
+    podkategorie, výsledek s penalizací, ztráta; pořadí podkategorií rozbalitelné s celkovým umístěním. **Státní příslušnost** – redukované
+    pořadí státu (umístění přečíslovaná, v závorce původní). Adresa se mění podle pohledu (`&tab=res&d=L&nat=SVK`), jde poslat dál.
 - **Tabule** `tabule.php?z=<zkratka>&d=S` (disciplína S, T, L, PS…) pro televizi nebo projektor, celá obrazovka F11:
   na vodě, na řadě, právě dojeto a střídání výsledků (po 10 s, `&s=15` mění interval); u long distance vlny s časem a poslední v cíli.
   V rohu je QR kód na web závodu. Na notebooku bez internetu funguje stejně (adresa notebooku z karty Zařízení).
@@ -794,6 +799,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.8 na 2.9.9:** **Výsledky na veřejném webu jako v 0.21** – Celkově s pravidly, Para, Štafeta, Soutěž klubů s pravidly,
+výběr státní příslušnosti (redukované pořadí s původním umístěním), podkategorie a penalizace v tabulkách, odkaz na zvolený pohled.
+**Databáze se nemění.**
 
 **Z verze 2.9.7 na 2.9.8:** **Čitelný záznam změn** jako v 0.21 – akce česky, koho se týká, u úprav jen změněné údaje „staré → nové“,
 filtr skupin a závodu; v přehledu závodu poslední změny čitelně a celý záznam závodu i pro pořadatele; čitelný export. Starší záznamy
