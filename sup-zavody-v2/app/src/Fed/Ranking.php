@@ -305,7 +305,7 @@ final class Ranking
     {
         $tables = [];
         foreach ($R['tables'] as $t => $rows) {
-            $tables[] = ['name' => $t, 'rows' => array_map(fn($r) => ['rank' => $r['rank'], 'name' => $r['pub'] ? $r['name'] : null, 'club' => $r['pub'] ? $r['club'] : '',
+            $tables[] = ['name' => $t, 'rows' => array_map(fn($r) => ['rank' => $r['rank'], 'name' => $r['pub'] ? $r['name'] : null, 'prof' => $r['pub'] ? Profiles::linkOf((string)$r['p']) : '', 'club' => $r['pub'] ? $r['club'] : '',
                 'nat' => $r['pub'] ? $r['nat'] : '', 'pts' => $r['pts'], 'd' => $r['d'], 'base' => $r['base'] !== null && !$r['pts'], 'res' => $r['res']], $rows)];
         }
         return ['ref' => $R['ref'], 'from' => $R['from'], 'weeks' => $R['weeks'], 'best' => $R['best'] ?? 6, 'races' => $R['races'], 'tables' => $tables];

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.0 ✅ veřejné profily závodníků (etapa 2.9 – profily a účty)
 - 2.8.26 ✅ oprava: schéma kol u formátu B
 - 2.8.25 ✅ formát sprint / technical jako 0.21 včetně schématu kol
 - 2.8.24 ✅ oprava: štafeta ve výsledcích administrace a exportu
@@ -46,6 +47,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.0 (21. 12. 2026) – profily závodníků
+
+- Pokyn: „Jdeme na profily a účty závodníků a účty trenérů.“ Odpovědi: e-maily přes SMTP z Nastavení (heslo šifrovaně, z 0.21 se nepřenáší);
+  trenér jako 0.21 (účet závodníka požádá o správu klubu, správce schválí; plus odkaz pro klub bez účtu); převést účty závodníků a trenéry z 0.21;
+  pořadí profil → účet → trenér, každá část jako samostatná verze.
+- 2.9.0 podle 0.21 Race\Profiles a profile.js: Fed\Profiles (index z konečných potvrzených výsledků se souhlasem ze všech veřejných závodů i mimo
+  aplikaci, nadcházející přihlášky se souhlasem, body ze seriálů, osoby spojené přes fed_links, otisk HMAC v adrese, cache po jazycích),
+  API publicProfile a publicPeople; web/web/profile.tsx (profil, hledání), záložka Závodníci, odkazy ze jmen (publicRace people.prof, seriály, ranking).
+- Fotky přijdou s účtem závodníka (2.9.1). Databáze se nemění. Testy: PHP profily (souhlas, DNS, bez ročníku a kontaktů, hledání, odkazy),
+  e2e h-verejny-web (odkaz z výsledků, profil, hledání).
 
 ## 2.8.26 (21. 12. 2026) – schéma kol formátu B
 

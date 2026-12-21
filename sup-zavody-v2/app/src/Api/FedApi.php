@@ -7,6 +7,7 @@ use Sup\Core\Audit;
 use Sup\Core\Auth;
 use Sup\Core\Config;
 use Sup\Core\Db;
+use Sup\Core\I18n;
 use Sup\Core\Ulid;
 use Sup\Domain\Races;
 use Sup\Fed\Calendar;
@@ -33,13 +34,13 @@ final class FedApi
     private const RULES = '{ disc: number; all: number; min: number; para: boolean; open: number; sport: number; fq: ' . self::FQ . ' }';
     private const LABEL = '{ id: string; slug: string; name: string; year: number; short: string; main: boolean; final: boolean; pts: number; sport: number; fq: boolean; est: boolean }';
     private const RES = '{ r: string; d: string; v: number; pl: number; c: number }';
-    private const TROW = '{ rank: number; p?: string; name: string | null; club: string; year?: number | null; nat: string; member?: string; pub?: boolean; sport?: boolean; sum: number; res: ' . self::RES . '[] }';
+    private const TROW = '{ rank: number; p?: string; prof?: string; name: string | null; club: string; year?: number | null; nat: string; member?: string; pub?: boolean; sport?: boolean; sum: number; res: ' . self::RES . '[] }';
     private const TABLE = '{ pool: string; disc: string; cls: string; base: string; n: number; rows: ' . self::TROW . '[] }';
     private const FQV = '{ date: string | null; est: boolean; top: number; exp: number; open: number; sport: number; tables: { table: string; n: number; v: number; sum?: number; ref?: number; x?: number; base?: number; bonus?: number; cap?: number; top?: { name: string; pub: boolean; no: number | null; pts: number }[] }[] }';
     private const SRACE = '{ id: string; slug: string; name: string; date_from: string; date_to: string; place: string; status: string; final: boolean; open: number; sport: number; external: boolean; mode: string; fq: ' . self::FQV . ' | null; para_conflict: boolean; st: Record<string, string>; results: number; imported: number; also: { slug: string; name: string; short: string; main: boolean; final: boolean; pts: number }[] }';
     private const SDATA = '{ series: { id: string; slug: string; name: string; year: number; status: string; rules: ' . self::RULES . '; short: string; main: boolean; points: { id: string; name: string; kind: string } | null; recalc_at: number | null }; races: ' . self::SRACE . '[]; tables: ' . self::TABLE . '[]; subs: string[] }';
     private const PSV = '{ id: string; name: string; descr: string; kind: string; default: boolean; tail: string; row: number[]; ref: number | null; values: number[]; places: number; sample: { value: number; pts: number[] }[]; series: { id: string; name: string; year: number; status: string }[]; locked: boolean; builtin: boolean }';
-    private const RROW = '{ rank: number; pos?: number; p?: string; name: string | null; club: string; nat: string; year?: number | null; member?: string; pub?: boolean; pts: number; all?: number; n?: number; d: Record<string, number>; base: number | null | boolean; res: { r: string; d: string; pl: number; v: number; c: number }[]; nrank?: number }';
+    private const RROW = '{ rank: number; pos?: number; p?: string; prof?: string; name: string | null; club: string; nat: string; year?: number | null; member?: string; pub?: boolean; pts: number; all?: number; n?: number; d: Record<string, number>; base: number | null | boolean; res: { r: string; d: string; pl: number; v: number; c: number }[]; nrank?: number }';
     private const CAL = '{ id: string; slug: string; name: string; name_en: string | null; date_from: string; date_to: string; place: string; country: string; status: string; external: boolean; hidden: boolean; desc: string; web: string; discs: string[]; reg: { open: boolean; until: string } | null; count: number; results: boolean; cups: { id: string; slug: string; name: string; year: number; short: string; main: boolean; final: boolean; pts: number; sport: number; fq: boolean; est: boolean; fqt: { table: string; n: number; v: number }[] }[]; organizers?: string[] }';
     private const EXTROW = '{ id: string; disc: string; group: string; place: number | null; status: string; name: string; year: number | null; club: string; member: string; nat: string; time: string; person_id: string | null }';
     private const PREV = '{ line: number; err: string; disc: string; group: string; place: number | null; status: string; time: string; name: string; year: string; club: string; mem: string; nat: string; reg: { st: string; pid?: string; name?: string; year?: number | null; club?: string; m?: string; picked?: boolean; cands?: { pid: string; name: string; year: number | null; club: string; m: string; why: string }[] } | null; pts: { s: string; v: number; note: string }[] }';
@@ -817,6 +818,22 @@ final class FedApi
                     $P['tables'] = array_map(fn($k, $v) => ['name' => $k, 'rows' => $v], array_keys($T), $T);
                     return $P + ['today' => date('Y-m-d'), 'date' => $d ?? '', 'nat' => $nat, 'nats' => $nats];
                 },
+            ],
+            // 2.9.0: veřejné profily závodníků (jako 0.21 zavodnik.php) – bez ročníku, členského čísla a kontaktů
+            'publicProfile' => [
+                'auth' => 'public', 'rate' => [1200, 600],
+                'args' => ['p' => ['type' => 'string', 'max' => 120]],
+                'ret' => '{ hid: string; slug: string; name: string; club: string; nat: string; grp: string; sub: string; since: number | null; last: string | null; '
+                    . 'stats: { races: number; starts: number; wins: number; podiums: number; seasons: number }; '
+                    . 'upcoming: { date: string; date_to: string; race: string; slug: string; place: string; grp: string; no: number | null; discs: string[] }[]; '
+                    . 'rows: { date: string; race: string; slug: string; ext: boolean; disc: string; grp: string; sub: string; place: number | null; st: string; res: string; pts: { s: string; v: number; m: boolean }[] }[] }',
+                'run' => fn(array $a) => \Sup\Fed\Profiles::find($a['p']) ?? throw new ApiError('NOT_FOUND', I18n::t('prof.not_found')),
+            ],
+            'publicPeople' => [
+                'auth' => 'public', 'rate' => [600, 600],
+                'args' => ['q' => ['type' => 'string', 'max' => 80]],
+                'ret' => '{ rows: { slug: string; name: string; club: string; nat: string; starts: number; last: string | null; next: string }[] }',
+                'run' => fn(array $a) => ['rows' => mb_strlen(trim($a['q'])) < 2 ? [] : \Sup\Fed\Profiles::search($a['q'])],
             ],
             'publicExt' => [
                 'auth' => 'public', 'rate' => [1200, 600],

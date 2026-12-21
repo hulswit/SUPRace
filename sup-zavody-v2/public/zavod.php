@@ -10,4 +10,6 @@ if ($slug !== '' && \Sup\Core\Config::installed()) {
     \Sup\Core\Db::migrate();
     $ext = (bool)\Sup\Core\Db::val('SELECT external FROM races WHERE slug = ?', [$slug]);
 }
-\Sup\Core\Page::render('web', $slug !== '' ? 'Závod' : 'Závody', ['slug' => $slug, 'ext' => $ext]);
+// 2.9.0: zavod.php?p=<profil> = veřejný profil závodníka, zavod.php?zavodnici=1 = hledání závodníků
+$prof = preg_replace('/[^a-z0-9-]/', '', strtolower((string)($_GET['p'] ?? '')));
+\Sup\Core\Page::render('web', $prof !== '' ? 'Závodník' : ($slug !== '' ? 'Závod' : 'Závody'), ['slug' => $slug, 'ext' => $ext, 'p' => $prof]);

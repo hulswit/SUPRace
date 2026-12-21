@@ -195,6 +195,7 @@ return [
     'heats.bad_start' => 'Neplatná rozjížďka.',
     'heats.b_round' => '{r}. kolo', 'heats.b_again' => 'všichni jedou další kolo (jiné složení)', 'heats.b_by_points' => 'finále podle součtu bodů (nejhorší kolo se škrtá)',
     'heats.b_finals' => 'Finále', 'heats.b_final' => 'Finále {f}', 'heats.b_foot' => 'Formát B: všichni jedou všechna bodovaná kola, body = umístění, nejhorší kolo se škrtá; finále podle bodů. Celkem {h} rozjížděk.',
+    'prof.not_found' => 'Profil nebyl nalezen.',
     'heats.seeded' => 'Nasazeno {p} závodníků do {h} rozjížděk.',
     'heats.moved' => 'Přesunuto: {a} → {b}.',
     'heats.move_none' => 'Závodník v tomto kole není.',

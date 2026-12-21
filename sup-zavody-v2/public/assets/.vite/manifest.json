@@ -1,6 +1,6 @@
 {
-  "_c-common-310tq_V9.js": {
-    "file": "c-common-310tq_V9.js",
+  "_c-common-BsWGzrHr.js": {
+    "file": "c-common-BsWGzrHr.js",
     "name": "common",
     "imports": [
       "_c-index-B3UL-PzB.js"
@@ -70,7 +70,7 @@
     "imports": [
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-common-310tq_V9.js"
+      "_c-common-BsWGzrHr.js"
     ],
     "css": [
       "board.css"
@@ -143,7 +143,7 @@
     "imports": [
       "_c-index-B3UL-PzB.js",
       "_c-fq-CL-zAW7F.js",
-      "_c-common-310tq_V9.js",
+      "_c-common-BsWGzrHr.js",
       "_c-search-2gplcvmV.js"
     ],
     "css": [

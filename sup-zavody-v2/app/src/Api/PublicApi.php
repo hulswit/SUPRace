@@ -18,7 +18,7 @@ use Sup\Domain\Schedule;
  */
 final class PublicApi
 {
-    private const PERSON = '{ bib: number | null; name: string | null; club: string | null; nat: string | null; cat: string; sub: string | null; color: string; team?: boolean }';
+    private const PERSON = '{ bib: number | null; name: string | null; club: string | null; nat: string | null; cat: string; sub: string | null; color: string; team?: boolean; prof?: string }';
     public const ROW = '{ id: string; rank: number | null; pos: number | null; status: string; res: string; gap: string; fin: string; pts: number | null; ll: boolean; pen?: number }';
     private const GROUP = '{ key: string; name: string; complete: boolean; rows: ' . self::ROW . '[]; subs?: { sub: string; rows: { id: string; rank: number | null; overall: number | null; status: string; res: string }[] }[] }';
     public const RACE = '{ race: { slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; description: string; public_url: string; external: boolean; country: string }; '
@@ -52,8 +52,10 @@ final class PublicApi
         $en = I18n::lang() === 'en';
         $people = Results::people($race, 'public');
         $pub = [];
+        $pid = array_column(Db::all('SELECT id, person_id FROM entries WHERE race_id = ?', [$race['id']]), 'person_id', 'id');
         foreach ($people as $id => $p) $pub[$id] = ['bib' => $p['bib'], 'name' => $p['first'] !== null ? trim($p['last'] . ' ' . $p['first']) : null, 'club' => $p['club'], 'nat' => $p['nat'],
-            'cat' => (string)$p['cat'], 'sub' => $p['sub'] !== $p['code'] ? $p['sub'] : null, 'color' => $p['color']];
+            'cat' => (string)$p['cat'], 'sub' => $p['sub'] !== $p['code'] ? $p['sub'] : null, 'color' => $p['color']]
+            + ($p['first'] !== null ? ['prof' => \Sup\Fed\Profiles::linkOf($pid[$id] ?? null)] : []);   // 2.9.0: odkaz na profil jen u zveřejněného jména
         // týmy štafety: název veřejně, členové jen se souhlasem
         foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'relay'", [$race['id']]) as $rev)
             foreach (Relay::teams($race, $rev) as $t) $pub[$t['id']] = ['bib' => $t['bib'], 'name' => $t['name'], 'club' => implode(', ', array_map(fn($m) => ($people[$m['id']]['last'] ?? null) ?? ('#' . ($m['bib'] ?? '?')), $t['members'])),

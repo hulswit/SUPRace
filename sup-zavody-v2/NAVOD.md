@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.26**:
+Verze **2.9.0**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -605,6 +605,19 @@ Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, M
 Co je veřejně vidět: jméno, klub a stát jen se souhlasem se zveřejněním, jinak jen startovní číslo; ročník, kontakty a poznámky nikdy.
 Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by věk), jeho umístění se ale počítá.
 
+## Profily závodníků (od 2.9.0, jako 0.21)
+
+- **Veřejný profil** `zavod.php?p=<jméno-otisk>`: hlavička (jméno, klub, stát, kategorie, od které sezóny závodí, poslední start; počet závodů,
+  startů, vítězství a umístění na pódiu), **Přihlášky na závody** (nadcházející závody s disciplínami a startovním číslem) a **Historie výsledků**
+  se sezónami a disciplínami – datum, závod, disciplína, kategorie, pořadí (1.–3. barevně, DNF / DSQ), čas a **body ze seriálů** (hlavní seriál tučně).
+  **Sdílet profil**, **Stáhnout CSV**, **Nahlásit chybu**.
+- **Závodníci** (záložka veřejného kalendáře, `zavod.php?zavodnici=1`): hledání podle jména nebo klubu (bez háčků a čárek).
+- **Odkazy na profil:** jména ve výsledcích a přihláškách webu závodu, v seriálech a rankingu (jen u zveřejněných jmen).
+- **Co v profilu je:** jen konečné a potvrzené výsledky se souhlasem se zveřejněním (u přihlášky; u závodu mimo aplikaci podle importu), ze všech
+  veřejných závodů včetně závodů mimo aplikaci; DNS se nezobrazuje. Osoby spojené v seriálech (stejný závodník) mají jeden profil.
+  **Nikdy:** ročník, členské číslo, kontakty, poznámky, para třída. Adresa obsahuje jen otisk – nic z ní nejde zjistit.
+- Profil závodníka bez souhlasu neexistuje; přihlášený bez výsledků se souhlasem má profil s přihláškami.
+
 ## Federace (od 2.6.0)
 
 Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking, Bodování. Pravidla výpočtu jsou stejná jako v 0.21.
@@ -666,6 +679,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.26 na 2.9.0:** **Veřejné profily závodníků** – historie výsledků, přihlášky na závody, hledání závodníků (záložka Závodníci)
+a odkazy ze jmen ve výsledcích, seriálech a rankingu. Další na řadě: účty závodníků (2.9.1) a trenéři (2.9.2). **Databáze se nemění.**
 
 **Z verze 2.8.25 na 2.8.26:** Oprava: **Schéma kol u formátu B** – okno má sloupce bodovaných kol a finále a jdou v něm nastavit hodnoty kategorie
 (i formát A); dřív se zmenšilo jen na jeden řádek. **Databáze se nemění.**

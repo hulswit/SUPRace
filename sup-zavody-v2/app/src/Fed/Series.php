@@ -358,6 +358,7 @@ final class Series
                 $row['name'] = $pub ? $row['name'] : null;
                 $row['club'] = $pub ? $row['club'] : '';
                 $row['nat'] = $pub ? $row['nat'] : '';
+                $row['prof'] = $pub ? Profiles::linkOf((string)$row['p']) : '';   // 2.9.0: odkaz na veřejný profil
                 unset($row['year'], $row['member'], $row['p']);
             }
             unset($t, $row);
