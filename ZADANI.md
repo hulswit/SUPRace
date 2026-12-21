@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.10 ✅ čas bez čísla u rozjížděk s měřením a para jízd (časomíra i administrace)
 - 2.8.9 ✅ oprava: nainstalovaná časomíra se starou ikonou (manifest bez mezipaměti, úklid starých ikon)
 - 2.8.8 ✅ ikony PWA – administrace a časomíra (administrace nově instalovatelná)
 - 2.8.7 ✅ oprava: klepnutí na START v časomíře už neprokliká na tlačítko pod prstem
@@ -29,6 +30,20 @@ Přehled verzí:
 
 
 
+
+## 2.8.10 (21. 12. 2026) – čas bez čísla v rozjížďkách
+
+- Pokyn: „U rozjížděk s měřením času v mobilní časomíře také přidej tlačítko na zaznamenání času bez čísla s přiřazením čísla později.
+  Ukaž mi návrh“ → návrh (3 stavy obrazovky) → „1. dle doporučení 2. Zeptat a zahodit, jen pokud všichni mají čas 3. všude stejné“.
+- Rozhodnutí: čas bez čísla drží místo v dojezdu podle okamžiku klepnutí; přiřazením závodník převezme místo i čas. Uložit
+  s nepřiřazeným časem jen, když má výsledek (místo / čas / stav) každý závodník rozjížďky – pak potvrzení a zahození; jinak
+  hláška „Přiřaďte čísla…“. Para jízda: čas bez čísla nemá místo, přiřazením se zapíše čas jízdy.
+- Mobil (web/timing/heats.tsx): rozpracovaná rozjížďka má fr (id → okamžik podle hodin serveru), v order položky „fr:…“; štítky
+  v řádku Dojezd, výběr → pruh s Zrušit výběr / Smazat čas, kandidáti čárkovaně. Zpět a Vymazat počítají s časy bez čísla.
+- Administrace (Závod → Para): tlačítko u měření, štítky v prohlížeči (localStorage podle závodu a disciplíny); přiřazení = událost
+  tap s původním okamžikem (at_raw), server spočte čas od startu rozjížďky; čas před startem rozjížďky se odmítne. Když všichni
+  dojeli a zbyly časy, pruh s Zahodit. Zápis výsledků Sprintu / Technicalu v administraci stopky nemá – tam se nemění.
+- Bez změny serveru a databáze. Test: e2e rozjížďky (čas bez čísla → zablokované uložení → přiřazení → smazání).
 
 ## 2.8.9 (21. 12. 2026) – stará ikona časomíry
 

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.9**:
+Verze **2.8.10**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -433,6 +433,13 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
 - **Seznam závodníků:** klepejte v pořadí dojezdu (opětovné klepnutí pořadí zruší, čas od startu se vezme z okamžiku klepnutí),
   tlačítko stavu přepíná DNS → DNF → DSQ. Nahoře „Dojezd: 5 → 3 → …“, klepnutí do 1 s po sobě označí **těsný dojezd**.
 - **Zpět**, **Vymazat**, **ULOŽIT VÝSLEDKY** – uloží celou rozjížďku a přejde na další jízdu. Bez signálu se uložení odešle samo (⏳).
+- **Čas bez čísla** (od 2.8.10, rozjížďky s měřením času a para jízdy): když číslo nestihnete přečíst, klepněte po startu na
+  **⏱ Čas bez čísla** v okamžiku dojezdu. V řádku *Dojezd* se objeví štítek **? 0:52.3**, který **drží místo v pořadí** (kdo dojede
+  po něm, je o místo níž). Číslo přiřadíte později: klepněte na štítek a pak na závodníka – převezme místo i čas. Ve výběru jde čas
+  také **smazat**. **Uložit výsledky** s nepřiřazeným časem nejde, dokud někdo z rozjížďky nemá výsledek (místo, čas nebo stav);
+  když už ho mají všichni, aplikace se zeptá a nepřiřazené časy zahodí. U para jízdy dostane závodník jen čas (pořadí se dopočte).
+  V administraci (Závod → Para) je stejné tlačítko u měření: štítek vyberte a stiskněte **Cíl** u závodníka (v tabulce, na dlaždici
+  nebo číslem) – zapíše se okamžik původního klepnutí. Nepřiřazené časy si administrace pamatuje i po obnovení stránky.
 - **Para** (pohled Para v para závodě): časované jízdy na stejné obrazovce – po startu jízdy klepnutí na závodníka zapíše čas jízdy
   (cíl − start), opětovné klepnutí ho smaže; čas jde zapsat i ručně (m:ss.d). Para long je na téže stránce jako long.
 
@@ -567,6 +574,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.9 na 2.8.10:** **Čas bez čísla** i u rozjížděk s měřením času a u para časovaných jízd (mobilní časomíra
+i Závod → Para v administraci) – viz Časomíra → Rozjížďky. **Databáze se nemění.**
 
 **Z verze 2.8.8 na 2.8.9:** Oprava: nainstalovaná časomíra mohla mít dál **starou ikonu** – prohlížeč si podržel starý manifest
 a na serveru zůstaly staré soubory ikon (FTP nic nemaže). Manifest se teď vždy ověřuje u serveru, odkazy na něj a na ikony nesou číslo
