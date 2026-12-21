@@ -133,6 +133,7 @@ return [
     'timing.bad_data' => 'Neplatný zápis.',
     'timing.bad_entrant' => 'Závodník nejede tuto disciplínu.',
     'ld.voided' => 'Vráceno.',
+    'res.confirmed' => 'Výsledky potvrzeny.', 'res.confirm_pin' => 'Výsledky potvrzuje pořadatel v administraci.',
     'ld.start_dup' => 'Vlna {w} už odstartovala.',
     'ld.started' => 'Vlna {w} odstartovala v {t}.',
     'ld.start_edited' => 'Start vlny {w} opraven.',

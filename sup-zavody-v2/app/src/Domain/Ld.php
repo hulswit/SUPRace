@@ -113,6 +113,8 @@ final class Ld
         $settings ??= json_decode((string)$race['settings'], true) ?: [];
         $rows = self::entrants($race, $ev, $settings);
         $events = Db::all('SELECT id, type, at_ms, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY at_ms, cursor', [$race['id'], $ev['id']]);
+        // 2.8.17: veřejný pohled jen s potvrzenými výsledky (změny z časomíry po posledním potvrzení se vynechají)
+        if ($skip = Confirm::skip($race, $ev, $settings)) $events = array_values(array_filter($events, fn($e) => !isset($skip[$e['id']])));
         $voided = [];
         foreach ($events as $e) if ($e['type'] === 'void') { $d = json_decode($e['data'], true) ?: []; if (!empty($d['ref'])) $voided[$d['ref']] = $e['id']; }
         $starts = []; $free = []; $closed = false; $outcome = [];
@@ -129,6 +131,7 @@ final class Ld
             $id = $e['id'];
             if ($e['type'] === 'void') { $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.voided')]; continue; }
             if (isset($voided[$id])) { $outcome[$id] = ['kind' => 'voided', 'msg' => I18n::t('ld.voided')]; continue; }
+            if ($e['type'] === 'confirm') { $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('res.confirmed')]; continue; }
             $d = json_decode($e['data'], true) ?: [];
             $at = (int)$e['at_ms'];
             $r = $e['entrant_id'] && isset($rows[$e['entrant_id']]) ? $rows[$e['entrant_id']] : null;

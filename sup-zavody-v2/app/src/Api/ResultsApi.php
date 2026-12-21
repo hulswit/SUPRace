@@ -80,13 +80,14 @@ final class ResultsApi
             'resultsCfg' => [
                 'auth' => 'race',
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ sub_min: number; sub_nested: boolean; reduced_nat: string; overall: { on: boolean; discs: ("S" | "T" | "L")[]; points: string; weights: { S: number; T: number; L: number } } }',
+                'ret' => '{ sub_min: number; sub_nested: boolean; reduced_nat: string; confirm: boolean; overall: { on: boolean; discs: ("S" | "T" | "L")[]; points: string; weights: { S: number; T: number; L: number } } }',
                 'run' => fn(array $a) => Results::cfg(json_decode((string)self::race($a['race_id'])['settings'], true) ?: []),
             ],
             'resultsCfgSave' => [
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'sub_min' => ['type' => 'int', 'min' => 0, 'max' => 50], 'sub_nested' => 'bool',
                     'reduced_nat' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => ''],
+                    'confirm' => ['type' => 'bool', 'opt' => true, 'def' => true],
                     'overall' => ['type' => 'object', 'props' => ['on' => 'bool', 'discs' => ['type' => 'array', 'of' => ['type' => 'enum', 'values' => ['S', 'T', 'L']], 'max' => 3],
                         'points' => ['type' => 'string', 'max' => 200], 'weights' => ['type' => 'object', 'props' => ['S' => ['type' => 'int', 'min' => 1, 'max' => 9], 'T' => ['type' => 'int', 'min' => 1, 'max' => 9], 'L' => ['type' => 'int', 'min' => 1, 'max' => 9]]]]]],
                 'ret' => 'null',
@@ -97,7 +98,7 @@ final class ResultsApi
                     if ($nat !== '' && !preg_match('/^[A-Z]{3}$/', $nat)) throw new ApiError('VALIDATION', I18n::t('res.bad_nat'), ['reduced_nat' => I18n::t('res.bad_nat')]);
                     $race = self::race($a['race_id']);
                     $s = json_decode((string)$race['settings'], true) ?: [];
-                    $s['results'] = ['sub_min' => $a['sub_min'], 'sub_nested' => $a['sub_nested'], 'reduced_nat' => $nat, 'overall' => $a['overall']];
+                    $s['results'] = ['sub_min' => $a['sub_min'], 'sub_nested' => $a['sub_nested'], 'reduced_nat' => $nat, 'confirm' => $a['confirm'], 'overall' => $a['overall']];
                     Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE)], 'id = ?', [$race['id']]);
                     Audit::log('results.cfg', $race['id'], $s['results'], $race['id']);
                     return null;

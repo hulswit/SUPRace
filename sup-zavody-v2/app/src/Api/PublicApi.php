@@ -38,8 +38,15 @@ final class PublicApi
         return $r;
     }
 
-    /** Veřejná data závodu. */
+    /** Veřejná data závodu – 2.8.17: výsledky z časomíry jen potvrzené (Domain\Confirm). */
     public static function data(array $race): array
+    {
+        $was = \Sup\Domain\Confirm::$public;
+        \Sup\Domain\Confirm::$public = true;
+        try { return self::build($race); } finally { \Sup\Domain\Confirm::$public = $was; }
+    }
+
+    private static function build(array $race): array
     {
         $settings = json_decode((string)$race['settings'], true) ?: [];
         $en = I18n::lang() === 'en';

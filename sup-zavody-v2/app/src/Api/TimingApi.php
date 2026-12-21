@@ -17,10 +17,10 @@ use Sup\Domain\Ld;
  */
 final class TimingApi
 {
-    public const TYPES = ['start', 'start_edit', 'start_cancel', 'finish', 'assign', 'free_delete', 'time', 'status', 'penalty', 'swap', 'close', 'reopen', 'void', 'hstart', 'hcancel', 'tap', 'hstatus', 'result'];
+    public const TYPES = ['start', 'start_edit', 'start_cancel', 'finish', 'assign', 'free_delete', 'time', 'status', 'penalty', 'swap', 'close', 'reopen', 'void', 'hstart', 'hcancel', 'tap', 'hstatus', 'result', 'confirm'];
     private const NEED_ENTRANT = ['assign', 'time', 'status', 'penalty', 'tap', 'hstatus'];
     private const HEAT_TYPES = ['hstart', 'hcancel', 'tap', 'hstatus', 'result'];
-    private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number }';
+    private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number; conf: "" | "ok" | "wait" }';
     public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave" | "relay"; closed: boolean; waves: { wave: number; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[] }[]; para_wave: "" | "own" | "sport"; cat_waves: Record<string, number> }';
 
     public static function fns(): array
@@ -165,7 +165,10 @@ final class TimingApi
         foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind IN ('wave', 'relay') ORDER BY sort", [$raceId]) as $ev) {
             if ($ev['kind'] === 'relay' && !Db::val('SELECT 1 FROM teams WHERE event_id = ?', [$ev['id']])) continue;
             $p = Ld::project($race, $ev, $settings);
-            unset($p['outcome']);
+            // 2.8.17: potvrzení výsledků z časomíry (jen long distance, ne štafeta)
+            $cf = $ev['kind'] === 'wave' && \Sup\Domain\Confirm::on($race, $settings) ? \Sup\Domain\Confirm::ld($ev, $p['outcome'])['state'] : [];
+            foreach ($p['rows'] as &$r) $r['conf'] = $cf[$r['id']] ?? '';
+            unset($r, $p['outcome']);
             $evs[] = ['id' => $ev['id'], 'code' => $ev['code'], 'name' => $ev['name'], 'name_en' => $ev['name_en'], 'kind' => $ev['kind']] + $p;
         }
         return [
@@ -193,7 +196,7 @@ final class TimingApi
         $results = []; $touched = [];
         foreach ($a['events'] as $e) {
             if (Db::val('SELECT 1 FROM events WHERE id = ?', [$e['id']])) { $results[$e['id']] = ['id' => $e['id'], 'ok' => true, 'kind' => 'dup', 'msg' => '']; $touched[$e['event_id']] = true; continue; }
-            $err = self::check($e, $events);
+            $err = $e['type'] === 'confirm' && (Auth::session()['kind'] ?? '') !== 'user' ? I18n::t('res.confirm_pin') : self::check($e, $events);
             if ($err) { $results[$e['id']] = ['id' => $e['id'], 'ok' => false, 'kind' => 'error', 'msg' => $err]; continue; }
             // čas zařízení opravený o jeho posun; mimo posledních 12 h (nebo z budoucnosti) = čas serveru
             $at = $e['at_raw'] + $e['offset'];
@@ -220,6 +223,11 @@ final class TimingApi
     private static function check(array $e, array $events): ?string
     {
         if (!isset($events[$e['event_id']])) return I18n::t('timing.bad_event');
+        if ($e['type'] === 'confirm') {   // 2.8.17: potvrzení – rozjížďka (start_id) nebo závodníci long distance (data.ids)
+            if ($events[$e['event_id']] === 'heats') return Db::val('SELECT 1 FROM starts WHERE id = ? AND event_id = ?', [$e['start_id'] ?? '', $e['event_id']]) ? null : I18n::t('heats.bad_start');
+            $ids = $e['data']['ids'] ?? null;
+            return $events[$e['event_id']] === 'wave' && is_array($ids) && $ids && count($ids) <= 500 && !array_filter($ids, fn($x) => !Ulid::valid($x)) ? null : I18n::t('timing.bad_data');
+        }
         if (in_array($e['type'], self::HEAT_TYPES, true) !== ($events[$e['event_id']] === 'heats') && $e['type'] !== 'void') return I18n::t('timing.bad_data');
         if (in_array($e['type'], self::HEAT_TYPES, true) && !Db::val('SELECT 1 FROM starts WHERE id = ? AND event_id = ?', [$e['start_id'] ?? '', $e['event_id']])) return I18n::t('heats.bad_start');
         $d = is_array($e['data']) ? $e['data'] : [];

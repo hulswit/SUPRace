@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.17 ✅ jednotný zápis výsledků (Výsledky → Zápis), potvrzování výsledků z časomíry
 - 2.8.16 ✅ tisk rozjížděk jako v 0.21 (každá na A4; všechny / nedojeté / jedna)
 - 2.8.15 ✅ průvodce nastavením nového závodu
 - 2.8.14 ✅ zvuk při Dojezdu, velký Dojezd přes celé okno
@@ -36,6 +37,24 @@ Přehled verzí:
 
 
 
+
+## 2.8.17 (21. 12. 2026) – jednotný zápis výsledků a potvrzení
+
+- Pokyn: „Jak by vypadal jednotný zápis výsledků?“ → grafický návrh → odpovědi: 1. navíc ke stávajícím oknům, 2. i long distance,
+  3. výsledky z časomíry potvrdit, než se zveřejní.
+- Výsledky → Zápis (#race/<id>/results/zapis, web/admin/resentry.tsx): fronta = rozjížďky všech heats disciplín (S, T, PS, PT, para jízdy) po
+  disciplínách v pořadí harmonogramu, pak vlny LD; panel rozjížďky = pole Dojezd (čísla, čas za číslem), klepání, stav, čas, Uložit a další jízda
+  (pushResults – zařízení admin); panel LD = start vlny z papíru (událost start s časem dneška), číslo + čas na trati (události time), oprava času,
+  penalizace a stavu v řádku, potvrzení jednotlivě / celé vlny.
+- Potvrzení (app/src/Domain/Confirm.php): nová událost confirm (rozjížďka: start_id; LD: data.ids), jen z přihlášené relace uživatele (PIN odmítnut).
+  Změnové události (rozjížďky tap / hstatus / result / hcancel; LD finish / assign / time / status / penalty / swap; void podle odkazu) ze zařízení
+  „admin“ s přihlášeným uživatelem jsou potvrzené samy. Stav: heatsState starts[].conf, timingState rows[].conf = '' | 'ok' | 'wait'.
+- Veřejný web (PublicApi::data → Confirm::$public): Heats::project a Ld::project vynechají změny po posledním potvrzení daného cíle (rozjížďka /
+  závodník) → veřejně poslední potvrzený stav. Platí při settings.results.confirm ≠ false (výchozí ano, Nastavení → Výsledky) a stavu závodu
+  příprava / přihlášky / probíhá; proběhlé a archivované závody beze změny (převedené výsledky z 0.21 jsou vidět dál). Štafeta mimo.
+  Export, administrace, seriály a ranking počítají ze všech výsledků.
+- Databáze se nemění (nový typ události v tabulce events). Testy: PHP potvrzeni_test (LD, rozjížďka, vypnutí, proběhlý závod, PIN),
+  e2e – zápis čísly, potvrzení časomíry, LD z papíru, potvrzení na veřejném webu.
 
 ## 2.8.16 (21. 12. 2026) – tisk rozjížděk
 

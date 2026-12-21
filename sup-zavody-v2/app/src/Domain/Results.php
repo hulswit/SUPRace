@@ -31,6 +31,7 @@ final class Results
             'sub_min' => max(0, min(50, (int)($r['sub_min'] ?? $v1['sub_min'] ?? 3))),
             'sub_nested' => (bool)($r['sub_nested'] ?? $v1['sub_nested'] ?? true),
             'reduced_nat' => strtoupper((string)($r['reduced_nat'] ?? $v1['reduced_nat'] ?? '')),
+            'confirm' => ($r['confirm'] ?? true) !== false,
             'overall' => ['on' => (bool)($o['on'] ?? true), 'discs' => array_values(array_intersect(['S', 'T', 'L'], (array)($o['discs'] ?? ['S', 'T', 'L']))),
                 'points' => (string)($o['points'] ?? ''), 'weights' => ['S' => (int)($o['weights']['S'] ?? 1), 'T' => (int)($o['weights']['T'] ?? 2), 'L' => (int)($o['weights']['L'] ?? 3)]],
         ];
