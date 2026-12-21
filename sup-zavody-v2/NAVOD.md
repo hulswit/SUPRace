@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.3**:
+Verze **2.9.4**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -468,10 +468,18 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
 - **Časová osa dne:** barevné bloky jízd (barva sady čísel kategorie, šířka podle délky), aktuální jízda orámovaná, počet jízd, odhad konce, upozornění.
 - **Nastavení:** začátek, délka jízdy (min), přechod mezi jízdami, polední pauza (jízda, která by ji nestihla, jede až po ní),
   pořadí jízd po kategoriích nebo střídavě, pauza mezi koly kategorie a konec dne (obojí jen upozorní).
-- **Kola okruhu:** minuty na kolo okruhu a počet kol v rozjížďce (R), semifinále (SF), finále A a nižších finále – pro všechny i
-  zvlášť pro kategorii. Délka jízdy = kola × minuty + přechod; bez minut se použije délka jízdy.
+- **Kola okruhu:** minuty na kolo okruhu a počet kol v rozjížďce (R), semifinále (SF) a **v každém finále** (A, B, C… – sloupce do posledního
+  konaného finále, od 2.9.4 jako v 0.21; nižší finále bez hodnoty jede jako B) – pro všechny i zvlášť pro kategorii (prázdné = jako všichni).
+  Délka jízdy = kola × minuty + přechod; bez minut se použije délka jízdy.
 - **Pevný začátek kola** (R1, R2, SF, F) a **pořadí kategorií** – přetažením za úchyt ⠿ (od 2.8.22).
-- **Jízdy:** čas od–do, skupina, počet závodníků; kola, která ještě nejsou nasazená, jsou „plánováno“ podle plánu skupiny.
+- **Jízdy:** čas od–do, skupina s **barevnou tečkou kategorie** (barva sady čísel, od 2.9.4 jako v 0.21), počet závodníků; kola, která ještě
+  nejsou nasazená, jsou „plánováno“ podle plánu skupiny.
+- **Kontrola (od 2.9.4 jako v 0.21)** – sloupec u každé jízdy: *odpočinek 45 min* (od konce předchozího kola téže kategorie), *na řadě*,
+  *jede se*, *odjeto*; žlutě *jen 15 min po Rozjížďka 2 (pauza 30 min)* – méně než **Pauza mezi koly**; červeně kolo, které jede dřív než
+  předchozí kolo kategorie. Žlutě i **závodník ve dvou kategoriích** harmonogramu (např. Sprint i Prone Sprint), když jeho jízdy jdou
+  po sobě s menším odstupem než pauza mezi koly (nejméně 10 min) nebo se překrývají. Nad seznamem je souhrn: mezi kterými koly kategorie
+  chybí pauza (poslední jízda jednoho kola → první jízda dalšího) a kterým závodníkům jízdy kolidují. Problémové jízdy jsou orámované
+  i na časové ose; nahoře počet upozornění / *bez konfliktů*.
   Pořadí změníte **přetažením za úchyt ⠿** na začátku řádku (od 2.8.22, jako v 0.21 – myší i prstem; z klávesnice šipkami na úchytu).
   Při tažení ukazuje čára, kam jízda dopadne; červená čára s důvodem = sem nejde (odjeté jízdy 🔒 jsou zamčené a nic se před ně nedá,
   kola kategorie musí jít za sebou: rozjížďky → semifinále → finále). **Automatické pořadí** ruční změny zruší.
@@ -750,6 +758,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.3 na 2.9.4:** **Harmonogram jako v 0.21** – barevná tečka kategorie v seznamu jízd, sloupec **Kontrola** (odpočinek od
+předchozího kola, upozornění na krátkou pauzu, souhrn po kolech), hlídání závodníka ve dvou kategoriích (Sprint i Prone) a počet kol okruhu
+pro **každé finále** (A, B, C…). **Databáze se nemění.**
 
 **Z verze 2.9.2 na 2.9.3:** **Výsledky jako v 0.21** – výsledková listina A4 u každé disciplíny, celkového pořadí a para závodu;
 medailisté s výběrem disciplíny, seskupením podle kategorie a pohlaví nebo disciplín, podkategoriemi, *jen konečné* a tiskem na jednu A4;

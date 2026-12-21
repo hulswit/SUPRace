@@ -55,6 +55,12 @@ final class Schedule
             'manual' => array_values(array_filter((array)($c['manual'] ?? []), 'is_string'))];
     }
 
+    /** Popis kola v souhrnu kontrol: „1. kolo“, „semifinále“, „finále“. */
+    private static function roundLabel(string $type, int $round): string
+    {
+        return $type === 'final' ? I18n::t('sch.r_final') : ($type === 'semi' ? I18n::t('sch.r_semi') : I18n::t('sch.r_round', ['n' => $round]));
+    }
+
     public static function kind(string $type, int $heat): string
     {
         return $type === 'final' ? chr(64 + max(1, min(10, $heat))) : ($type === 'semi' ? 'SF' : 'R');
@@ -129,14 +135,15 @@ final class Schedule
                 $k = $s['grp'] . '|' . $s['round'] . '|' . $s['heat'];
                 $seen[$k] = true;
                 $items[] = ['uid' => "$code|$k", 'code' => $code, 'di' => $di, 'grp' => $s['grp'], 'grp_name' => $s['grp_name'], 'round' => $s['round'], 'heat' => $s['heat'], 'type' => $s['type'],
-                    'name' => $s['name'], 'planned' => false, 'start_id' => $s['id'], 'n' => count($s['rows']), 'started' => $s['touched'], 'done' => $s['done']];
+                    'name' => $s['name'], 'planned' => false, 'start_id' => $s['id'], 'n' => count($s['rows']), 'started' => $s['touched'], 'done' => $s['done'],
+                    'ids' => array_column($s['rows'], 'id')];
             }
             foreach ($p['groups'] as $g) foreach (self::planned($ev, $g, $p['starts']) as $pl) for ($hh = 1; $hh <= $pl['count']; $hh++) {
                 $k = $g['key'] . '|' . $pl['round'] . '|' . $hh;
                 if (isset($seen[$k])) continue;
                 $seen[$k] = true;
                 $items[] = ['uid' => "$code|$k", 'code' => $code, 'di' => $di, 'grp' => $g['key'], 'grp_name' => $g['name'], 'round' => $pl['round'], 'heat' => $hh, 'type' => $pl['type'],
-                    'name' => self::name($pl['type'], $pl['round'], $hh), 'planned' => true, 'start_id' => null, 'n' => null, 'started' => false, 'done' => false];
+                    'name' => self::name($pl['type'], $pl['round'], $hh), 'planned' => true, 'start_id' => null, 'n' => null, 'started' => false, 'done' => false, 'ids' => []];
             }
         }
         // pořadí skupin: uložené, chybějící podle pořadí kategorií
@@ -174,25 +181,72 @@ final class Schedule
             $it['seq'] = $i + 1;
         }
         unset($it);
-        // kontroly: kola v kategorii za sebou, pauza mezi koly
+        // kontroly (jako 0.21): kola v kategorii za sebou; odpočinek od předchozího kola kategorie (vždy, upozornění pod nastavenou pauzu)
         $warn = [];
         foreach ($items as $i => &$it) {
-            $it['warn'] = ''; $it['bad'] = false;
+            $it['warn'] = ''; $it['bad'] = false; $it['rest'] = null;
             $rk = self::rank($it['type'], $it['round']);
             for ($k = $i + 1, $n = count($items); $k < $n; $k++) {
                 $o = $items[$k];
                 if ($o['code'] === $it['code'] && $o['grp'] === $it['grp'] && self::rank($o['type'], $o['round']) < $rk) { $it['bad'] = true; $it['warn'] = I18n::t('sch.before', ['x' => $o['name']]); break; }
             }
-            if ($it['bad'] || $it['t0'] === null || !$c['rest']) continue;
+            if ($it['bad'] || $it['t0'] === null) continue;
             for ($j = $i - 1; $j >= 0; $j--) {
                 $o = $items[$j];
-                if ($o['code'] !== $it['code'] || $o['grp'] !== $it['grp'] || self::rank($o['type'], $o['round']) >= $rk) continue;
-                $rest = $it['t0'] - $o['t1'];
-                if ($rest < $c['rest']) $it['warn'] = I18n::t('sch.rest', ['m' => $rest, 'x' => $o['name'], 'r' => $c['rest']]);
+                if ($o['code'] !== $it['code'] || $o['grp'] !== $it['grp'] || self::rank($o['type'], $o['round']) >= $rk || $o['t1'] === null) continue;
+                $it['rest'] = $it['t0'] - $o['t1'];
+                if ($c['rest'] && $it['rest'] < $c['rest']) $it['warn'] = I18n::t('sch.rest', ['m' => $it['rest'], 'x' => $o['name'], 'r' => $c['rest']]);
                 break;
             }
         }
         unset($it);
+        // souhrn po kolech (0.21 restWarn): mezi poslední jízdou jednoho kola kategorie a první jízdou dalšího méně než nastavená pauza
+        if ($c['rest']) {
+            $by = [];
+            foreach ($items as $it) {
+                if ($it['t0'] === null) continue;
+                $g = &$by[$it['code'] . '|' . $it['grp']][self::rank($it['type'], $it['round'])];
+                $g ??= ['ph' => $it['phase'], 'type' => $it['type'], 'round' => $it['round'], 'name' => $it['grp_name'] . (str_starts_with($it['code'], 'P') ? ' · ' . $it['code'] : ''), 'first' => $it['t0'], 'last' => $it['t0'], 'lastEnd' => $it['t1']];
+                $g['first'] = min($g['first'], $it['t0']);
+                if ($it['t0'] >= $g['last']) { $g['last'] = $it['t0']; $g['lastEnd'] = $it['t1']; }
+                unset($g);
+            }
+            foreach ($by as $ph) {
+                ksort($ph);
+                $prev = null;
+                foreach ($ph as $p) {
+                    if ($prev !== null && ($gap = $p['first'] - $prev['lastEnd']) < $c['rest'])
+                        $warn[] = I18n::t('sch.rest_sum', ['g' => $p['name'], 'a' => self::roundLabel($prev['type'], $prev['round']), 'at' => self::clock($prev['last']),
+                            'b' => self::roundLabel($p['type'], $p['round']), 'bt' => self::clock($p['first']), 'm' => $gap, 'r' => $c['rest']]);
+                    $prev = $p;
+                }
+            }
+        }
+        // 0.21.0: týž závodník ve dvou kategoriích harmonogramu (např. Sprint i Prone Sprint) – jeho jízdy příliš blízko (méně než pauza, nejméně 10 min)
+        $occ = [];
+        foreach ($items as $i => $it) if ($it['t0'] !== null) foreach ($it['ids'] as $id) $occ[$id][] = $i;
+        $occ = array_filter($occ, fn($l) => count(array_unique(array_map(fn($i) => $items[$i]['code'] . '|' . $items[$i]['grp'], $l))) > 1);
+        if ($occ) {
+            $gapMin = max(10, $c['rest']);
+            $names = [];
+            $ids = array_keys($occ);
+            foreach (Db::all('SELECT e.id, p.first_name, p.last_name FROM entries e JOIN persons p ON p.id = e.person_id WHERE e.id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids) as $x)
+                $names[$x['id']] = trim($x['last_name'] . ' ' . $x['first_name']);
+            $lab = fn(array $x) => $x['grp_name'] . (str_starts_with($x['code'], 'P') ? ' · ' . $x['code'] : '') . ' ' . $x['name'];
+            foreach ($occ as $id => $list) {
+                usort($list, fn($a, $b) => $items[$a]['t0'] <=> $items[$b]['t0']);
+                for ($k = 1, $n = count($list); $k < $n; $k++) {
+                    $a = $items[$list[$k - 1]]; $ib = $list[$k]; $b = $items[$ib];
+                    if ($a['code'] === $b['code'] && $a['grp'] === $b['grp']) continue;
+                    $gap = $b['t0'] - $a['t1'];
+                    if ($gap >= $gapMin) continue;
+                    $nm = $names[$id] ?? '?';
+                    if ($items[$ib]['warn'] === '') $items[$ib]['warn'] = $gap < 0 ? I18n::t('sch.twice_same', ['n' => $nm, 'x' => $lab($a)]) : I18n::t('sch.twice', ['n' => $nm, 'x' => $lab($a), 'm' => $gap]);
+                    $warn[] = I18n::t('sch.twice_sum', ['n' => $nm, 'a' => $lab($a), 'at' => self::clock($a['t0']), 'b' => $lab($b), 'bt' => self::clock($b['t0']),
+                        'how' => $gap < 0 ? I18n::t('sch.overlap') : I18n::t('sch.only', ['m' => $gap]), 'r' => $gapMin]);
+                }
+            }
+        }
         $end = null;
         foreach ($items as $it) if ($it['t1'] !== null && ($end === null || $it['t1'] > $end)) $end = $it['t1'];
         if ($c['end'] !== '' && $end !== null && $end > self::hm($c['end'])) $warn[] = I18n::t('sch.late', ['e' => self::clock($end), 'w' => $c['end']]);
@@ -200,7 +254,7 @@ final class Schedule
         $out = array_map(fn($it) => ['uid' => $it['uid'], 'code' => $it['code'], 'grp' => $it['grp'], 'grp_name' => $it['grp_name'], 'round' => $it['round'], 'heat' => $it['heat'],
             'type' => $it['type'], 'name' => $it['name'], 'planned' => $it['planned'], 'start_id' => $it['start_id'], 'n' => $it['n'], 'started' => $it['started'], 'done' => $it['done'],
             'live' => $it['live'], 'seq' => $it['seq'], 'time' => $it['t0'] === null ? '' : self::clock($it['t0']), 'end' => $it['t1'] === null ? '' : self::clock($it['t1']),
-            'dur' => $it['dur'], 'laps' => $it['laps'], 'kind' => $it['kind'], 'phase' => $it['phase'], 'pause' => $it['pause'], 'warn' => $it['warn'], 'bad' => $it['bad']], $items);
+            'dur' => $it['dur'], 'laps' => $it['laps'], 'kind' => $it['kind'], 'phase' => $it['phase'], 'pause' => $it['pause'], 'warn' => $it['warn'], 'bad' => $it['bad'], 'rest' => $it['rest']], $items);
         return ['items' => $out, 'warn' => $warn, 'end' => $end === null ? null : self::clock($end), 'cfg' => $c, 'groups' => array_map(fn($k) => $groups[$k], $order)];
     }
 

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.4 ✅ harmonogram jako 0.21 – barvy kategorií, kontrola odpočinku, kola pro každé finále
 - 2.9.3 ✅ výsledky jako 0.21 – výsledková listina, medailisté, export Komplet a Kluby
 - 2.9.2 ✅ trenéři a kluby, odkazy pro kluby
 - 2.9.1 ✅ účty závodníků, e-maily (SMTP)
@@ -50,6 +51,20 @@ Přehled verzí:
 
 
 
+
+## 2.9.4 (21. 12. 2026) – harmonogram: barvy kategorií, hlídání odpočinku, kola finále
+
+- Pokyny: „V harmonogramu v seznamu rozjížděk přidej barevné označení kategorie jako ve staré verzi. Hlídání odpočinku jako ve staré verzi“
+  a „Ještě jako ve staré verzi umožni počty kol nastavit pro každé finále“.
+- Podle 0.21 schedule.js (hdot, note(), sloupec Kontrola, kindsFor) a Race\Schedule::build (rest, restWarn, 0.21.0 pairs).
+- Schedule::build: položky nesou ids (přihlášky nasazené jízdy) a rest (minuty od konce předchozího kola téže kategorie – vždy, ne jen
+  s nastavenou pauzou); upozornění sch.rest pod nastavenou pauzou zůstává. Souhrn po kolech (sch.rest_sum) při nastavené pauze.
+  v2 nemá „start v další kategorii“ (0.21 parent_id) – obdobou je stejná přihláška ve dvou skupinách harmonogramu (Sprint i Prone Sprint):
+  odstup jízd < max(10, pauza) → upozornění u pozdější jízdy (sch.twice / sch.twice_same) a v souhrnu (sch.twice_sum).
+- heats.tsx: catColor (barva sady čísel kategorie), schNote (bad / warn / odjeto / jede se / na řadě / odpočinek), sloupec Kontrola,
+  řádky sch-warn / sch-bad, bloky časové osy warn / bad orámované. Tabulka Kola okruhu: sloupce R, SF, A… do nejvyššího konaného finále
+  (aspoň B, nejvýš J), placeholder nižšího finále = hodnota B (server už C–J uměl: Schedule::KINDS, duration → B jako náhrada).
+- Databáze se nemění. Test: PHP harmonogram (odpočinek, souhrn, závodník ve Sprintu i Prone Sprintu, délky finále A–D).
 
 ## 2.9.3 (21. 12. 2026) – výsledky jako 0.21
 
