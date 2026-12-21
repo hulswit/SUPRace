@@ -34,7 +34,8 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.13 Velké tlačítko Dojezd** ✅ | Čas bez čísla → Dojezd, přepínač velké / malé | Snadný zápis dojezdů |
 | **2.8.14 Dojezd se zvukem přes celé okno** ✅ | Klakson při Dojezdu, velká verze přes celé okno | Časoměřič sleduje vodu |
 | **2.8.15 Průvodce nastavením závodu** ✅ | Kroky Závod → Rozjížďky → Long distance → Startovné → Přihlášky → Hotovo, sám po založení závodu | Nový závod nastavený za pár minut |
-| **2.8.16 Výsledky a nastavení jako v 0.21** | Jednotný zápis výsledků, tisk a export výsledků, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
+| **2.8.16 Tisk rozjížděk** ✅ | Každá rozjížďka na A4 jako 0.21; všechny / nedojeté / jedna | Startovky pro rozhodčí |
+| **2.8.17 Výsledky a nastavení jako v 0.21** | Jednotný zápis výsledků, tisk a export výsledků, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), účty závodníků a žádosti o započítání závodu, trenéři a kluby (odkaz pro klub k soupisce), upozornění (e-mail, push), profily závodníků, žádosti, přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).

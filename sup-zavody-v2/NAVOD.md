@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.15**:
+Verze **2.8.16**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -384,7 +384,9 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
 - **Po kategoriích:** každá kategorie má sloupce kol (1. kolo, 2. kolo… Finále) s rozjížďkami; kola, která ještě nejsou nasazená,
   jsou podle harmonogramu jako „Plánováno“. U kategorie **Výsledky (průběžné / konečné)**, **Nasadit / Přenasadit**, **Smazat poslední kolo**, **Další kolo →**.
 - **Podle harmonogramu:** všechny jízdy disciplíny (i prone) v pořadí č. 1, 2, 3… s časy.
-- Nahoře **Nasadit všechny skupiny**, **Harmonogram dne →**, **Tisk** (startovní listina), shrnutí formátu s odkazem **změnit**
+- Nahoře **Nasadit všechny skupiny**, **Harmonogram dne →**, **Tisk** (od 2.8.16 jako v 0.21: každá rozjížďka na jeden list A4 na šířku
+  v pořadí harmonogramu – pozice, číslo v barvě sady, jméno, klub a prázdné sloupce *Pořadí v cíli* a u měřených rozjížděk *Čas* pro ruční
+  zápis; volba **Všechny nasazené**, **Jen nedojeté** nebo **Jedna rozjížďka**; jednu rozjížďku vytiskne i ikona 🖨 na její kartě), shrnutí formátu s odkazem **změnit**
   a pruh **▶ Na řadě** s tlačítkem **Zapsat výsledky**.
 - **Karta rozjížďky:** pořadí na startu, číslo, jméno a klub; klepnutím na závodníka (⇄) ho přesunete do jiné rozjížďky téhož kola,
   dvojklikem na kartu nebo tlačítkem **Výsledky** zapíšete výsledky.
@@ -593,6 +595,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.15 na 2.8.16:** **Tisk rozjížděk jako v 0.21** – každá rozjížďka na jeden list A4 na šířku; všechny nasazené, jen nedojeté
+nebo jedna vybraná (i ikonou 🖨 na kartě rozjížďky). **Databáze se nemění.**
 
 **Z verze 2.8.14 na 2.8.15:** **Průvodce nastavením závodu** – otevře se po založení závodu, jinak v Nastavení → Průvodce nastavením.
 **Databáze se nemění.**

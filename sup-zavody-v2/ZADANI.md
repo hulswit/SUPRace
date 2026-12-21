@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.16 ✅ tisk rozjížděk jako v 0.21 (každá na A4; všechny / nedojeté / jedna)
 - 2.8.15 ✅ průvodce nastavením nového závodu
 - 2.8.14 ✅ zvuk při Dojezdu, velký Dojezd přes celé okno
 - 2.8.13 ✅ tlačítko Dojezd (dřív Čas bez čísla) s přepínačem velké / malé
@@ -35,6 +36,17 @@ Přehled verzí:
 
 
 
+
+## 2.8.16 (21. 12. 2026) – tisk rozjížděk
+
+- Pokyn: „Nejdřív tisk rozjížděk jako ve staré verzi. Každá na jednu A4 a vybrat všechny nebo nedojeté nebo konkrétní rozjížďku.“
+- Podle 0.21 (heats.js printDialog / printHeats): list A4 na šířku, nahoře název závodu, nadpis „č. pořadí · disciplína · kategorie · rozjížďka · start čas“,
+  tabulka Pozice / Číslo (v barvě sady) / Jméno (LL) / Klub / Pořadí v cíli; velikost písma podle počtu závodníků (≤6: 20 pt … >10: 12 pt), řádky 13 mm.
+  Navíc: sloupec Čas u rozjížděk s měřením, volba jedné rozjížďky v okně a ikona 🖨 na kartě rozjížďky.
+- Rozjížďky obou variant disciplíny (např. Sprint i Prone sprint) v pořadí harmonogramu; plánované (nenasazené) se netisknou.
+- Technicky: web/admin/printheats.tsx – Preact render do #printarea, body.printing skryje zbytek stránky, pojmenovaná stránka @page heats (na šířku
+  jen pro tento tisk, ostatní tisky administrace zůstávají na výšku). Bez kontaktů a poznámek.
+- Databáze se nemění. Test: e2e rozjížďky – počty v okně, jen nedojeté, jedna rozjížďka, ikona na kartě.
 
 ## 2.8.15 (21. 12. 2026) – průvodce nastavením závodu
 
