@@ -1,6 +1,14 @@
 # SUP závody v2 – kořen webu (subdoména míří sem, do public/)
 Options -Indexes
 DirectoryIndex index.php
+# 2.8.4: hlavní adresa = veřejný web, administrace na /administrace
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^administrace/?$ administrace.php [L,QSA]
+</IfModule>
+<FilesMatch "^router\.php$">
+  Require all denied
+</FilesMatch>
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"

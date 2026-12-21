@@ -7,7 +7,8 @@ Doma (s internetem):
      Mac / Linux: nainstalujte PHP 8.2+ s SQLite (např. brew install php).
   3. V online aplikaci: závod → Zařízení → „Převzít do notebooku“ a uložte soubor .sup2zavod.
      Online se závod zamkne jen pro čtení. Telefony před tím odešlou všechny zápisy (⏳ musí zmizet).
-  4. Spusťte notebook\Spustit-zavod.bat (Mac / Linux: notebook/spustit-zavod.sh) – otevře se prohlížeč.
+  4. Spusťte notebook\Spustit-zavod.bat (Mac / Linux: notebook/spustit-zavod.sh) – otevře se prohlížeč
+     s administrací (http://127.0.0.1:8090/administrace; hlavní adresa je veřejný web závodu).
      Zvolte „Notebook: založit z balíčku závodu“, nahrajte soubor a zvolte jméno, e-mail a heslo.
      Windows se zeptá na přístup PHP k síti – povolte (soukromá síť), jinak se telefony nepřipojí.
 

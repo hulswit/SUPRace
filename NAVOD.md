@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.3**:
+Verze **2.8.4**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -30,7 +30,7 @@ Dosavadní aplikace 0.21.x běží dál na své adrese. v2 má vlastní subdomé
    (např. `/v2.vasklub.cz/public`). Složky `app/` a `data/` pak z webu dostupné nejsou.
    - Když kořen webu změnit nejde, funguje i kořen na celou složku. Soubor `.htaccess` v ní pošle vše do `public/` a ostatní složky zablokuje.
      Ověřte to podle kroku 6.
-4. Otevřete adresu subdomény (např. `https://v2.vasklub.cz/`). Objeví se **Instalace**: název organizace, vaše jméno, e-mail a heslo
+4. Otevřete adresu subdomény (např. `https://v2.vasklub.cz/`, přesměruje se na `…/administrace`). Objeví se **Instalace**: název organizace, vaše jméno, e-mail a heslo
    (aspoň 10 znaků). Tlačítkem **Nainstalovat** vznikne databáze ve složce `data/` a jste přihlášení jako správce.
 5. Nahoře v administraci se správci zobrazí červené upozornění, pokud jsou data uvnitř aplikace nebo webu, nebo je PHP příliš staré.
    Data přesunete mimo web na kartě **Umístění dat** (viz níže). Doporučujeme to udělat hned po instalaci.
@@ -81,6 +81,16 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 ```php
 <?php return '/cesta/k/datum/sup-v2-data';
 ```
+
+## Adresy (od 2.8.4)
+
+- **Hlavní adresa** (např. `https://suprace.tomh.cz/`) = **veřejný web**: kalendář závodů, seriály, ranking; web závodu `?z=<zkratka>`
+  (i dosavadní `zavod.php?z=<zkratka>`). Dole odkaz **Administrace**.
+- **Administrace** = `…/administrace` (např. `https://suprace.tomh.cz/administrace`). Dřívější záložky do administrace (hlavní adresa
+  s `#race/…`, `#fed/…`) se přesměrují samy. Před instalací vede hlavní adresa rovnou do instalace.
+- **Časomíra** `…/casomira.php`, **přihláška** `…/prihlaska.php?z=<zkratka>`, **tabule** `…/tabule.php?z=<zkratka>` beze změny.
+- Na hostingu přesměrování zařizuje `public/.htaccess` (Apache s mod_rewrite). Bez mod_rewrite funguje `…/administrace.php`.
+  Na notebooku zařizuje totéž `public/router.php` (skripty ve složce `notebook/` ho používají samy).
 
 ## Administrace (od 2.7.0)
 
@@ -542,6 +552,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.3 na 2.8.4:** Na **hlavní adrese je veřejný web** (kalendář, seriály, ranking, weby závodů), **administrace je na
+`…/administrace`**. Staré záložky administrace se přesměrují. Na notebooku se otevře rovnou administrace (skripty v `notebook/`
+nahrajte také). Opraveno rozložení řádku závodu v kalendáři s body podle kvality pole. **Databáze se nemění.**
 
 **Z verze 2.8.2 na 2.8.3:** **Body podle kvality startovního pole** jako v 0.21: rozpis výpočtu v okně závodu v seriálu, volba u závodu
 mimo aplikaci, tabulka bodů vítěze na veřejném webu závodu, v přehledu závodu a v kalendáři. Oprava: výpočet podle kvality pole občas

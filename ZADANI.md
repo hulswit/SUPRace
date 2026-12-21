@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.4 ✅ veřejný web na hlavní adrese, administrace na /administrace
 - 2.8.3 ✅ body podle kvality startovního pole jako 0.21 (rozpis, veřejně, přehled, kalendář, závod mimo aplikaci), tmavý motiv v Provozu
 - 2.8.2 ✅ Provoz jako 0.21: cron, zálohy databáze, aktualizace verze se zálohou a kontrolou, stav, export záznamu změn, chybový log
 - 2.8.1 ✅ závod upravuje jen pořadatel; správce bez přiřazení jen ke čtení (registrace bez kontaktů a startovného, výsledky) jako 0.21
@@ -23,6 +24,13 @@ Přehled verzí:
 
 
 
+
+## 2.8.4 (21. 12. 2026) – adresy
+
+- Pokyn: „Na hlavní adrese (suprace.tomh.cz) by měl být veřejný web a administrace na /administrace.“
+- Rozhodnutí: index.php = veřejný web (zavod.php), administrace.php + RewriteRule ^administrace/?$ v public/.htaccess (s lomítkem na konci
+  přesměrování bez něj kvůli relativním adresám), public/router.php pro vestavěný server PHP (notebook, testy). Před instalací hlavní adresa
+  → administrace. Staré odkazy s #race/… apod. přesměruje veřejný web do administrace. Ověřeno na Apache s kořenem webu = složka aplikace.
 ## 2.8.3 (21. 12. 2026) – body podle kvality startovního pole
 
 - Pokyn: „Doplň Body podle kvality startovního pole. Nečitelná pole v provozu viz obrázek.“

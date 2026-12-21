@@ -20,12 +20,12 @@ set PORT=8090
 cd /d "%NB%.."
 echo.
 echo  SUP zavody v2 - zavod bez internetu
-echo  Na tomto pocitaci: http://127.0.0.1:%PORT%/
+echo  Na tomto pocitaci: http://127.0.0.1:%PORT%/administrace
 echo  Telefony na stejne Wi-Fi: adresu a QR kod najdete v aplikaci (zavod - Zarizeni).
 echo  Toto okno NEZAVIREJTE - zavrenim se aplikace zastavi. Data zustanou.
 echo.
-start "" "http://127.0.0.1:%PORT%/"
-"%PHP%" -d upload_max_filesize=200M -d post_max_size=210M -d memory_limit=1024M -d max_execution_time=0 -S 0.0.0.0:%PORT% -t public
+start "" "http://127.0.0.1:%PORT%/administrace"
+"%PHP%" -d upload_max_filesize=200M -d post_max_size=210M -d memory_limit=1024M -d max_execution_time=0 -S 0.0.0.0:%PORT% -t public public\router.php
 echo.
 echo  Aplikace se zastavila. Pokud to nebylo zavrenim okna, zkontrolujte hlaseni vyse (napr. port %PORT% uz pouziva jina aplikace).
 pause

@@ -64,7 +64,7 @@ app/
   src/Api/CupApi.php    cupState, cupCfgSave, cupCandidates, cupTeamSave; RacesApi::raceOverview (přihlášky, seriály, soutěž, para, poslední změny);
                         ResultsApi::resultsView (výsledky pro administraci, medailisté)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
-public/                 kořen webu: index.php (administrace), cron.php (?key= plánované úlohy), zaloha.php (?f= stažení zálohy, správce), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
+public/                 kořen webu: index.php (2.8.4: veřejný web = zavod.php; před instalací → administrace), administrace.php (/administrace přes .htaccess, router.php pro php -S), cron.php (?key= plánované úlohy), zaloha.php (?f= stažení zálohy, správce), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
                         zavod.php (veřejný web ?z=slug, &embed=1, &print=results|start|medals&d=…; bez z = seznam), tabule.php (?z=&d=&s=),
                         ics.php (kalendář, ?z=slug),
                         manifest.webmanifest, sw.js (mezipaměť stránky a assets, API nikdy), api.php, .htaccess,
