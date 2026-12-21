@@ -34,7 +34,7 @@ final class Page
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         // veřejný web závodu jde vložit do jiného webu (iframe, &embed=1); ostatní stránky jen do vlastního
-        $frame = $entry === 'web' ? '*' : "'self'";
+        $frame = $entry === 'web' && empty($boot['acct']) ? '*' : "'self'";   // účet závodníka (2.9.1) nejde vložit do cizího webu
         header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors $frame; base-uri 'self'; form-action 'self'");
         $org = Config::installed() ? Org::public() : ['name' => 'SUP', 'color' => Org::COLOR, 'ink' => '#ffffff', 'accent' => Org::ACCENT, 'langs' => ['cs', 'en']];
         // motiv zvolený v zařízení (cookie nastavuje přepínač motivu) – třída hned v HTML, aby stránka neproblikla

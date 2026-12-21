@@ -48,6 +48,7 @@ final class Fields
             'member' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
             'rank_open' => ['organizer' => true, 'export' => true, 'offline' => true],   // počáteční ranking
             'rank_kids' => ['organizer' => true, 'export' => true, 'offline' => true],
+            'photo' => ['organizer' => true],   // 2.9.1: id fotky z účtu závodníka – nikdy do offline balíčku, exportů ani veřejně (fotka jde přes foto.php se souhlasem)
             'source' => self::ORG_ONLY,
             'created_at' => self::ORG_ONLY,
             'updated_at' => self::ORG_ONLY,

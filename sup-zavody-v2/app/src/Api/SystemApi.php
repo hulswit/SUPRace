@@ -147,7 +147,7 @@ final class SystemApi
                     $w = []; $p = [];
                     if (isset($a['race_id'])) { $w[] = 'a.race_id = ?'; $p[] = $a['race_id']; }
                     if (isset($a['before'])) { $w[] = 'a.id < ?'; $p[] = $a['before']; }
-                    $rows = Db::all('SELECT a.*, COALESCE(u.name, a.actor) AS actor_name FROM audit a LEFT JOIN users u ON a.actor = \'u:\' || u.id'
+                    $rows = Db::all('SELECT a.*, COALESCE(u.name, \'závodník \' || ra.email, a.actor) AS actor_name FROM audit a LEFT JOIN users u ON a.actor = \'u:\' || u.id LEFT JOIN racer_accounts ra ON a.actor = \'r:\' || ra.id'
                         . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY a.id DESC LIMIT ' . (int)$a['limit'], $p);
                     foreach ($rows as &$r) $r['data'] = $r['data'] === null ? null : json_decode($r['data'], true);
                     return $rows;

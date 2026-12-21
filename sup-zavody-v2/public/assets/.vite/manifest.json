@@ -55,8 +55,8 @@
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-sound-BT-M_tMi.js",
-      "_c-fq-CL-zAW7F.js",
-      "_c-search-2gplcvmV.js"
+      "_c-search-2gplcvmV.js",
+      "_c-fq-CL-zAW7F.js"
     ],
     "css": [
       "admin.css"
@@ -144,6 +144,7 @@
       "_c-index-B3UL-PzB.js",
       "_c-fq-CL-zAW7F.js",
       "_c-common-BsWGzrHr.js",
+      "_c-qrcode-CWKHzRGU.js",
       "_c-search-2gplcvmV.js"
     ],
     "css": [

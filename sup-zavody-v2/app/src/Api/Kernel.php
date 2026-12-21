@@ -12,7 +12,7 @@ use Sup\Core\Throttle;
 
 /**
  * Jediný vstup JSON API (public/api.php): POST {fn, args}. Každá funkce je popsaná v modulu (MODULES):
- *   auth:  public | user | admin | roles:<r1>,<r2> | race (args.race_id + přístup k závodu)
+ *   auth:  public | user | admin | roles:<r1>,<r2> | race (args.race_id + přístup k závodu) | racer (účet závodníka, 2.9.1)
  *   write: true = zápis (CSRF u přihlášených, údržba, zámek offline, transakce, rev závodu)
  *   args:  popis vstupů (Schema), ret: TypeScript typ výsledku, rate: [počet, sekund, 'ip'|'ip+<pole>']
  *   pre:   true = funguje i před instalací (jen install a status)
@@ -20,7 +20,7 @@ use Sup\Core\Throttle;
  */
 final class Kernel
 {
-    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class, PayApi::class];
+    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class, PayApi::class, RacerApi::class];
 
     private static ?array $fns = null;
     private static bool $lazy = false;
@@ -84,7 +84,12 @@ final class Kernel
         // oprávnění se kontroluje dřív než vstupy (nepřihlášený se nedozví nic o tvaru funkce)
         $auth = $def['auth'];
         $sess = null;
-        if ($auth !== 'public') {
+        $racer = null;
+        if ($auth === 'racer') {
+            // účet závodníka na veřejném webu (2.9.1): vlastní relace a vlastní CSRF, s administrací nesouvisí
+            $racer = \Sup\Domain\Racers::load() ?? throw new ApiError('AUTH', I18n::t('racer.auth'));
+            if ($def['write'] && !hash_equals($racer['session']['csrf'], (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))) throw new ApiError('CSRF');
+        } elseif ($auth !== 'public') {
             $sess = Auth::session();
             if (!$sess) throw new ApiError('AUTH');
             if ($auth === 'user' && !$user) throw new ApiError('FORBIDDEN');
@@ -113,6 +118,12 @@ final class Kernel
             Throttle::hit($key, $n, $sec);
         }
 
+        if ($racer) Auth::$as = 'r:' . $racer['account']['id'];
+        try { return self::exec($def, $args); } finally { if ($racer) Auth::$as = null; }
+    }
+
+    private static function exec(array $def, array $args): mixed
+    {
         if (!$def['write']) return ($def['run'])($args);
         if (($def['tx'] ?? true) === false) return ($def['run'])($args);   // funkce si transakci řídí sama (přesun dat)
         return Db::tx(function () use ($def, $args) {

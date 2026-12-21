@@ -823,11 +823,11 @@ final class FedApi
             'publicProfile' => [
                 'auth' => 'public', 'rate' => [1200, 600],
                 'args' => ['p' => ['type' => 'string', 'max' => 120]],
-                'ret' => '{ hid: string; slug: string; name: string; club: string; nat: string; grp: string; sub: string; since: number | null; last: string | null; '
+                'ret' => '{ hid: string; slug: string; name: string; club: string; nat: string; grp: string; sub: string; since: number | null; last: string | null; photo: string; '
                     . 'stats: { races: number; starts: number; wins: number; podiums: number; seasons: number }; '
                     . 'upcoming: { date: string; date_to: string; race: string; slug: string; place: string; grp: string; no: number | null; discs: string[] }[]; '
                     . 'rows: { date: string; race: string; slug: string; ext: boolean; disc: string; grp: string; sub: string; place: number | null; st: string; res: string; pts: { s: string; v: number; m: boolean }[] }[] }',
-                'run' => fn(array $a) => \Sup\Fed\Profiles::find($a['p']) ?? throw new ApiError('NOT_FOUND', I18n::t('prof.not_found')),
+                'run' => fn(array $a) => \Sup\Fed\Profiles::show($a['p']) ?? throw new ApiError('NOT_FOUND', I18n::t('prof.not_found')),
             ],
             'publicPeople' => [
                 'auth' => 'public', 'rate' => [600, 600],

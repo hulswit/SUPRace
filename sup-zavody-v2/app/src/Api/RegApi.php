@@ -41,7 +41,9 @@ final class RegApi
         'consent_publish' => ['type' => 'bool', 'opt' => true, 'def' => false],
         'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
     ];
-    private const FEE = '{ amount: number | null; cur: "CZK" | "EUR"; text: string; missing: boolean }';
+    public const DONE = '{ updated: boolean; name: string; seq: number; category: string; events: string[]; fee: ' . self::FEE . '; pay_method: "cash" | "online"; pay: ' . self::PAY . ' | null; offer: string }';
+    public const ENTRY_ARGS = self::PUB_ENTRY;
+    public const FEE = '{ amount: number | null; cur: "CZK" | "EUR"; text: string; missing: boolean }';
     public const PAY = '{ cur: "CZK" | "EUR"; kind: "spd" | "epc"; account: string; iban: string; swift: string; recipient: string; amount: number; vs: string; msg: string; due: string; qr: string }';
 
     public static function fns(): array
@@ -125,7 +127,7 @@ final class RegApi
             'regSubmit' => [
                 'auth' => 'public', 'write' => true, 'rate' => [10, 3600],
                 'args' => ['slug' => ['type' => 'string', 'max' => 80], 'entry' => ['type' => 'object', 'props' => self::PUB_ENTRY], 'website' => ['type' => 'string', 'max' => 200, 'opt' => true, 'def' => '']],
-                'ret' => '{ updated: boolean; name: string; seq: number; category: string; events: string[]; fee: ' . self::FEE . '; pay_method: "cash" | "online"; pay: ' . self::PAY . ' | null }',
+                'ret' => self::DONE,
                 'run' => fn(array $a) => self::submit($a),
             ],
         ];
@@ -154,7 +156,11 @@ final class RegApi
         return ['open' => true, 'why' => ''];
     }
 
-    private static function submit(array $a): array
+    /**
+     * Uložení veřejné přihlášky. $own = id osoby přihlášeného účtu závodníka (2.9.1): osoba se nehledá podle jména,
+     * kontakty a klub (nečlen) se rovnou přepíšou, offer lístek se nevrací.
+     */
+    public static function submit(array $a, ?string $own = null): array
     {
         [$race, $s] = self::race($a['slug']);
         $st = self::state($race, $s);
@@ -162,7 +168,7 @@ final class RegApi
         $in = $a['entry'];
         $bad = fn(string $f, string $k, array $p = []) => new ApiError('VALIDATION', I18n::t($k, $p), [$f => I18n::t($k, $p)]);
         // past na roboty: skryté pole, které člověk nevyplní – tváří se jako úspěch, nic neuloží
-        if (trim($a['website']) !== '') return ['updated' => false, 'name' => '', 'seq' => 0, 'category' => '', 'events' => [], 'fee' => ['amount' => null, 'cur' => 'CZK', 'text' => '', 'missing' => true], 'pay_method' => 'cash', 'pay' => null];
+        if (trim($a['website'] ?? '') !== '') return ['updated' => false, 'name' => '', 'seq' => 0, 'category' => '', 'events' => [], 'fee' => ['amount' => null, 'cur' => 'CZK', 'text' => '', 'missing' => true], 'pay_method' => 'cash', 'pay' => null, 'offer' => ''];
         if (!$in['consent_gdpr']) throw $bad('consent_gdpr', 'reg.need_gdpr');
         if (!empty($s['consent_required']) && !$in['consent_publish']) throw $bad('consent_publish', 'reg.need_publish');
         $cat = Races::category($race['id'], $in['category'], $in['gender']) ?? throw $bad('category', 'entry.category');
@@ -180,9 +186,19 @@ final class RegApi
         $pay = $in['pay_method'] === 'online' && $online ? 'online' : ($in['pay_method'] === 'cash' ? 'cash' : ($online ? $f['default_pay'] : 'cash'));
 
         $now = time();
-        $pid = Persons::match($in['first_name'], $in['last_name'], $in['birth_year']);
+        $pid = $own ?? Persons::match($in['first_name'], $in['last_name'], $in['birth_year']);
         $noteAdd = [];
-        if ($pid) {
+        if ($own) {
+            // vlastní účet: telefon, stát, třída para a klub (jen nečlen – klub člena vede registr) se přepíšou
+            $p = Db::one('SELECT * FROM persons WHERE id = ?', [$own]) ?? throw new ApiError('NOT_FOUND');
+            $set = ['updated_at' => $now];
+            if ($in['phone'] !== '') $set['phone'] = $in['phone'];
+            if ($in['nation'] !== '') $set['nation'] = strtoupper($in['nation']);
+            if ($in['para_class'] !== '') $set['para_class'] = $in['para_class'];
+            if (!(int)$p['member'] && $in['club'] !== '') $set['club_id'] = Clubs::isNone($in['club']) ? null : Clubs::ensure($in['club'], strtoupper($in['nation']) ?: 'CZE');
+            if ($p['birth_year'] === null) $set['birth_year'] = $in['birth_year'];
+            Db::update('persons', $set, 'id = ?', [$own]);
+        } elseif ($pid) {
             // existující osoba: jen doplnit prázdné údaje; rozdíly do poznámky přihlášky (veřejný formulář nesmí měnit cizí údaje)
             $p = Db::one('SELECT p.*, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id = ?', [$pid]);
             $fill = [];
@@ -225,7 +241,7 @@ final class RegApi
                 'actor' => 'web', 'policy' => $policy, 'created_at' => $now]);
         Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$race['id']]);
         try { \Sup\Fed\Seeding::refresh($race); } catch (\Throwable $e) { error_log('[sup2] seeding: ' . $e->getMessage()); }
-        Audit::log($old ? 'entry.web_update' : 'entry.web', $id, ['who' => '#' . $seq . ' ' . $in['first_name'] . ' ' . $in['last_name'], 'events' => $codes], $race['id']);
+        Audit::log($old ? 'entry.web_update' : 'entry.web', $id, ($own ? ['account' => true] : []) + ['who' => '#' . $seq . ' ' . $in['first_name'] . ' ' . $in['last_name'], 'events' => $codes], $race['id']);
 
         $cfg = Fees::cfg($race, $s, array_column($events, 'code'));
         $p = Db::one('SELECT member_no FROM persons WHERE id = ?', [$pid]);
@@ -239,6 +255,7 @@ final class RegApi
             'category' => I18n::lang() === 'en' && $cat['name_en'] ? $cat['name_en'] : $cat['name'], 'events' => $codes,
             'fee' => ['amount' => $fee['amount'], 'cur' => $fee['cur'], 'text' => Fees::explain($fee), 'missing' => $fee['missing']],
             'pay_method' => $pay, 'pay' => $payInfo,
+            'offer' => !$own && \Sup\Core\Mailer::ready() ? \Sup\Domain\Racers::offerTicket($id) : '',
         ];
     }
 

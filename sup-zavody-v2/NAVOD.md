@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.0**:
+Verze **2.9.1**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -618,6 +618,37 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
   **Nikdy:** ročník, členské číslo, kontakty, poznámky, para třída. Adresa obsahuje jen otisk – nic z ní nejde zjistit.
 - Profil závodníka bez souhlasu neexistuje; přihlášený bez výsledků se souhlasem má profil s přihláškami.
 
+## Účty závodníků (od 2.9.1, jako 0.21)
+
+- **Nejdřív e-maily:** Nastavení → **E-maily** – způsob odesílání *SMTP server* (server, zabezpečení STARTTLS 587 / SSL 465, přihlašovací jméno,
+  heslo, odesílatel), případně *funkce mail() hostingu*. *Poslat zkušební e-mail* ověří nastavení. Heslo SMTP se ukládá **zašifrované** klíčem
+  instalace a už se nikdy nezobrazí (pole „Uložené – vyplňte jen pro změnu“). Heslo z 0.21 se nepřenáší – zadejte ho znovu.
+  Bez nastavených e-mailů si závodníci účet nezaloží ani neobnoví heslo (přihlášení heslem funguje).
+- **Účet závodníka** `ucet.php` (v hlavičce veřejného webu odkaz *Přihlásit* / jméno přihlášeného): přihlášení **heslem** nebo **odkazem e-mailem**,
+  *Zapomenuté heslo*, *Nový účet* (jméno, příjmení, ročník, pohlaví, e-mail, heslo, souhlas → potvrzovací odkaz platí 2 dny).
+  Po potvrzení se účet napojí na závodníka v registru se stejným jménem, ročníkem a e-mailem; když má závodník v registru jiný e-mail, vznikne
+  **žádost o propojení** pro správce; když závodník neexistuje, založí se nový.
+- **Z přihlášky:** po odeslání veřejné přihlášky nabídne stránka **Vytvořit účet** – na e-mail z přihlášky přijde odkaz pro nastavení hesla
+  a účet se rovnou napojí na závodníka té přihlášky.
+- **V účtu:** *Moje závody* (kategorie, disciplíny, startovní číslo, startovné, zaplaceno, **platební údaje s QR**; do uzávěrky **změna disciplín**
+  a **Odhlásit ze závodu**, odhlášený se změnou disciplín znovu přihlásí), *Přihlásit se na závod* (otevřené online přihlášky), *Proběhlé závody*,
+  *Moje údaje* (klub – jen nečlen, stát, telefon, e-mail se mění až po potvrzení odkazem; jméno, příjmení, ročník a pohlaví jen **žádostí o opravu**),
+  *Fotka*, *Souhlasy* (zveřejnění jména a fotek – platí pro všechny přihlášky i minulé, s historií), odkaz na veřejný profil,
+  *Zabezpečení* (změna hesla, odhlášení ostatních zařízení, **stažení údajů** JSON, **zrušení účtu**).
+- **Přihláška z účtu:** přihlášený závodník má na `prihlaska.php` jméno, ročník a e-mail z účtu a vyplní jen kategorii, disciplíny a souhlasy;
+  stávající přihlášku na ten závod upraví.
+- **Fotka** se zmenší (nejvýš 800 px, náhled 160 px), přepočítá bez údajů z fotoaparátu a uloží do složky dat (`photos/`). Veřejně (profil) se ukáže
+  jen se souhlasem se zveřejněním fotky. Do offline balíčku, exportů ani na tištěné listiny se nedostane. Zálohy databáze fotky neobsahují.
+- **Zrušení účtu** smaže účet, kontakty a fotku závodníka a odvolá souhlasy se zveřejněním; výsledky zůstanou pod startovním číslem.
+- **Správa:** lišta **Účty závodníků** – *Žádosti* (propojení účtu, oprava jména / ročníku / pohlaví → *Schválit* / *Zamítnout*), seznam účtů
+  s hledáním, nepotvrzené účty (*Potvrdit* ručně, *Poslat znovu*), *Propojit* / *Odpojit* závodníka, *Zrušit účet*. Úkony závodníků jsou
+  v Záznamu změn jako „závodník &lt;e-mail&gt;“.
+- **Převod z 0.21:** Provoz → Převod dat → po nahrání souboru 0.21 tlačítko **Doplnit účty závodníků** – doplní účty (e-mail, heslo – přihlášení
+  funguje beze změny, napojení na závodníka) a otevřené žádosti do už převedených dat; existující účty přeskočí. Relace se nepřevádějí
+  (závodník se přihlásí znovu), fotky z 0.21 také ne (závodník si ji nahraje znovu).
+- **Bezpečnost:** heslo jen jako hash, relace (cookie `sup2r`, 30 dní) i jednorázové odkazy jen jako hash, vlastní CSRF, limity pokusů;
+  odpovědi na žádosti s e-mailem jsou vždy stejné (nejde zjistit, kdo má účet). Účet závodníka nemá přístup do administrace.
+
 ## Federace (od 2.6.0)
 
 Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking, Bodování. Pravidla výpočtu jsou stejná jako v 0.21.
@@ -679,6 +710,11 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.0 na 2.9.1:** **Účty závodníků** (`ucet.php`) jako v 0.21 a **E-maily** v Nastavení (SMTP, heslo šifrovaně).
+**Databáze se mění** (nové tabulky účtů, relací, odkazů a žádostí; fotka u závodníka) – aktualizuje se sama po nasazení (zálohu udělá aplikace).
+Po nasazení: Nastavení → E-maily (vyplnit SMTP, poslat zkušební e-mail) a Provoz → Převod dat → **Doplnit účty závodníků** (soubor 0.21 musí být
+nahraný; když už není, nahrajte ho znovu – převedená data se nemažou).
 
 **Z verze 2.8.26 na 2.9.0:** **Veřejné profily závodníků** – historie výsledků, přihlášky na závody, hledání závodníků (záložka Závodníci)
 a odkazy ze jmen ve výsledcích, seriálech a rankingu. Další na řadě: účty závodníků (2.9.1) a trenéři (2.9.2). **Databáze se nemění.**

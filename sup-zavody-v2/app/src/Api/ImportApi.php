@@ -13,7 +13,7 @@ use Sup\Domain\ImportV1;
  */
 final class ImportApi
 {
-    private const PREVIEW = '{ users: number; clubs: number; persons: number; persons_merged: number; races: number; races_ext: number; entries: number; teams: number; consents: number; memberships: number; version: number }';
+    private const PREVIEW = '{ users: number; clubs: number; persons: number; persons_merged: number; races: number; races_ext: number; entries: number; teams: number; consents: number; memberships: number; accounts: number; version: number }';
 
     public static function fns(): array
     {
@@ -62,6 +62,16 @@ final class ImportApi
                     }
                     @set_time_limit(300);
                     return (new ImportV1($p))->run();
+                },
+            ],
+            // 2.9.1: doplnění účtů závodníků z 0.21 do už převedených dat (osoby podle mapy převodu)
+            'importAccounts' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false,
+                'ret' => 'Record<string, number>',
+                'run' => function () {
+                    $p = ImportV1::path();
+                    if (!is_file($p) || ImportV1::check($p) !== null) throw new ApiError('VALIDATION', I18n::t('import.no_file'));
+                    return (new ImportV1($p))->runAccounts();
                 },
             ],
         ];

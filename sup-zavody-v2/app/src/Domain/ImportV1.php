@@ -62,6 +62,7 @@ final class ImportV1
             'teams' => $this->has('relay_teams') ? $c('SELECT COUNT(*) FROM relay_teams') : 0,
             'consents' => $this->has('consents') ? $c('SELECT COUNT(*) FROM consents') : 0,
             'memberships' => $this->has('memberships') ? $c('SELECT COUNT(*) FROM memberships') : 0,
+            'accounts' => $this->has('racer_accounts') ? $c('SELECT COUNT(*) FROM racer_accounts WHERE active = 1') : 0,
             'version' => $this->has('schema_version') ? $c('SELECT MAX(version) FROM schema_version') : 0,
         ];
     }
@@ -75,7 +76,7 @@ final class ImportV1
     /** Smaže závody, osoby, kluby a mapu (uživatelé zůstanou) – pro opakovaný převod. */
     public static function wipeTarget(): void
     {
-        foreach (['v1_map', 'consents', 'memberships', 'series', 'point_systems', 'fed_links', 'rank_requests', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
+        foreach (['racer_accounts', 'person_changes', 'v1_map', 'consents', 'memberships', 'series', 'point_systems', 'fed_links', 'rank_requests', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
     }
 
     public function run(): array
@@ -94,6 +95,7 @@ final class ImportV1
             $this->heats();
             $this->consents();
             $this->fed();
+            $this->accounts();
             $this->stat('cup_nominations', ClubCup::adoptLegacy(Db::pdo()));
             $this->saveMap();
             Audit::log('import.v1', null, $this->stats);
@@ -610,6 +612,58 @@ final class ImportV1
                 'race_id' => $q['race_id'] ? ($this->map['race'][$q['race_id']] ?? null) : null, 'data' => json_encode($data, JSON_UNESCAPED_UNICODE),
                 'created_at' => (int)$q['created_at'], 'resolved_at' => $q['resolved_at'] ? (int)$q['resolved_at'] : null]);
             $this->stat('rank_requests');
+        }
+    }
+
+    /** Převod jen účtů závodníků (2.9.1) do už převedených dat – osoby podle mapy v1_map. */
+    public function runAccounts(): array
+    {
+        return Db::tx(function () {
+            foreach (Db::all("SELECT old_id, new_id FROM v1_map WHERE kind = 'person'") as $m) $this->map['person'][$m['old_id']] = $m['new_id'];
+            $this->accounts();
+            $this->saveMap();
+            Audit::log('import.v1_accounts', null, $this->stats);
+            return $this->stats + ['accounts' => 0];
+        });
+    }
+
+    /**
+     * Účty závodníků z 0.21 (2.9.1): e-mail, hash hesla (bcrypt – přihlášení funguje beze změny), ověření, jazyk a napojení na osobu.
+     * Relace ani jednorázové odkazy se nepřevádějí (závodník se přihlásí znovu). Otevřené žádosti o opravu údajů a o propojení se převedou.
+     */
+    private function accounts(): void
+    {
+        if (!$this->has('racer_accounts')) return;
+        $links = [];
+        if ($this->has('person_accounts')) foreach ($this->rows("SELECT user_id, person_id FROM person_accounts WHERE relation = 'self' ORDER BY id") as $l) $links[$l['user_id']] ??= $l['person_id'];
+        foreach ($this->rows('SELECT * FROM racer_accounts ORDER BY id') as $a) {
+            $email = mb_strtolower(trim((string)$a['email']));
+            if ($email === '' || !(int)$a['active']) continue;
+            $have = Db::val('SELECT id FROM racer_accounts WHERE email = ?', [$email]);
+            if ($have) { $this->map['racer'][$a['id']] = $have; $this->stat('accounts_existing'); continue; }
+            $pid = isset($links[$a['id']]) ? ($this->map['person'][$links[$a['id']]] ?? null) : null;
+            if ($pid && Db::val('SELECT 1 FROM racer_accounts WHERE person_id = ?', [$pid])) $pid = null;
+            $hash = (string)($a['password_hash'] ?? '');
+            $id = $this->id((int)$a['created_at']);
+            Db::insert('racer_accounts', ['id' => $id, 'email' => $email,
+                'pw_hash' => str_starts_with($hash, '$2y$') || str_starts_with($hash, '$argon') ? $hash : null,
+                'active' => 1, 'verified_at' => $a['verified_at'] !== null ? (int)$a['verified_at'] : null, 'pending_email' => '',
+                'lang' => ($a['lang'] ?? 'cs') === 'en' ? 'en' : 'cs', 'person_id' => $pid, 'last_login' => isset($a['last_login_at']) && $a['last_login_at'] ? (int)$a['last_login_at'] : null,
+                'created_at' => (int)$a['created_at'], 'updated_at' => (int)($a['updated_at'] ?? $a['created_at'])]);
+            $this->map['racer'][$a['id']] = $id;
+            $this->stat('accounts');
+            if ($pid) $this->stat('accounts_linked');
+        }
+        if (!$this->has('person_changes')) return;
+        foreach ($this->rows("SELECT * FROM person_changes WHERE status = 'open' ORDER BY id") as $c) {
+            $pid = $this->map['person'][$c['person_id']] ?? null;
+            if (!$pid || !in_array($c['field'], ['first_name', 'last_name', 'birth_year', 'gender', 'claim'], true)) continue;
+            $acc = $c['user_id'] !== null ? ($this->map['racer'][$c['user_id']] ?? null) : null;
+            if ($c['field'] === 'claim' && !$acc) continue;
+            if (Db::val("SELECT 1 FROM person_changes WHERE person_id = ? AND field = ? AND status = 'open' AND new_value = ?", [$pid, $c['field'], (string)$c['new_value']])) continue;
+            Db::insert('person_changes', ['id' => $this->id((int)$c['created_at']), 'person_id' => $pid, 'account_id' => $acc, 'field' => $c['field'],
+                'old_value' => (string)$c['old_value'], 'new_value' => (string)$c['new_value'], 'status' => 'open', 'note' => (string)($c['note'] ?? ''), 'created_at' => (int)$c['created_at']]);
+            $this->stat('person_changes');
         }
     }
 

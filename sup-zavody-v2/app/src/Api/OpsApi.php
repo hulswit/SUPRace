@@ -78,7 +78,36 @@ final class OpsApi
 
     public static function fns(): array
     {
+        $mail = '{ transport: "off" | "smtp" | "mail" | "log"; host: string; port: number; secure: "tls" | "ssl" | ""; user: string; from: string; from_name: string; has_pass: boolean; ready: boolean }';
         return [
+            // 2.9.1: odesílání e-mailů (účty závodníků) – heslo SMTP se nikdy nevrací, v databázi je zašifrované
+            'mailSettings' => ['auth' => 'admin', 'ret' => $mail, 'run' => fn() => \Sup\Core\Mailer::view()],
+            'mailSave' => [
+                'auth' => 'admin', 'write' => true,
+                'args' => ['transport' => ['type' => 'enum', 'values' => \Sup\Core\Mailer::TRANSPORTS], 'host' => ['type' => 'string', 'max' => 190], 'port' => ['type' => 'int', 'min' => 1, 'max' => 65535],
+                    'secure' => ['type' => 'enum', 'values' => ['tls', 'ssl', '']], 'user' => ['type' => 'string', 'max' => 190], 'from' => ['type' => 'string', 'max' => 190],
+                    'from_name' => ['type' => 'string', 'max' => 120], 'pass' => ['type' => 'string', 'max' => 300, 'opt' => true, 'null' => true]],
+                'ret' => $mail,
+                'run' => function (array $a) {
+                    if ($a['from'] !== '' && !filter_var($a['from'], FILTER_VALIDATE_EMAIL)) throw new ApiError('VALIDATION', I18n::t('val.email'), ['from' => I18n::t('val.email')]);
+                    $pass = $a['pass'] ?? null;
+                    unset($a['pass']);
+                    $v = \Sup\Core\Mailer::save(array_map(fn($x) => is_string($x) ? trim($x) : $x, $a), $pass);
+                    Audit::log('mail.settings', null, ['transport' => $a['transport'], 'host' => $a['host'], 'user' => $a['user'], 'from' => $a['from']] + ($pass !== null ? ['password' => 1] : []));
+                    return $v;
+                },
+            ],
+            'mailTest' => [
+                'auth' => 'admin', 'write' => true, 'rate' => [10, 600],
+                'args' => ['to' => 'email'],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    $org = (string)(Config::get('org', [])['name'] ?? 'SUP');
+                    \Sup\Core\Mailer::send($a['to'], I18n::t('mail.test_subj', ['org' => $org]), I18n::t('mail.test_text', ['org' => $org]));
+                    Audit::log('mail.test', null, ['to' => $a['to']]);
+                    return null;
+                },
+            ],
             'opsState' => [
                 'auth' => 'admin',
                 'ret' => '{ app: { version: string; schema: string; schema_latest: string; php: string; sapi: string; opcache: boolean; sqlite: string; journal: string; db_size: number; wal_size: number; disk_free: number | null; '

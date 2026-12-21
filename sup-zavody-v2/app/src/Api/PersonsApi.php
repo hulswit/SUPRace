@@ -87,10 +87,12 @@ final class PersonsApi
                     Db::one('SELECT id FROM persons WHERE id = ?', [$a['into']]) ?? throw new ApiError('NOT_FOUND');
                     $clash = Db::val('SELECT r.name FROM entries a JOIN entries b ON a.race_id = b.race_id JOIN races r ON r.id = a.race_id WHERE a.person_id = ? AND b.person_id = ?', [$a['from'], $a['into']]);
                     if ($clash) throw new ApiError('VALIDATION', I18n::t('person.merge_clash', ['r' => $clash]));
-                    foreach (['entries', 'consents'] as $t) Db::exec("UPDATE $t SET person_id = ? WHERE person_id = ?", [$a['into'], $a['from']]);
+                    foreach (['entries', 'consents', 'person_changes'] as $t) Db::exec("UPDATE $t SET person_id = ? WHERE person_id = ?", [$a['into'], $a['from']]);
+                    // účet závodníka (2.9.1) přejde na cílovou osobu, pokud ta svůj účet nemá
+                    if (!Db::val('SELECT 1 FROM racer_accounts WHERE person_id = ?', [$a['into']])) Db::exec('UPDATE racer_accounts SET person_id = ? WHERE person_id = ?', [$a['into'], $a['from']]);
                     Db::exec('UPDATE OR IGNORE memberships SET person_id = ? WHERE person_id = ?', [$a['into'], $a['from']]);
                     // chybějící údaje cílové osoby doplní ze slučované
-                    foreach (['birth_year', 'email', 'phone', 'member_no', 'club_id', 'para_class', 'note'] as $k)
+                    foreach (['birth_year', 'email', 'phone', 'member_no', 'club_id', 'para_class', 'note', 'photo'] as $k)
                         if ($from[$k] !== null && $from[$k] !== '') Db::exec("UPDATE persons SET $k = ? WHERE id = ? AND ($k IS NULL OR $k = '')", [$from[$k], $a['into']]);
                     Db::exec("UPDATE v1_map SET new_id = ? WHERE kind = 'person' AND new_id = ?", [$a['into'], $a['from']]);
                     Db::exec('DELETE FROM persons WHERE id = ?', [$a['from']]);

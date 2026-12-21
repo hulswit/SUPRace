@@ -41,8 +41,12 @@ final class Auth
 
     public static function user(): ?array { return self::session()['user'] ?? null; }
 
+    /** Kdo jedná za účet závodníka (2.9.1): 'r:<id účtu>' – nastavuje Kernel u funkcí auth 'racer'. */
+    public static ?string $as = null;
+
     public static function actor(): string
     {
+        if (self::$as !== null) return self::$as;
         $s = self::session();
         if (!$s) return 'sys';
         return $s['kind'] === 'user' ? 'u:' . $s['user_id'] : 'p:' . $s['pin_id'];
@@ -139,5 +143,5 @@ final class Auth
     }
 
     /** Pro testy. */
-    public static function reset(): void { self::$loaded = false; self::$sess = null; }
+    public static function reset(): void { self::$loaded = false; self::$sess = null; self::$as = null; }
 }

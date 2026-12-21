@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.1 ✅ účty závodníků, e-maily (SMTP)
 - 2.9.0 ✅ veřejné profily závodníků (etapa 2.9 – profily a účty)
 - 2.8.26 ✅ oprava: schéma kol u formátu B
 - 2.8.25 ✅ formát sprint / technical jako 0.21 včetně schématu kol
@@ -47,6 +48,22 @@ Přehled verzí:
 
 
 
+
+## 2.9.1 (21. 12. 2026) – účty závodníků
+
+- Podle 0.21 Racers, RacerApi, Mailer a ucet.js. Core\Mailer (smtp / mail / log, heslo sodium secretbox s klíčem z tajemství instalace,
+  API mailSettings / mailSave / mailTest, karta E-maily v Nastavení). Migrace 011: racer_accounts (person_id přímo u účtu, unikátní), racer_sessions
+  (sha256 tokenu), racer_tokens (sha256, účely setup / verify / login / reset / email), person_changes, persons.photo.
+- Domain\Racers (relace cookie sup2r, přihlášení heslem a odkazem, nový účet s potvrzením a napojením / žádostí o propojení / novou osobou,
+  nabídka účtu po přihlášce – podepsaný lístek, změna e-mailu, ruční potvrzení správcem, zrušení účtu), Domain\Photos (GD, JPEG, náhled),
+  public/foto.php (jen se souhlasem, majiteli nebo správci), public/ucet.php. Kernel: auth 'racer' s vlastním CSRF, záznam změn jako 'r:&lt;id&gt;'.
+- RacerApi: racerMe, Login, LinkRequest, LinkUse, TokenCheck, SetPassword, Signup, Verify, EmailConfirm, Offer, Logout; Home, Save, Consent, Photo,
+  Change, Password, LogoutAll, Export, Delete, Enter (RegApi::submit s vlastní osobou), EntryEvents, EntryOff; správa racerAccounts, AdminVerify,
+  AdminResend, AdminLink, AdminDelete, personChangeResolve. regSubmit vrací lístek offer. Profil (2.9.0) zobrazuje fotku se souhlasem.
+- Převod: ImportV1::accounts (v rámci převodu) a runAccounts / API importAccounts (doplnění do převedených dat podle v1_map); skutečná data: 4 účty,
+  všechny napojené. Sloučení osob přenese účet a žádosti. Privacy\Fields: photo jen pro pořadatele (ne offline, export, veřejně).
+- Web: web/web/account.tsx, odkaz na účet v hlavičce (top.tsx), přihláška z účtu a „Vytvořit účet“ (reg), admin/accounts.tsx (Účty závodníků,
+  MailCard), tlačítko v Převodu dat. Databáze se mění (011). Testy: PHP ucty (7), převod s účty ve fixture, e2e k-ucty.
 
 ## 2.9.0 (21. 12. 2026) – profily závodníků
 

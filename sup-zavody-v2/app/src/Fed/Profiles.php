@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Sup\Fed;
 
+use Sup\Domain\Photos;
+
 use Sup\Core\Config;
 use Sup\Core\Db;
 use Sup\Core\I18n;
@@ -171,7 +173,7 @@ final class Profiles
         $by = []; $ups = [];
         foreach ($rows as $r) $by[$canon($r['pid'])][] = $r;
         foreach ($up as $u) $ups[$canon($u['pid'])][] = $u;
-        $persons = []; $slugs = [];
+        $persons = []; $slugs = []; $pids = [];
         foreach (array_unique(array_merge(array_keys($by), array_keys($ups))) as $pid) {
             $pid = (string)$pid;
             $p = People::get($pid);
@@ -188,6 +190,7 @@ final class Profiles
             $last = $rs[0] ?? null;
             $slug = self::slug($name, $hid);
             $slugs[$hid] = $slug;
+            $pids[$hid] = $pid;
             $persons[$hid] = ['hid' => $hid, 'slug' => $slug, 'name' => $name, 'club' => $p['club'] ?: ($last['club'] ?? ''), 'nat' => $p['nat'] ?: People::nat(),
                 'grp' => $last['grp'] ?? ($u[0]['grp'] ?? ''), 'sub' => $last['sub'] ?? '', 'since' => $years ? min($years) : null, 'last' => $last['date'] ?? null,
                 'stats' => ['races' => count(array_unique(array_column($rs, 'race'))), 'starts' => count($rs), 'wins' => count(array_filter($places, fn($x) => $x === 1)),
@@ -196,7 +199,17 @@ final class Profiles
                 'rows' => array_map(fn($r) => ['date' => $r['date'], 'race' => $r['race_name'], 'slug' => $r['race_slug'], 'ext' => $r['ext'], 'disc' => $r['disc'], 'grp' => $r['grp'], 'sub' => $r['sub'],
                     'place' => $r['place'], 'st' => $r['st'], 'res' => $r['res'], 'pts' => $pts[$r['race'] . '|' . $r['disc'] . '|' . $pid] ?? []], $rs)];
         }
-        return ['persons' => $persons, 'slugs' => $slugs];
+        return ['persons' => $persons, 'slugs' => $slugs, 'pids' => $pids];
+    }
+
+    /** Profil k zobrazení: s fotkou (2.9.1) jen se souhlasem se zveřejněním fotky; id osoby ven nejde. */
+    public static function show(string $slug): ?array
+    {
+        $p = self::find($slug);
+        if (!$p) return null;
+        $pid = self::index()['pids'][$p['hid']] ?? null;
+        $ph = $pid ? Db::val('SELECT photo FROM persons WHERE id = ? AND consent_photo = 1 AND consent_publish = 1', [$pid]) : null;
+        return $p + ['photo' => Photos::valid($ph) ? 'foto.php?id=' . $ph : ''];
     }
 
     /** Profil podle adresy (null = neexistuje). */
