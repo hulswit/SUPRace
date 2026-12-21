@@ -116,9 +116,14 @@ final class RacesApi
                 'args' => ['race_id' => 'ulid', 'user_ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 50]],
                 'ret' => 'null',
                 'run' => function (array $a) {
+                    $before = array_column(Db::all('SELECT user_id FROM user_races WHERE race_id = ?', [$a['race_id']]), 'user_id');
                     Db::exec('DELETE FROM user_races WHERE race_id = ?', [$a['race_id']]);
                     foreach (array_unique($a['user_ids']) as $u) if (Db::val('SELECT 1 FROM users WHERE id = ?', [$u])) Db::insert('user_races', ['user_id' => $u, 'race_id' => $a['race_id']]);
                     Audit::log('race.access', $a['race_id'], ['users' => $a['user_ids']], $a['race_id']);
+                    // 2.9.6: upozornění přidaným / odebraným pořadatelům a ostatním pořadatelům závodu (kdo změnu udělal, nedostane nic)
+                    $after = array_column(Db::all('SELECT user_id FROM user_races WHERE race_id = ?', [$a['race_id']]), 'user_id');
+                    $me = \Sup\Core\Auth::user();
+                    \Sup\Domain\Notify::organizers(Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]), $before, $after, (string)($me['id'] ?? ''), (string)($me['name'] ?? ''));
                     return null;
                 },
             ],

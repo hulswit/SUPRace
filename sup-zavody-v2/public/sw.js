@@ -19,3 +19,24 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); } return res; })));
   }
 });
+
+/* ---------- 2.9.6: upozornění Web Push (jako 0.21) – stejný worker pro celý web (časomíra, administrace, účet závodníka) ---------- */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { t: e.data ? e.data.text() : '' }; }
+  const icon = new URL('assets/icons/admin-192.png', self.registration.scope).href;
+  const opt = { body: d.b || '', tag: d.tag || undefined, data: { u: d.u || './' }, icon, badge: icon, renotify: !!d.tag };
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.t || 'SUP', opt),
+    // počet nepřečtených na ikoně aplikace (kde to systém umí)
+    (self.navigator && 'setAppBadge' in self.navigator && typeof d.n === 'number') ? self.navigator.setAppBadge(d.n).catch(() => null) : null,
+  ]));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.u) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url === url && 'focus' in c) return c.focus();
+    return self.clients.openWindow ? self.clients.openWindow(url) : null;
+  }));
+});

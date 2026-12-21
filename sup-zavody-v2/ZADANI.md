@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.6 ✅ upozornění jako 0.21 – zvoneček, push notifikace, e-maily, zpráva účastníkům
 - 2.9.5 ✅ oprava: tabule – Právě dojeto se aktualizuje
 - 2.9.4 ✅ harmonogram jako 0.21 – barvy kategorií, kontrola odpočinku, kola pro každé finále
 - 2.9.3 ✅ výsledky jako 0.21 – výsledková listina, medailisté, export Komplet a Kluby
@@ -52,6 +53,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.6 (22. 12. 2026) – upozornění jako 0.21
+
+- Tabulky `notifs` (zvoneček; dedupe), `notif_queue` (push / mail, opakování 60·2^n s), `notif_prefs`, `push_subs` (migrace 013).
+- Web Push bez knihoven (port z 0.21): VAPID ES256, aes128gcm; soukromý klíč VAPID zašifrovaný sodium (klíč z `Config::secret()`).
+  Push jen na známé push služby (https). 404/410 zařízení odebere. Nejvýš 10 zařízení na účet.
+- Druhy: závodník – přihláška, platba, připomínka platby, nový závod (vypnuto), výsledky, účet, zprávy; pořadatel – registrace,
+  pořadatelé závodu. Upozornění jen vlastnímu účtu; smazání účtu závodníka maže zařízení, nastavení i upozornění.
+- Zpráva účastníkům: jen přihlášený pořadatel, 10 za den na závod (podle záznamu změn), komu / jak, historie.
+- Odesílání po odpovědi (fastcgi_finish_request) a v každém běhu cronu (úloha `notify`); cron dělá připomínky plateb, nové závody,
+  konečné výsledky a úklid.
+- Další kroky: 2.9.7 denní souhrny pořadatelům, trenéři, správci; 2.9.8 den závodu.
 
 ## 2.9.5 (21. 12. 2026) – oprava: tabule Právě dojeto
 

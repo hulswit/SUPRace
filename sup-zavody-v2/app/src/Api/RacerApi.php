@@ -289,6 +289,8 @@ final class RacerApi
                     Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$race['id']]);
                     try { \Sup\Fed\Seeding::refresh($race); } catch (\Throwable $x) { error_log('[sup2] seeding: ' . $x->getMessage()); }
                     Audit::log('entry.racer_events', $e['id'], ['events' => [implode(', ', $before), implode(', ', array_values($ids))]] + ($back ? ['restored' => true] : []), $race['id']);
+                    \Sup\Domain\Notify::entry($race, $e['id'], $back ? 'back' : 'change');
+                    \Sup\Domain\Notify::regChange($race, $e['id'], $back ? 'back' : 'change', 'account', $before);
                     return self::home();
                 },
             ],
@@ -303,6 +305,8 @@ final class RacerApi
                         Db::exec("UPDATE entries SET status = 'cancelled', note = ?, updated_at = ? WHERE id = ?", [$note, time(), $e['id']]);
                         Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$race['id']]);
                         Audit::log('entry.off', $e['id'], ['by' => 'závodník'], $race['id']);
+                        \Sup\Domain\Notify::entry($race, $e['id'], 'off');
+                        \Sup\Domain\Notify::regChange($race, $e['id'], 'off', 'account');
                     }
                     return self::home();
                 },
@@ -370,6 +374,10 @@ final class RacerApi
                         }
                     }
                     Db::exec('UPDATE person_changes SET status = ?, resolved_at = ?, resolved_by = ? WHERE id = ?', [$a['accept'] ? 'done' : 'rejected', time(), Auth::actor(), $c['id']]);
+                    // 2.9.6: vyřízení žádosti na účet závodníka
+                    if ($c['account_id']) \Sup\Domain\Notify::account((string)$c['account_id'],
+                        [$a['accept'] ? 'Žádost schválena' : 'Žádost zamítnuta', $c['field'] === 'claim' ? ($a['accept'] ? 'Účet je propojený s vaším záznamem v registru.' : 'Propojení účtu se záznamem v registru bylo zamítnuto.') : ($a['accept'] ? 'Oprava údajů byla schválena.' : 'Oprava údajů byla zamítnuta.')],
+                        [$a['accept'] ? 'Request approved' : 'Request rejected', $c['field'] === 'claim' ? ($a['accept'] ? 'Your account is linked to your record.' : 'Linking your account was rejected.') : ($a['accept'] ? 'Your correction was approved.' : 'Your correction was rejected.')]);
                     Audit::log($a['accept'] ? 'person.change_ok' : 'person.change_no', $c['person_id'], ['field' => $c['field'], 'value' => [$c['old_value'], $c['new_value']]]);
                     return null;
                 },

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.5**:
+Verze **2.9.6**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -697,6 +697,29 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
   „závodník <e-mail>“ (trenér) nebo „odkaz klubu …“.
 - **Převod z 0.21:** **Provoz → Převod dat → Doplnit účty a trenéry** doplní role trenérů a odkazy pro kluby (fungují dál na stejné adrese).
 
+## Upozornění (od 2.9.6, jako 0.21)
+
+- **Zvoneček** v liště administrace (u přihlášeného uživatele) a záložka **Upozornění** v účtu závodníka ukazují počet nepřečtených.
+  Klepnutím se upozornění označí jako přečtené a otevře se odkaz (přihláška, registrace, výsledky…). **Označit vše jako přečtené**,
+  **Smazat přečtené**, **Smazat vše** (potvrzení druhým klepnutím), smazání jednoho ✕ nebo přejetím do strany. Upozornění se po 180 dnech mažou sama.
+- **Nastavení** (administrace: **Můj účet → Upozornění**, závodník: záložka Upozornění): **Zapnout na tomto zařízení**
+  (push – telefon nebo počítač, i když stránka není otevřená), **Vypnout**, **Poslat zkušební**, seznam zařízení
+  (nejvýš 10, odebrat), druhy upozornění k zapnutí a vypnutí. Každé upozornění přijde do zvonečku, jako push do zapnutých zařízení
+  a e-mailem (když je nastavené SMTP).
+- **Závodník** (s účtem): přihláška přijata / změněna / odhlášena (i když ji zadal pořadatel nebo klub), platba přijata, připomínka
+  nezaplaceného startovného před uzávěrkou, nový závod s otevřenou přihláškou (výchozí vypnuto), konečné výsledky závodu, změny účtu
+  (schválená změna údajů, role trenéra), **zprávy od pořadatele**.
+- **Pořadatel** závodu: nová přihláška, změna a odhláška (s tím, odkud přišla – web, účet závodníka, trenér, odkaz klubu), hromadné
+  přihlášky klubu, změna pořadatelů závodu („přidal vás jako pořadatele“). Vlastní změny pořadatel nedostává.
+- **Zpráva účastníkům:** **Registrace → ✉ Zpráva účastníkům** – komu (všichni / nezaplacení / disciplína), jak (upozornění i e-mail /
+  jen push / jen e-mail), předmět a text. Okno ukáže počet příjemců (s účtem, jen e-mailem, bez kontaktu). Nejvýš 10 zpráv za den
+  na závod, historie odeslaných zpráv. Posílá jen přihlášený pořadatel (ne PIN).
+- **Odesílání:** upozornění se posílají hned po akci (na pozadí po odpovědi serveru) a při každém spuštění **cronu**; připomínky
+  a výsledky kontroluje cron. Pro včasná upozornění nastavte cron hostingu **každou minutu** (Provoz → Plánované úlohy, úloha *Upozornění*).
+  Nedoručené se zkouší znovu, neplatná zařízení se odeberou sama.
+- **Push** funguje jen přes **HTTPS**. Na iPhonu / iPadu jen ze stránky přidané na plochu (Sdílet → Přidat na plochu).
+  Klíče VAPID se vytvoří samy, soukromý klíč je v databázi zašifrovaný.
+
 ## Federace (od 2.6.0)
 
 Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking, Bodování. Pravidla výpočtu jsou stejná jako v 0.21.
@@ -758,6 +781,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.5 na 2.9.6:** **Upozornění jako v 0.21** – zvoneček v administraci a v účtu závodníka, push notifikace do telefonu
+a počítače, e-maily, nastavení druhů upozornění, zpráva účastníkům z Registrace. Nová úloha cronu *Upozornění* – doporučeno spouštět cron
+každou minutu. **Databáze se mění** (migrace 013 – tabulky upozornění, fronta, nastavení a zařízení; proběhne sama při ukončení údržby).
 
 **Z verze 2.9.4 na 2.9.5:** Oprava tabule: **Právě dojeto** ukazuje poslední zapsanou rozjížďku – i když byla zapsaná v administraci
 bez startu z časomíry (dřív zůstávala zobrazená stará rozjížďka). **Databáze se nemění.**

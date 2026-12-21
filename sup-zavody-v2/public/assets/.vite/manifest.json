@@ -6,11 +6,14 @@
       "_c-index-B3UL-PzB.js"
     ]
   },
-  "_c-fq-CL-zAW7F.js": {
-    "file": "c-fq-CL-zAW7F.js",
+  "_c-fq-BO-TKp3G.js": {
+    "file": "c-fq-BO-TKp3G.js",
     "name": "fq",
     "imports": [
       "_c-index-B3UL-PzB.js"
+    ],
+    "css": [
+      "fq.css"
     ]
   },
   "_c-index-B3UL-PzB.js": {
@@ -42,6 +45,10 @@
     "file": "c-sound-BT-M_tMi.js",
     "name": "sound"
   },
+  "_fq.css": {
+    "file": "fq.css",
+    "src": "_fq.css"
+  },
   "_index.css": {
     "file": "index.css",
     "src": "_index.css"
@@ -55,8 +62,8 @@
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-sound-BT-M_tMi.js",
-      "_c-search-2gplcvmV.js",
-      "_c-fq-CL-zAW7F.js"
+      "_c-fq-BO-TKp3G.js",
+      "_c-search-2gplcvmV.js"
     ],
     "css": [
       "admin.css"
@@ -142,7 +149,7 @@
     "isEntry": true,
     "imports": [
       "_c-index-B3UL-PzB.js",
-      "_c-fq-CL-zAW7F.js",
+      "_c-fq-BO-TKp3G.js",
       "_c-common-BWim6f39.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-search-2gplcvmV.js"

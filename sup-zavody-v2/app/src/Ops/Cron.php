@@ -25,7 +25,7 @@ final class Cron
         'auto_archive_days' => 0,      // archivovat proběhlé závody po N dnech (0 = ne)
         'cron_lazy' => true,           // náhradní spouštění bez cronu hostingu
     ];
-    public const TASKS = ['cleanup', 'series', 'seeding', 'archive', 'backup', 'logs', 'optimize'];
+    public const TASKS = ['cleanup', 'notify', 'series', 'seeding', 'archive', 'backup', 'logs', 'optimize'];
     private const DAILY_GAP = 20 * 3600;
     private const LAZY_GAP = 3600;
 
@@ -58,7 +58,7 @@ final class Cron
         $runId = (int)Db::val('SELECT last_insert_rowid()');
         Config::set('cron_last', $now);
         Config::set('cron_last_source', $source);
-        $tasks = ['cleanup' => [self::class, 'cleanup']];
+        $tasks = ['cleanup' => [self::class, 'cleanup'], 'notify' => [\Sup\Domain\Notify::class, 'cron']];   // 2.9.6: upozornění (připomenutí, výsledky, fronta)
         if ($daily) $tasks += ['series' => [self::class, 'series'], 'seeding' => [self::class, 'seeding'], 'archive' => [self::class, 'archive'],
             'backup' => [self::class, 'backup'], 'logs' => [self::class, 'logs'], 'optimize' => [self::class, 'optimize']];
         $report = []; $ok = true;

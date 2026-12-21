@@ -108,6 +108,9 @@ final class Coaches
         if (!$ok && $answer === '') throw new ApiError('VALIDATION', I18n::t('coach.reason'), ['answer' => I18n::t('coach.reason')]);
         Db::update('club_coaches', ['status' => $ok ? 'active' : 'rejected', 'answer' => $answer, 'resolved_at' => time(), 'resolved_by' => Auth::actor()], 'id = ?', [$id]);
         Audit::log($ok ? 'coach.approve' : 'coach.reject', $id, ['club' => $r['club'], 'who' => self::accName($r['account_id'])] + ($answer !== '' ? ['answer' => $answer] : []));
+        // 2.9.6: vyřízení žádosti i ve zvonečku účtu (push); e-mail jako dosud
+        Notify::account((string)$r['account_id'], [$ok ? 'Role trenéra schválena: ' . $r['club'] : 'Žádost o roli trenéra zamítnuta: ' . $r['club'], $ok ? 'Klub spravujete v účtu → Můj klub.' : $answer],
+            [$ok ? 'Coach role approved: ' . $r['club'] : 'Coach role request rejected: ' . $r['club'], $ok ? 'Manage your club in your account → My club.' : $answer], Notify::base() . 'ucet.php#/klub');
         $acc = Db::one('SELECT email, lang FROM racer_accounts WHERE id = ?', [$r['account_id']]);
         if (!$acc || !Mailer::ready()) return;
         $l = $acc['lang'] === 'en' ? 'en' : 'cs';

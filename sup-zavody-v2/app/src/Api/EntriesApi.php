@@ -10,6 +10,7 @@ use Sup\Core\I18n;
 use Sup\Core\Ulid;
 use Sup\Domain\Clubs;
 use Sup\Domain\Fees;
+use Sup\Domain\Notify;
 use Sup\Domain\Persons;
 use Sup\Domain\Rows;
 use Sup\Domain\Template;
@@ -93,13 +94,20 @@ final class EntriesApi
                         'cancel' => ['status' => 'cancelled'], 'restore', 'ok' => ['status' => 'ok'], 'check' => ['status' => 'check'],
                     };
                     $n = 0;
+                    $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]);
                     foreach (array_unique($a['ids']) as $id) {
+                        $prev = (string)Db::val('SELECT status FROM entries WHERE id = ? AND race_id = ?', [$id, $a['race_id']]);
                         $w = 'id = ? AND race_id = ?';
                         if ($a['action'] === 'paid') $w .= ' AND paid = 0';
                         if ($a['action'] === 'restore') $w .= " AND status = 'cancelled'";
                         $extra = [];
                         if ($a['action'] === 'paid') $extra['paid_how'] = $a['how'] !== '' ? $a['how'] : self::howOf((string)Db::val('SELECT pay_method FROM entries WHERE id = ?', [$id]), $a['race_id']);
-                        $n += Db::update('entries', $set + $extra + ['updated_at' => time()], $w, [$id, $a['race_id']]);
+                        $ch = Db::update('entries', $set + $extra + ['updated_at' => time()], $w, [$id, $a['race_id']]);
+                        $n += $ch;
+                        // 2.9.6: upozornění závodníkovi
+                        if ($ch && $a['action'] === 'paid') Notify::paid($race, $id);
+                        elseif ($ch && $a['action'] === 'cancel' && $prev !== 'cancelled') Notify::entry($race, $id, 'off', 'org');
+                        elseif ($ch && $a['action'] === 'restore') Notify::entry($race, $id, 'back', 'org');
                     }
                     Audit::log('entry.bulk', null, ['action' => $a['action'], 'count' => $n] + ($a['how'] !== '' ? ['how' => $a['how']] : []), $a['race_id']);
                     return ['count' => $n, 'message' => I18n::t('bulk.done', ['n' => $n])];
@@ -166,6 +174,7 @@ final class EntriesApi
         if (!$evIds) throw new ApiError('VALIDATION', I18n::t('entry.events'), ['events' => I18n::t('entry.events')]);
 
         $old = isset($a['id']) ? (Db::one('SELECT * FROM entries WHERE id = ? AND race_id = ?', [$a['id'], $rid]) ?? throw new ApiError('NOT_FOUND')) : null;
+        $oldEv = $old ? array_column(Db::all('SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? ORDER BY r.sort', [$old['id']]), 'code') : [];
         $pid = $old['person_id'] ?? ($a['person_id'] ?? null);
         if ($pid && !Db::val('SELECT 1 FROM persons WHERE id = ?', [$pid])) throw new ApiError('NOT_FOUND');
         $pid = Persons::save($pid, $a['person'], 'admin', $rid);
@@ -206,6 +215,13 @@ final class EntriesApi
         Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$id]);
         foreach ($evIds as $ev) Db::insert('entry_events', ['entry_id' => $id, 'event_id' => $ev]);
         \Sup\Fed\Seeding::refresh(Db::one('SELECT * FROM races WHERE id = ?', [$rid]));
+        // 2.9.6: upozornění závodníkovi (pořadatel přihlásil, změnil, odhlásil; platba přijata)
+        $race = Db::one('SELECT * FROM races WHERE id = ?', [$rid]);
+        if (!$old) Notify::entry($race, $id, 'new', 'org');
+        elseif ($old['status'] !== 'cancelled' && $a['status'] === 'cancelled') Notify::entry($race, $id, 'off', 'org');
+        elseif ($old['status'] === 'cancelled' && $a['status'] !== 'cancelled') Notify::entry($race, $id, 'back', 'org');
+        elseif ($old['category_id'] !== $cat['id'] || array_diff($oldEv, $a['events']) || array_diff($a['events'], $oldEv)) Notify::entry($race, $id, 'change', 'org');
+        if ($a['paid'] && !($old['paid'] ?? 0)) Notify::paid($race, $id);
         Audit::log($old ? 'entry.save' : 'entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
         return Rows::entries($rid, $id)[0];
     }

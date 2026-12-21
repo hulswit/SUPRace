@@ -20,7 +20,7 @@ use Sup\Core\Throttle;
  */
 final class Kernel
 {
-    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class, PayApi::class, RacerApi::class, ClubApi::class];
+    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class, PayApi::class, RacerApi::class, ClubApi::class, NotifyApi::class];
 
     private static ?array $fns = null;
     private static bool $lazy = false;
@@ -66,6 +66,7 @@ final class Kernel
             http_response_code(500);
             echo json_encode(['ok' => false, 'code' => 'SERVER', 'error' => I18n::t('err.SERVER')], JSON_UNESCAPED_UNICODE);
         }
+        \Sup\Domain\Notify::afterResponse();   // 2.9.6: upozornění zařazená tímto požadavkem odejdou hned po odpovědi
         if (self::$lazy) { self::$lazy = false; \Sup\Ops\Cron::lazy(); }
     }
 

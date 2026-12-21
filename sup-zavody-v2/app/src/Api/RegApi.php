@@ -220,6 +220,7 @@ final class RegApi
 
         $note = trim(implode("\n", array_filter([$in['note'], $noteAdd ? I18n::t('reg.diff_head') . ' ' . implode('; ', $noteAdd) : ''])));
         $old = Db::one('SELECT * FROM entries WHERE race_id = ? AND person_id = ?', [$race['id'], $pid]);
+        $before = $old ? array_column(Db::all('SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? ORDER BY r.sort', [$old['id']]), 'code') : [];
         $row = ['category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'status' => 'ok', 'pay_method' => $pay,
             'consent_publish' => (int)$in['consent_publish'], 'consent_photo' => (int)$in['consent_photo'], 'updated_at' => $now];
         if ($old) {
@@ -241,6 +242,10 @@ final class RegApi
                 'actor' => 'web', 'policy' => $policy, 'created_at' => $now]);
         Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$race['id']]);
         try { \Sup\Fed\Seeding::refresh($race); } catch (\Throwable $e) { error_log('[sup2] seeding: ' . $e->getMessage()); }
+        // 2.9.6: upozornění závodníkovi (účet) a pořadatelům (změna v registraci z veřejného webu)
+        $what = !$old ? 'new' : ($old['status'] === 'cancelled' ? 'back' : 'change');
+        \Sup\Domain\Notify::entry($race, $id, $what === 'change' ? 'change' : $what);
+        \Sup\Domain\Notify::regChange($race, $id, $what, $own ? 'account' : 'web', $before);
         Audit::log($old ? 'entry.web_update' : 'entry.web', $id, ($own ? ['account' => true] : []) + ['who' => '#' . $seq . ' ' . $in['first_name'] . ' ' . $in['last_name'], 'events' => $codes], $race['id']);
 
         $cfg = Fees::cfg($race, $s, array_column($events, 'code'));

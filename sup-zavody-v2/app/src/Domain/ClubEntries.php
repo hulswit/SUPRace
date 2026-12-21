@@ -203,10 +203,13 @@ final class ClubEntries
             $id = EntryToolsApi::enter($race, $pid, $cat, $evIds, ['pay_method' => $pay, 'vs' => $vs ?: null, 'via' => $k['via']], $cur, $consent, 'club');
             if ($cur) Db::exec("UPDATE entries SET source = 'club' WHERE id = ?", [$id]);
             $done[] = ['id' => $id, 'name' => $label];
-            self::notify($k, $race, $pid, $evIds, 'entered');
+            // 2.9.6: závodník s účtem dostane upozornění (zvoneček, push), bez účtu e-mail jako dosud
+            if (Notify::accountOf($pid)) Notify::entry($race, $id, $cur ? 'back' : 'new', 'club:' . $k['club']);
+            else self::notify($k, $race, $pid, $evIds, 'entered');
         }
         Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$race['id']]);
         try { Seeding::refresh($race); } catch (\Throwable $e) { error_log('[sup2] seeding: ' . $e->getMessage()); }
+        Notify::regBulk($race, $k['club'], array_column($done, 'name'), self::src($k));
         Audit::log('entry.club', null, ['club' => $k['club'], 'count' => count($done), 'pay' => $pay, 'by' => $k['link'] ? 'odkaz' : 'trenér'] + ($vs ? ['vs' => $vs] : [])
             + ($consent ? ['consent' => 'potvrzuje klub'] : []), $race['id']);
         return ['count' => count($done), 'vs' => $vs, 'names' => array_column($done, 'name')];
@@ -223,6 +226,7 @@ final class ClubEntries
         self::open($k, $race);
         $row = ['updated_at' => time()];
         $log = [];
+        $before = array_column(Db::all('SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? ORDER BY r.sort', [$id]), 'code');
         if (isset($set['code']) && $set['code'] !== '') {
             $year = (int)substr($race['date_from'], 0, 4);
             if ($set['code'] === 'Děti' && (!$e['birth_year'] || $year - (int)$e['birth_year'] > RegApi::KIDS_MAX_AGE)) throw new ApiError('VALIDATION', I18n::t('reg.kids_age', ['n' => RegApi::KIDS_MAX_AGE]));
@@ -249,7 +253,17 @@ final class ClubEntries
         Db::update('entries', $row, 'id = ?', [$id]);
         Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$race['id']]);
         Audit::log('entry.club_edit', $id, ['club' => $k['club']] + $log, $race['id']);
-        if (!empty($set['off'])) self::notify($k, $race, $e['person_id'], [], 'off');
+        // 2.9.6: upozornění závodníkovi (s účtem; bez účtu e-mail při odhlášení jako dosud) a pořadatelům (změna v registraci)
+        $what = !empty($set['off']) ? 'off' : (($row['status'] ?? '') === 'ok' && $e['status'] === 'cancelled' ? 'back' : 'change');
+        if (Notify::accountOf($e['person_id'])) Notify::entry($race, $id, $what, 'club:' . $k['club']);
+        elseif ($what === 'off') self::notify($k, $race, $e['person_id'], [], 'off');
+        Notify::regChange($race, $id, $what, self::src($k), $before);
+    }
+
+    /** Odkud přišla změna (pro upozornění pořadatelům): trenér (jméno a klub) nebo odkaz pro klub. */
+    private static function src(array $k): string
+    {
+        return $k['link'] ? 'link:' . $k['club'] : 'coach:' . preg_replace('/^trenér /u', '', (string)$k['via']);
     }
 
     /** Zpráva závodníkovi o přihlášce od klubu (jen s e-mailem a nastavenými e-maily). */
