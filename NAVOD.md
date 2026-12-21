@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.11**:
+Verze **2.8.12**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -348,7 +348,9 @@ V závodě s long distance je záložka **Long distance**:
 - **PINy časomíry:** **Nový PIN** – označení (např. „Cíl – Jana“) a platnost. PIN se zobrazí **jen jednou**, opište ho.
   Kdo se přihlásí PINem, vidí jen časomíru tohoto závodu (žádné kontakty ani nastavení). Smazáním PINu se jeho telefony odhlásí.
   Pořadatel a rozhodčí se do časomíry mohou přihlásit i svým účtem.
-- **Vlny:** u každé kategorie číslo vlny. Uložte před startem.
+- **Vlny:** u každé kategorie číslo vlny. Uložte před startem. **ParaSup** (od 2.8.12) se nevolí: v **para závodě** má vlastní start –
+  vlnu za ostatními (v časomíře v pohledu Para), takže se s normálním longem nemíchá; v **běžném závodě** jede ve vlně **Sportu**
+  téhož pohlaví. Vlna, ve které už para závodníci mají výsledky, se zpětně nemění (proběhlé závody zůstávají beze změny).
 - **Výsledky:** průběžně podle kategorií (obnovují se samy).
 
 V časomíře (od 2.7.3 rozvržení jako v 0.21): nahoře ikona a název pohledu – klepnutím nabídka **Long / Štafeta / Rozjížďky / Para**,
@@ -579,6 +581,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.11 na 2.8.12:** **Vlny para v long distance**: v para závodě vlastní start (vlna za ostatními), v běžném závodě
+se Sportem. **Zrušení startu** smaže i časy bez čísla (rozjížďka; u long distance časy po zrušeném startu, pokud nepatří jiné
+jedoucí vlně). **Databáze se nemění.**
 
 **Z verze 2.8.10 na 2.8.11:** Režim **Přiřadit časy** – časy bez čísla se přiřadí postupným klepáním na závodníky v pořadí dojezdu
 (mobilní časomíra i Závod → Para). **Databáze se nemění.**

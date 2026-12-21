@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.12 ✅ vlny para v long distance (para závod vlastní start, jinak se Sportem); zrušení startu maže časy bez čísla
 - 2.8.11 ✅ režim Přiřadit časy (časy bez čísla postupně klepáním)
 - 2.8.10 ✅ čas bez čísla u rozjížděk s měřením a para jízd (časomíra i administrace)
 - 2.8.9 ✅ oprava: nainstalovaná časomíra se starou ikonou (manifest bez mezipaměti, úklid starých ikon)
@@ -31,6 +32,20 @@ Přehled verzí:
 
 
 
+
+## 2.8.12 (21. 12. 2026) – vlny para, zrušení startu
+
+- Pokyn: „Při zrušení startu smaž časy bez čísla. Pokud je závod Para, tak se para kategorie nepočítá do vln normálního longu a má svůj
+  start. Teď se to míchá dohromady. Pokud je závod normální (ne para), tak se para taky nepřiděluje vlna zvlášť, ale patří pod sport.“
+- Ld::effWaves (skutečné vlny kategorií): para závod s long distance → para kategorie, které sdílí vlnu s přihlášenými závodníky jiných
+  kategorií, dostanou vlastní vlnu max(vlny ostatních) + 1; běžný závod → ParaSup ve vlně Sportu téhož pohlaví (kategorie s kódem Sport).
+  Ochrana proběhlých závodů: když para závodníci už mají zápis (finish / time / status / assign) v odstartované dosavadní vlně a nová
+  vlna nestartovala, platí dosavadní vlna. Ověřeno na převedených datech: proběhlé závody beze změny, JBC 2027 para → vlna 4.
+  Časomíra a administrace dostávají para_wave ('own' | 'sport'); v Long distance → Vlny se pro para kategorie vlna nevolí (popis).
+- Zrušení startu: mobil (rozjížďka) smaže rozpracované pořadí i časy bez čísla; administrace Para smaže časy bez čísla po zrušeném startu
+  (pokud nemohou patřit jiné běžící rozjížďce); long distance (Ld::project start_cancel) smaže časy bez čísla po startu, které nemohou
+  patřit jiné jedoucí vlně (ta odstartovala před nimi).
+- Testy: casomira_test (vlny para v obou druzích závodu, ochrana proběhlého závodu, zrušení startu a časy bez čísla), e2e rozjížďky.
 
 ## 2.8.11 (21. 12. 2026) – hromadné přiřazení časů
 

@@ -21,7 +21,7 @@ final class TimingApi
     private const NEED_ENTRANT = ['assign', 'time', 'status', 'penalty', 'tap', 'hstatus'];
     private const HEAT_TYPES = ['hstart', 'hcancel', 'tap', 'hstatus', 'result'];
     private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number }';
-    public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave" | "relay"; closed: boolean; waves: { wave: number; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[] }[] }';
+    public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave" | "relay"; closed: boolean; waves: { wave: number; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[] }[]; para_wave: "" | "own" | "sport" }';
 
     public static function fns(): array
     {

@@ -27,6 +27,51 @@ final class Ld
         return array_map('intval', (array)($f['waves'] ?? []));
     }
 
+    /**
+     * Skutečné vlny kategorií (2.8.12): nastavené vlny (format.waves), ale para kategorie se řídí druhem závodu –
+     *  - para závod s long distance: para kategorie mají vlastní start – vlnu za posledními vlnami ostatních (nastavená vlna se nechá,
+     *    jen když v ní nejede nikdo jiný), takže se s normálním longem nemíchají,
+     *  - běžný závod: ParaSup patří pod Sport – jede ve vlně Sportu téhož pohlaví (bez Sportu ve vlně nastavené).
+     * @return array{waves: array<string, int>, para: string} para = 'own' | 'sport' | ''
+     */
+    public static function effWaves(array $race, array $ev, array $settings, ?array $cats = null): array
+    {
+        $conf = self::waves($ev);
+        $cats ??= Db::all('SELECT * FROM categories WHERE race_id = ?', [$race['id']]);
+        $out = [];
+        foreach ($cats as $c) $out[$c['id']] = $conf[$c['id']] ?? 1;
+        if ($ev['code'] !== 'L' || ($ev['kind'] ?? 'wave') !== 'wave') return ['waves' => $out, 'para' => ''];
+        $para = array_values(array_filter($cats, fn($c) => (int)$c['para'] === 1 && !(int)$c['prone']));
+        if (!$para) return ['waves' => $out, 'para' => ''];
+        $normal = array_values(array_filter($cats, fn($c) => !(int)$c['para'] && !(int)$c['prone']));
+        // vlna, která už odstartovala, se zpětně nemění (proběhlé závody a závod v běhu drží dosavadní vlny)
+        $started = [];
+        foreach (Db::all("SELECT type, data FROM events WHERE event_id = ? AND type IN ('start', 'start_cancel') ORDER BY at_ms, cursor", [$ev['id']]) as $x) {
+            $w = (int)((json_decode((string)$x['data'], true) ?: [])['wave'] ?? 1);
+            if ($x['type'] === 'start') $started[$w] = true; else unset($started[$w]);
+        }
+        // para závodníci už mají ve vlně zápis (proběhlý nebo běžící závod) → dosavadní vlna platí, dokud nová neodstartovala
+        $paraIds = array_column($para, 'id');
+        $paraRes = (bool)Db::val('SELECT 1 FROM events x JOIN entries e ON e.id = x.entrant_id WHERE x.event_id = ? AND e.category_id IN ('
+            . implode(',', array_fill(0, count($paraIds), '?')) . ") AND x.type IN ('finish', 'time', 'status', 'assign') LIMIT 1", [$ev['id'], ...$paraIds]);
+        $keep = fn(array $c, int $to) => $paraRes && isset($started[$out[$c['id']]]) && !isset($started[$to]);
+        if (Para::race($settings) && in_array('L', Para::discs($settings, Para::codes($race['id'])), true)) {
+            // vlny, ve kterých jedou přihlášení závodníci ostatních kategorií
+            $withRiders = array_flip(array_column(Db::all('SELECT DISTINCT e.category_id FROM entries e JOIN entry_events ee ON ee.entry_id = e.id
+                WHERE ee.event_id = ? AND e.status <> ?', [$ev['id'], 'cancelled']), 'category_id'));
+            $used = array_values(array_unique(array_map(fn($c) => $out[$c['id']], array_filter($normal, fn($c) => isset($withRiders[$c['id']])))));
+            $all = array_map(fn($c) => $out[$c['id']], $normal);
+            $own = ($all ? max($all) : 0) + 1;
+            foreach ($para as $c) if (in_array($out[$c['id']], $used, true) && !$keep($c, $own)) $out[$c['id']] = $own;
+            return ['waves' => $out, 'para' => 'own'];
+        }
+        $sport = [];
+        foreach ($normal as $c) if (($c['code'] ?? '') === 'Sport' || str_starts_with((string)$c['name'], 'Sport')) $sport[$c['gender']] ??= $out[$c['id']];
+        if (!$sport) return ['waves' => $out, 'para' => ''];
+        foreach ($para as $c) { $to = $sport[$c['gender']] ?? reset($sport); if (!$keep($c, $to)) $out[$c['id']] = $to; }
+        return ['waves' => $out, 'para' => 'sport'];
+    }
+
     /** Závodníci disciplíny: přihlášky s touto disciplínou (odhlášené jen když už mají zápis – doplní project). */
     private static function entrants(array $race, array $ev, array $settings): array
     {
@@ -37,7 +82,7 @@ final class Ld
         $proneCat = [];
         foreach ($cats as $c) if ($c['prone']) $proneCat[$c['gender']] = $c;
         $sets = array_column(Db::all('SELECT id, name, name_en, color FROM start_groups WHERE race_id = ?', [$race['id']]), null, 'id');
-        $waves = self::waves($ev);
+        $waves = self::effWaves($race, $ev, $settings, array_values($cats))['waves'];
         $para = in_array('L', Para::discs($settings, Para::codes($race['id'])), true) && !$prone;
         $factors = Para::cfg($settings)['factors'];
         $out = [];
@@ -102,7 +147,10 @@ final class Ld
                     break;
                 case 'start_cancel':
                     $w = (int)($d['wave'] ?? 1);
+                    $was = $starts[$w] ?? null;
                     unset($starts[$w]);
+                    // 2.8.12: časy bez čísla po zrušeném startu zmizí, když nemohou patřit jiné vlně, která jede dál (ta odstartovala před nimi)
+                    if ($was !== null) foreach ($free as $fid => $f) if ($f['at'] >= $was && !array_filter($starts, fn($st) => $st <= $f['at'])) unset($free[$fid]);
                     foreach ($rows as $k => $x) if ($x['wave'] === $w) { $rows[$k] = array_merge($x, ['fin' => null, 'status' => '', 'auto' => false, 'pen' => 0, 'reason' => '']); }
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.start_cancelled', ['w' => $w])];
                     break;
@@ -213,7 +261,8 @@ final class Ld
         }
         ksort($waves);
         $waves = array_values(array_map(fn($w) => ['cats' => array_keys($w['cats'])] + $w, $waves));
-        return ['rows' => $out, 'free' => array_values($free), 'waves' => $waves, 'closed' => $closed, 'outcome' => $outcome];
+        $pw = ($ev['kind'] ?? 'wave') === 'wave' ? self::effWaves($race, $ev, $settings)['para'] : '';
+        return ['rows' => $out, 'free' => array_values($free), 'waves' => $waves, 'closed' => $closed, 'outcome' => $outcome, 'para_wave' => $pw];
     }
 
     /** Pořadí v kategoriích (jako 0.21): s výsledkem podle výsledného času, pak DNF, DSQ, DNS, na trati, na startu. */
