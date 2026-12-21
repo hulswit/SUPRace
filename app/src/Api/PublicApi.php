@@ -22,7 +22,7 @@ final class PublicApi
     public const ROW = '{ id: string; rank: number | null; pos: number | null; status: string; res: string; gap: string; fin: string; pts: number | null; ll: boolean; pen?: number }';
     private const GROUP = '{ key: string; name: string; complete: boolean; rows: ' . self::ROW . '[]; subs?: { sub: string; rows: { id: string; rank: number | null; overall: number | null; status: string; res: string }[] }[] }';
     public const RACE = '{ race: { slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; description: string; public_url: string; external: boolean; country: string }; '
-        . 'org: { name: string; color: string; ink: string; accent: string }; rev: number; now: number; reg_open: boolean; '
+        . 'org: { name: string; color: string; ink: string; accent: string }; rev: number; now: number; reg_open: boolean; cups_fq: { name: string; short: string; main: boolean; est: boolean; tables: { table: string; n: number; v: number }[] }[]; '
         . 'people: Record<string, ' . self::PERSON . '>; entries: { id: string; events: string[] }[]; '
         . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
         . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; '
@@ -94,6 +94,8 @@ final class PublicApi
                 'status' => $race['status'], 'description' => (string)($settings['description'] ?? ''), 'public_url' => (string)($settings['public_url'] ?? ''), 'external' => (bool)$race['external'], 'country' => (string)($race['country'] ?: '')],
             'org' => array_intersect_key(Org::public(), array_flip(['name', 'color', 'ink', 'accent'])), 'rev' => (int)$race['rev'], 'now' => (int)floor(microtime(true) * 1000),
             'reg_open' => RegApi::state($race, $settings)['open'],
+            // body vítěze podle kvality startovního pole (jako 0.21 od 0.17.4): do dne závodu odhad podle přihlášených a dnešního rankingu
+            'cups_fq' => self::cupsFq($race['id']),
             'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs($res, $people), 'heats' => $heats, 'ld' => $ld, 'cup' => self::cup($race),
             'reduced' => (object)$red, 'nats' => $nats, 'nat_hint' => Results::cfg($settings)['reduced_nat'],
         ];
@@ -162,5 +164,14 @@ final class PublicApi
                 },
             ],
         ];
+    }
+
+    /** Seriály závodu s body vítěze podle kvality startovního pole (veřejně jen neskryté). */
+    public static function cupsFq(string $raceId, bool $public = true): array
+    {
+        $out = [];
+        foreach (\Sup\Fed\Series::ofRace($raceId, $public) as $m) if ($m['fq'] && $m['fqt'])
+            $out[] = ['name' => $m['name'] . ' ' . $m['year'], 'short' => $m['short'], 'main' => $m['main'], 'est' => $m['est'], 'tables' => $m['fqt']];
+        return $out;
     }
 }

@@ -47,7 +47,7 @@ final class Calendar
             }
             $cups = $series[$r['id']] ?? [];
             if (!$admin) $cups = array_values(array_filter($cups, fn($m) => !$m['hidden']));
-            $it['cups'] = array_map(fn($m) => array_intersect_key($m, array_flip(['id', 'slug', 'name', 'year', 'short', 'main', 'final', 'pts', 'sport', 'fq', 'est'])), $cups);
+            $it['cups'] = array_map(fn($m) => array_intersect_key($m, array_flip(['id', 'slug', 'name', 'year', 'short', 'main', 'final', 'pts', 'sport', 'fq', 'est', 'fqt'])), $cups);
             $out[] = $it;
         }
         return $out;

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.3 ✅ body podle kvality startovního pole jako 0.21 (rozpis, veřejně, přehled, kalendář, závod mimo aplikaci), tmavý motiv v Provozu
 - 2.8.2 ✅ Provoz jako 0.21: cron, zálohy databáze, aktualizace verze se zálohou a kontrolou, stav, export záznamu změn, chybový log
 - 2.8.1 ✅ závod upravuje jen pořadatel; správce bez přiřazení jen ke čtení (registrace bez kontaktů a startovného, výsledky) jako 0.21
 - 2.8.0 ✅ vzhled 0.21 se světlým / tmavým motivem a vlaječkami, hromadná přihláška, Ranking a hromadná úprava v Registraci
@@ -21,6 +22,13 @@ Přehled verzí:
 
 
 
+
+## 2.8.3 (21. 12. 2026) – body podle kvality startovního pole
+
+- Pokyn: „Doplň Body podle kvality startovního pole. Nečitelná pole v provozu viz obrázek.“
+- Doplněno podle 0.21 (fed.js fqTable, web.js fqCard, cal.js fqBox): rozpis výpočtu v okně Body závodu v seriálu, volba pevně / podle
+  kvality pole u závodu mimo aplikaci, karta na veřejném webu (Přihlášení), karta v přehledu závodu, řádek v kalendáři. Jména v rozpisu
+  Příjmení Jméno. Oprava FieldQuality (mapa spojení osob z čerstvého výpočtu rankingu jako objekt). Kódy v Provozu barvami motivu.
 ## 2.8.2 (21. 12. 2026) – provoz
 
 - Pokyn: „cron a zálohy databáze, detailnější stránka provozu jako ve staré verzi“.

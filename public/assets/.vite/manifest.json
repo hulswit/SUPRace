@@ -6,9 +6,9 @@
       "_c-index-B3UL-PzB.js"
     ]
   },
-  "_c-flag-DFFnZEBN.js": {
-    "file": "c-flag-DFFnZEBN.js",
-    "name": "flag",
+  "_c-fq-CL-zAW7F.js": {
+    "file": "c-fq-CL-zAW7F.js",
+    "name": "fq",
     "imports": [
       "_c-index-B3UL-PzB.js"
     ]
@@ -55,7 +55,7 @@
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-ulid--aXpzCF7.js",
-      "_c-flag-DFFnZEBN.js",
+      "_c-fq-CL-zAW7F.js",
       "_c-search-2gplcvmV.js"
     ],
     "css": [
@@ -142,7 +142,7 @@
     "isEntry": true,
     "imports": [
       "_c-index-B3UL-PzB.js",
-      "_c-flag-DFFnZEBN.js",
+      "_c-fq-CL-zAW7F.js",
       "_c-common-310tq_V9.js",
       "_c-search-2gplcvmV.js"
     ],

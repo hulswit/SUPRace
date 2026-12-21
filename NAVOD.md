@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.2**:
+Verze **2.8.3**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -501,6 +501,12 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   tabulky Muži, Ženy, Chlapci, Dívky, Sport, Prone, export Excel. Kdo nemá body, řadí se podle počátečního rankingu.
   **Nasazení přihlášek** se doplňuje samo z rankingu (do dne závodu dnešní, potom zmrazený k datu závodu) – při uložení přihlášky,
   při změně rankingu a před nasazením rozjížděk. Ručně zadané nebo vymazané nasazení má přednost.
+- **Body podle kvality startovního pole** (jako 0.21): u závodu v seriálu (tlačítko **Body**) nebo v rankingu zvolte *Body vítěze:
+  podle kvality pole*. Okno pak ukáže **rozpis výpočtu** po kategoriích (přihlášení, ΣR nejlepších, R<sub>ref</sub>, body vítěze; klepnutím na
+  kategorii pětice závodníků a vzorec). Do dne závodu je hodnota **odhad** podle aktuálních přihlášek a dnešního rankingu, v den závodu se
+  ranking zmrazí. Stejnou volbu má i závod mimo aplikaci u každého seriálu. Tabulka bodů vítěze po kategoriích je na **veřejném webu
+  závodu** (záložka Přihlášení), v **přehledu závodu** v administraci a jedním řádkem ve **veřejném kalendáři**. Parametry vzorce
+  (základ, bonus, strop, počet nejlepších, strmost) jsou v nastavení seriálu a v nastavení rankingu.
 - **Bodovací systémy:** vestavěná tabulka ČFSAS (zamčená) a vlastní poměrné řady (vložit čísla, buňky Místo / Body z Excelu, nebo nahrát
   .xlsx / .csv), konec řady 0 bodů nebo body posledního místa, výchozí systém pro nové seriály a závody bez seriálu, duplikovat, smazat nepoužívaný.
 - **Závod mimo aplikaci:** *Závody → + Závod mimo aplikaci* (název, termín, místo, země, web, popis, disciplíny, skrytý, seriály s body vítěze).
@@ -536,6 +542,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.2 na 2.8.3:** **Body podle kvality startovního pole** jako v 0.21: rozpis výpočtu v okně závodu v seriálu, volba u závodu
+mimo aplikaci, tabulka bodů vítěze na veřejném webu závodu, v přehledu závodu a v kalendáři. Oprava: výpočet podle kvality pole občas
+selhal při prvním načtení (stránka seriálu, veřejný web). V Provozu čitelná pole s cestou a adresou v tmavém motivu. **Databáze se nemění.**
 
 **Z verze 2.8.1 na 2.8.2:** **Provoz jako v 0.21**: aktualizace verze ve třech krocích (údržba se zálohou, automatickým koncem
 a kontrolou), stav serveru, **plánované úlohy** (cron hostingu přes příkaz nebo adresu, náhradní spouštění, denní záloha, přepočet

@@ -128,7 +128,7 @@ final class FieldQuality
             foreach (Db::all('SELECT * FROM ext_results WHERE race_id = ?', [$rid]) as $x) {
                 $t = Ranking::table((string)$x['cat'], (string)$x['gender'], Source::isProne((string)$x['disc']));
                 if ($t === '' || !$x['person_id']) continue;
-                $out[$t][$x['person_id']] ??= ['name' => trim($x['first_name'] . ' ' . $x['last_name']), 'pub' => (int)$x['pub'] === 1, 'no' => null];
+                $out[$t][$x['person_id']] ??= ['name' => trim($x['last_name'] . ' ' . $x['first_name']), 'pub' => (int)$x['pub'] === 1, 'no' => null];
             }
             return $out;
         }
@@ -143,7 +143,7 @@ final class FieldQuality
             }
             foreach (array_keys($tables) as $t) {
                 if ($t === '') continue;
-                $out[$t][$e['person_id']] ??= ['name' => trim($e['first_name'] . ' ' . $e['last_name']), 'pub' => (int)$e['consent_publish'] === 1, 'no' => $e['bib'] === null ? null : (int)$e['bib']];
+                $out[$t][$e['person_id']] ??= ['name' => trim($e['last_name'] . ' ' . $e['first_name']), 'pub' => (int)$e['consent_publish'] === 1, 'no' => $e['bib'] === null ? null : (int)$e['bib']];
             }
         }
         return $out;
@@ -171,6 +171,7 @@ final class FieldQuality
                 unset(self::$busy[$rid]);
             }
             $N = $p['top'];
+            $map = (array)($R['map'] ?? []);   // spojení osob: z výpočtu může přijít jako objekt (prázdná mapa pro JSON)
             $ent = self::entrants($race);
             $out = self::empty($p, $date) + ['est' => $estimate];
             foreach (Ranking::TABLES as $t) {
@@ -181,7 +182,7 @@ final class FieldQuality
                 $ref = array_sum(array_map(fn($r) => (int)$r['pts'], $refRows));
                 $list = [];
                 foreach ($ent[$t] ?? [] as $key => $e) {
-                    $c = $R['map'][$key] ?? $key;
+                    $c = $map[$key] ?? $key;
                     if (isset($list[$c])) continue;
                     $list[$c] = ['name' => $e['name'], 'pub' => $e['pub'], 'no' => $e['no'], 'pts' => $pts[$c] ?? 0];
                 }
