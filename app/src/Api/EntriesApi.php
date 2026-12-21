@@ -39,10 +39,10 @@ final class EntriesApi
     {
         return [
             'entriesList' => [
-                'auth' => 'race',
+                'auth' => 'race', 'fed' => true,
                 'args' => ['race_id' => 'ulid'],
                 'ret' => Types::ENTRY . '[]',
-                'run' => fn(array $a) => Rows::entries($a['race_id']),
+                'run' => fn(array $a) => Auth::fedViewer($a['race_id']) ? array_map([self::class, 'fedView'], Rows::entries($a['race_id'])) : Rows::entries($a['race_id']),
             ],
             'entrySave' => [
                 'auth' => 'race', 'write' => true,
@@ -207,5 +207,15 @@ final class EntriesApi
         \Sup\Fed\Seeding::refresh(Db::one('SELECT * FROM races WHERE id = ?', [$rid]));
         Audit::log($old ? 'entry.save' : 'entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
         return Rows::entries($rid, $id)[0];
+    }
+
+    /** Přihláška pro správce federace bez přiřazení k závodu (0.21.31): bez kontaktů, poznámek, startovného a plateb. */
+    public static function fedView(array $e): array
+    {
+        $e['fee'] = ['amount' => null, 'cur' => $e['fee']['cur'] ?? 'CZK', 'text' => '', 'missing' => false];
+        $e['paid'] = false; $e['note'] = null; $e['vs'] = null;
+        foreach (['vs_eff', 'pay_method', 'paid_how', 'paid_at', 'discount'] as $k) $e[$k] = '';
+        foreach (['email', 'phone', 'note', 'member_no'] as $k) $e['person'][$k] = null;
+        return $e;
     }
 }

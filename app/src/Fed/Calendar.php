@@ -93,7 +93,7 @@ final class Calendar
         // závody bez pořadatele
         $add('no_org', 'info', 'Závody bez pořadatele', array_map(fn($r) => ['id' => $r['id'], 'text' => $r['name'] . ' (' . $r['date_from'] . ')', 'link' => 'race/' . $r['id'] . '/settings'],
             Db::all("SELECT r.id, r.name, r.date_from FROM races r WHERE r.external = 0 AND r.status NOT IN ('done', 'archive') AND COALESCE(r.date_to, r.date_from) >= ?
-                AND NOT EXISTS (SELECT 1 FROM user_races u JOIN users us ON us.id = u.user_id WHERE u.race_id = r.id AND us.role <> 'admin') ORDER BY r.date_from", [$today])));
+                AND NOT EXISTS (SELECT 1 FROM user_races u WHERE u.race_id = r.id) ORDER BY r.date_from", [$today])));
         // kolize termínů (nadcházející)
         $up = array_values(array_filter(self::items(true), fn($x) => $x['date_to'] >= $today));
         $add('collisions', 'info', 'Kolize termínů', array_map(fn($p) => ['text' => $p[0]['name'] . ' × ' . $p[1]['name'] . ' (' . $p[0]['date_from'] . ')', 'link' => 'fed/calendar'], self::collisions($up)));

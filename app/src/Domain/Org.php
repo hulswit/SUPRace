@@ -5,13 +5,17 @@ namespace Sup\Domain;
 
 use Sup\Core\Config;
 
-/** Organizace: název, barva (z ní se dopočítá barva textu podle kontrastu), jazyky veřejného webu. */
+/** Organizace: název, barva hlavičky a barva zvýraznění (2.8.0, jako 0.21) (z ní se dopočítá barva textu podle kontrastu), jazyky veřejného webu. */
 final class Org
 {
+    /** Výchozí barvy jako 0.21: černá hlavička, světle modré zvýraznění. */
+    public const COLOR = '#000000';
+    public const ACCENT = '#8ad8ff';
+
     public static function public(): array
     {
-        $o = Config::get('org', []) + ['name' => 'SUP', 'color' => '#0e7490', 'langs' => ['cs', 'en']];
-        return ['name' => $o['name'], 'color' => $o['color'], 'ink' => self::inkOn($o['color']), 'langs' => $o['langs']];
+        $o = Config::get('org', []) + ['name' => 'SUP', 'color' => self::COLOR, 'accent' => self::ACCENT, 'langs' => ['cs', 'en']];
+        return ['name' => $o['name'], 'color' => $o['color'], 'ink' => self::inkOn($o['color']), 'accent' => $o['accent'], 'langs' => $o['langs']];
     }
 
     /** Černá nebo bílá – podle toho, co má s barvou pozadí větší kontrast (WCAG). Stejný výpočet je v web/shared/color.ts. */

@@ -54,6 +54,7 @@ app/
   src/Ops/Sheet.php     čtení .xlsx (první list) / .csv / vloženého textu
   src/Domain/ClubCup.php soutěž klubů (0.21 Race\ClubCup): nastavení settings.cup (jinak v1.ccup), soupisky entries.cup_club_id, kandidáti,
                         výpočet (redukované pořadí, DNF/DSQ/DNS, započtené, náhrady, shoda), list exportu, adoptLegacy (team_name → cup_club_id)
+  src/Api/EntryToolsApi.php  nástroje Registrace (2.8.0): rankingSet / rankingOp, clubRoster / clubCreate, bulkTemplate / bulkPreview / bulkSave, entriesEdit
   src/Domain/Para.php    para závod (0.21 Race\Para): nastavení (settings.para před v1), disciplíny, faktory PD, celkové pořadí para; Api/ParaApi.php paraCfg / paraCfgSave
   src/Api/CupApi.php    cupState, cupCfgSave, cupCandidates, cupTeamSave; RacesApi::raceOverview (přihlášky, seriály, soutěž, para, poslední změny);
                         ResultsApi::resultsView (výsledky pro administraci, medailisté)
@@ -82,7 +83,8 @@ Každá funkce je popsaná v modulu (`fns()`):
 
 | Klíč | Hodnoty a význam |
 |---|---|
-| `auth` | `public`, `user`, `admin`, `roles:a,b`, `race` (args.race_id + přístup k závodu nebo PIN závodu) |
+| `auth` | `public`, `user`, `admin`, `roles:a,b`, `race` (args.race_id + přiřazení k závodu v user_races – i správce; nebo PIN závodu; správce u závodu mimo aplikaci) |
+| `fed` | Čtecí funkce závodu dostupná i správci bez přiřazení (`Auth::fedViewer`) – data bez kontaktů a plateb (2.8.1: raceGet, entriesList, resultsView, resultsExport) |
 | `write` | Zápis: CSRF, údržba, zámek offline, transakce, `races.rev + 1` |
 | `args` | Popis vstupů pro Schema |
 | `ret` | TypeScript typ výsledku |
@@ -127,5 +129,6 @@ Skutečnou databázi lze lokálně ověřit takto: `SUP_V1_DB=/cesta/sup.sqlite 
 - ID = ULID (`Core\Ulid`, `web/shared/ulid.ts`).
 - Osobní údaje ven jen přes `Privacy::view`. Nový sloupec osoby nebo přihlášky musí být v `Privacy\Fields`, jinak test selže.
 - Texty: server `app/lang`, frontend `addTexts(cs, en)` u každé části. Každý text česky i anglicky.
+- Vzhled (2.8.0) jako 0.21: proměnné a motivy v `web/shared/tokens.css` (theme-light / theme-dark, `ThemeSwitch`, `applyOrg(barva, zvýraznění)`), písma `web/shared/fonts`, vlajky `web/shared/flag.tsx` + `web/static/flags` (flag-icons, MIT).
 - UI jen ze sdílených komponent (`web/shared/ui`). Upozornění = `toast()`: dole, 3 s (chyba 5 s), vlastní kontrastní barvy.
 - CSP: bez inline skriptů a stylů v HTML. Boot data jdou v `<script type="application/json" id="boot">`.

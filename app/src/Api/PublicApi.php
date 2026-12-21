@@ -21,8 +21,8 @@ final class PublicApi
     private const PERSON = '{ bib: number | null; name: string | null; club: string | null; nat: string | null; cat: string; sub: string | null; color: string; team?: boolean }';
     public const ROW = '{ id: string; rank: number | null; pos: number | null; status: string; res: string; gap: string; fin: string; pts: number | null; ll: boolean; pen?: number }';
     private const GROUP = '{ key: string; name: string; complete: boolean; rows: ' . self::ROW . '[]; subs?: { sub: string; rows: { id: string; rank: number | null; overall: number | null; status: string; res: string }[] }[] }';
-    public const RACE = '{ race: { slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; description: string; public_url: string; external: boolean }; '
-        . 'org: { name: string; color: string; ink: string }; rev: number; now: number; reg_open: boolean; '
+    public const RACE = '{ race: { slug: string; name: string; name_en: string | null; place: string | null; date_from: string; date_to: string | null; status: string; description: string; public_url: string; external: boolean; country: string }; '
+        . 'org: { name: string; color: string; ink: string; accent: string }; rev: number; now: number; reg_open: boolean; '
         . 'people: Record<string, ' . self::PERSON . '>; entries: { id: string; events: string[] }[]; '
         . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
         . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; '
@@ -91,8 +91,8 @@ final class PublicApi
         }
         return [
             'race' => ['slug' => $race['slug'], 'name' => $race['name'], 'name_en' => $race['name_en'], 'place' => $race['place'], 'date_from' => $race['date_from'], 'date_to' => $race['date_to'],
-                'status' => $race['status'], 'description' => (string)($settings['description'] ?? ''), 'public_url' => (string)($settings['public_url'] ?? ''), 'external' => (bool)$race['external']],
-            'org' => array_intersect_key(Org::public(), array_flip(['name', 'color', 'ink'])), 'rev' => (int)$race['rev'], 'now' => (int)floor(microtime(true) * 1000),
+                'status' => $race['status'], 'description' => (string)($settings['description'] ?? ''), 'public_url' => (string)($settings['public_url'] ?? ''), 'external' => (bool)$race['external'], 'country' => (string)($race['country'] ?: '')],
+            'org' => array_intersect_key(Org::public(), array_flip(['name', 'color', 'ink', 'accent'])), 'rev' => (int)$race['rev'], 'now' => (int)floor(microtime(true) * 1000),
             'reg_open' => RegApi::state($race, $settings)['open'],
             'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs($res, $people), 'heats' => $heats, 'ld' => $ld, 'cup' => self::cup($race),
             'reduced' => (object)$red, 'nats' => $nats, 'nat_hint' => Results::cfg($settings)['reduced_nat'],

@@ -5,6 +5,8 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.1 ✅ závod upravuje jen pořadatel; správce bez přiřazení jen ke čtení (registrace bez kontaktů a startovného, výsledky) jako 0.21
+- 2.8.0 ✅ vzhled 0.21 se světlým / tmavým motivem a vlaječkami, hromadná přihláška, Ranking a hromadná úprava v Registraci
 - 2.7.3 ✅ časomíra jako 0.21 (Long / Štafeta / Rozjížďky / Para), zápis rozjížďky klepáním, způsob úhrady, redukované pořadí, para celkově
 - 2.7.2 ✅ jednotné rozhraní (pohledy, závodník, štítky), Příjmení Jméno, hledání bez diakritiky na veřejném webu
 - 2.7.1 ✅ rozjížďky a formát jako v 0.21, obsah uprostřed
@@ -16,6 +18,15 @@ Přehled verzí:
 - 2.3.0 ✅ rozjížďky: plánovač a vyřazovací systém, bodovaná kola, para jízdy, časomíra rozjížděk
 - 2.2.0 ✅ časomíra long distance (mobilní, i bez signálu), PINy, vlny, výsledky LD, převod LD z 0.21
 
+
+## 2.8.1 (21. 12. 2026) – přístup správce do závodu
+
+- Pokyn: „V administraci závodu bude všechno jen pořadatel. Admin, pokud není zároveň pořadatel, vidí jen ke čtení registraci bez startovného
+  a plateb a výsledky.“ Upřesnění: „Jako stará verze.“
+- Rozhodnutí (podle 0.21.31 `Ctx::fedViewer`): `Auth::canRace` = jen přiřazení v user_races (i správce), u závodů mimo aplikaci správce.
+  Správce bez přiřazení: lišta Registrace / Výsledky / Nastavení (jen Pořadatelé), pruh „Stát se pořadatelem“; registrace bez e-mailu,
+  telefonu, poznámek, členského čísla, startovného a plateb; v údajích závodu chybí fees, gdpr a privacy_text. Kdo závod založí, je jeho
+  pořadatelem (v 0.21 vybíral správce pořadatele přímo ve formuláři). Seznam pořadatelů a úkol „závod bez pořadatele“ počítají i správce.
 ## Výchozí zadání (20. 12. 2026)
 
 - „Kdybys měl dnešní funkčnost aplikace vytvořit z nuly bez nutnosti migrovat ze starších verzí, co bys udělal jinak?“
@@ -241,3 +252,16 @@ Přehled verzí:
   - **Barva organizace:** text na ní se vybírá podle kontrastu.
   - **Administrace:** instalace, přihlášení, uživatelé, organizace, můj účet, záznam změn, údržba; CZ/EN.
 - Testy: PHP 19, Vitest 5, e2e 3.
+
+## 2.8.0 – vzhled a Registrace jako 0.21
+
+Zadání: „Přenes původní styling do aplikace, veřejného webu i mobilní časomíry, včetně světlého/tmavého motivu. Včetně vlaječek stát.
+V registraci závodu nastavení rankingu pro závod, hromadné přihlášky, ...“
+
+Rozhodnutí:
+- Barvy, písma a ostré hrany z 0.21 ve sdílených proměnných (web/shared/tokens.css); motiv Auto / Světlý / Tmavý jako 0.21 (třídy theme-light /
+  theme-dark), volba v zařízení (localStorage + cookie, aby stránka neproblikla). Barva hlavičky a barva zvýraznění v Nastavení organizace.
+- Vlaječky přibalené (flag-icons, MIT, jen státy z číselníku) – žádné načítání z cizího serveru, fungují offline.
+- Registrace: okno Ranking (= nasazení přihlášek ve skupině, „nastavení rankingu pro závod“), hromadná přihláška z databáze i ze souboru
+  (šablona ČFSAS z 0.21), výběr podle čísel, hromadná úprava s náhledem. Kontakty se v nástrojích nevracejí.
+- Odkaz pro klub bez účtu a Zpráva účastníkům zatím ne (vyžadují nové tabulky a e-maily) – další verze.

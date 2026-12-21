@@ -134,6 +134,8 @@ final class ImportV1
         $o = Config::get('org', []);
         $o['name'] = $name;
         if ($color && preg_match('/^#[0-9a-f]{6}$/i', $color)) $o['color'] = strtolower($color);
+        $accent = $this->setting('color_accent');
+        if ($accent && preg_match('/^#[0-9a-f]{6}$/i', $accent)) $o['accent'] = strtolower($accent);
         $o['langs'] ??= ['cs', 'en'];
         Config::set('org', $o);
     }

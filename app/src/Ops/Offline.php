@@ -162,6 +162,7 @@ final class Offline
             Db::update('races', ['lock_device' => null, 'lock_at' => null, 'lock_by' => null], 'id = ?', [$d['race_id']]);
             $uid = Ulid::new();
             Db::insert('users', ['id' => $uid, 'email' => mb_strtolower($email), 'name' => $name, 'pw_hash' => Auth::hashPassword($pw), 'role' => 'admin', 'lang' => 'cs', 'active' => 1, 'created_at' => time()]);
+            Db::insert('user_races', ['user_id' => $uid, 'race_id' => $d['race_id']]);   // na notebooku je správce i pořadatelem závodu
             if (is_array($d['org'] ?? null)) Config::set('org', $d['org']);
             Auth::login($uid);
             Audit::log('offline.install', $d['race_id'], ['key' => $d['key'], 'src' => $d['src'], 'version' => $d['version']], $d['race_id']);

@@ -319,7 +319,7 @@ final class FedApi
                 'run' => function (array $a) {
                     $items = Calendar::items(true, $a['year']);
                     $orgs = [];
-                    foreach (Db::all("SELECT ur.race_id, u.name FROM user_races ur JOIN users u ON u.id = ur.user_id WHERE u.role <> 'admin' ORDER BY u.name") as $r) $orgs[$r['race_id']][] = $r['name'];
+                    foreach (Db::all("SELECT ur.race_id, u.name FROM user_races ur JOIN users u ON u.id = ur.user_id ORDER BY u.name") as $r) $orgs[$r['race_id']][] = $r['name'];
                     foreach ($items as &$it) $it['organizers'] = $orgs[$it['id']] ?? [];
                     unset($it);
                     $years = array_map('intval', array_column(Db::all("SELECT DISTINCT substr(date_from, 1, 4) AS y FROM races ORDER BY y DESC"), 'y'));

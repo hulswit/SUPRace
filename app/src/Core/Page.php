@@ -36,13 +36,16 @@ final class Page
         // veřejný web závodu jde vložit do jiného webu (iframe, &embed=1); ostatní stránky jen do vlastního
         $frame = $entry === 'web' ? '*' : "'self'";
         header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors $frame; base-uri 'self'; form-action 'self'");
-        $org = Config::installed() ? Org::public() : ['name' => 'SUP', 'color' => '#0e7490', 'ink' => '#ffffff', 'langs' => ['cs', 'en']];
-        $boot += ['version' => APP_VERSION, 'entry' => $entry];
+        $org = Config::installed() ? Org::public() : ['name' => 'SUP', 'color' => Org::COLOR, 'ink' => '#ffffff', 'accent' => Org::ACCENT, 'langs' => ['cs', 'en']];
+        // motiv zvolený v zařízení (cookie nastavuje přepínač motivu) – třída hned v HTML, aby stránka neproblikla
+        $th = (string)($_COOKIE['sup2-theme'] ?? '');
+        $cls = in_array($th, ['light', 'dark'], true) ? ' class="theme-' . $th . '"' : '';
+        $boot += ['version' => APP_VERSION, 'entry' => $entry, 'org' => array_intersect_key($org, array_flip(['name', 'color', 'accent']))];
         $v = rawurlencode(APP_VERSION);
         $e = fn(string $s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $json = json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
         [$js, $css, $pre] = self::assets($entry);
-        echo '<!doctype html><html lang="cs"><head><meta charset="utf-8">'
+        echo '<!doctype html><html lang="cs"' . $cls . '><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
             . '<meta name="theme-color" content="' . $e($org['color']) . '">'
             . '<title>' . $e($title . ' · ' . $org['name']) . '</title>'

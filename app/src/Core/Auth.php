@@ -57,13 +57,23 @@ final class Auth
         return $u !== null && in_array($u['role'], $roles, true);
     }
 
-    /** Smí uživatel spravovat závod? (správce vždy, pořadatel a rozhodčí přiřazení k závodu) */
+    /**
+     * Smí uživatel spravovat závod? Jen pořadatel a rozhodčí přiřazení k závodu – i správce federace (jako v 0.21.31+).
+     * Výjimka: závody mimo aplikaci (jen výsledky pro seriály a ranking) spravuje správce.
+     */
     public static function canRace(string $raceId): bool
     {
         $u = self::user();
         if (!$u) return false;
-        if ($u['role'] === 'admin') return true;
-        return (bool)Db::val('SELECT 1 FROM user_races WHERE user_id = ? AND race_id = ?', [$u['id'], $raceId]);
+        if (Db::val('SELECT 1 FROM user_races WHERE user_id = ? AND race_id = ?', [$u['id'], $raceId])) return true;
+        return $u['role'] === 'admin' && (bool)Db::val('SELECT external FROM races WHERE id = ?', [$raceId]);
+    }
+
+    /** Správce federace, který závod nespravuje: vidí jen registraci (bez kontaktů a startovného) a výsledky, vše jen ke čtení. */
+    public static function fedViewer(string $raceId): bool
+    {
+        $s = self::session();
+        return $s !== null && $s['kind'] === 'user' && self::isAdmin() && !self::canRace($raceId);
     }
 
     public static function login(string $userId): array

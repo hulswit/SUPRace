@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.7.3**:
+Verze **2.8.1**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -86,7 +86,11 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 
 **Rozvržení:**
 - **Horní lišta:** název organizace (odkaz na úvod), v závodě tlačítko **‹ Závody** s názvem, termínem a stavem závodu,
-  **Hledat… (Ctrl K)** a menu uživatele (Můj účet, jazyk CZ / EN, Odhlásit).
+  **Hledat… (Ctrl K)** a menu uživatele (Můj účet, jazyk CZ / EN, **Motiv**, Odhlásit).
+- **Vzhled (od 2.8.0) jako v 0.21:** písmo Barlow Condensed / Inter / JetBrains Mono, ostré hrany, hlavička v barvě organizace (výchozí černá),
+  zvýraznění světle modré. **Motiv** Auto (podle systému) / Světlý / Tmavý se volí v menu uživatele nebo v Můj účet, na veřejném webu
+  ikonou vedle jazyka a v časomíře v nabídce z titulku; volba platí v daném zařízení. Stát závodníka i závodu se ukazuje **vlaječkou**
+  (obrázky jsou přibalené, fungují i offline; neznámý kód se ukáže jako text).
 - **Hledání Ctrl K** (na Macu ⌘K): napište část názvu závodu nebo stránky, šipkami vyberte, Enter otevře.
 - **Lišta vlevo** (na telefonu dole) má dva kontexty:
   - **Správa federace** (správce): Přehled, Závody, Kalendář, Seriály, Ranking, Bodování, Závodníci, Kluby, Uživatelé, Nastavení, Provoz, Záznam změn.
@@ -99,10 +103,15 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 - **Provoz** (jen správce): **Údržba** (zapínáte před nahráním nové verze; během ní nejdou zápisy, čtení a přihlášení správce fungují),
   **Převod dat z 0.21**, **Umístění dat**, verze.
 - **Uživatelé** (jen správce): přidání a úprava účtů.
-  - **Role:** *Správce* (vše), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (svůj klub, později).
+  - **Role:** *Správce* (federace: závody, seriály, ranking, osoby, kluby, uživatelé), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (svůj klub, později).
+  - **Závod upravuje jen jeho pořadatel** (od 2.8.1, jako 0.21): správce, který není pořadatelem závodu, v něm vidí jen *Registraci* a *Výsledky*,
+    obojí jen ke čtení a bez kontaktů, poznámek, startovného a plateb, a v *Nastavení* přiřazení pořadatelů. Tlačítkem **Stát se pořadatelem**
+    se přiřadí sám a pak vidí a spravuje celý závod. Kdo závod založí, je rovnou jeho pořadatelem (správce se může v Nastavení odebrat).
+    Závody mimo aplikaci (jen výsledky pro seriály a ranking) spravuje dál správce.
   - **Vypnutí a změna role:** vypnutý účet se nepřihlásí. Při vypnutí, změně role nebo hesla se uživatel všude odhlásí.
   - **Vlastní účet:** sami sobě správce roli ani účet nevypnete.
-- **Nastavení** (jen správce): název organizace, barva (text na ní se automaticky zvolí bílý nebo černý podle kontrastu), veřejný web i anglicky.
+- **Nastavení** (jen správce): název organizace, **barva hlavičky** (text na ní se automaticky zvolí bílý nebo černý podle kontrastu),
+  **barva zvýraznění** (hlavní tlačítka, aktivní záložky; od 2.8.0, z 0.21 se převezme), veřejný web i anglicky.
 - **Záznam změn** (jen správce): kdo co kdy změnil. Hesla se nezapisují.
 - **Můj účet** (menu uživatele): jméno, jazyk administrace, změna hesla (ostatní přihlášení se odhlásí).
 
@@ -176,6 +185,17 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Seskupit do kategorií** (zapnuté): přihlášky pod barvou sady čísel.
   - **Sloupce:** číslo v barvě sady, jméno a klub, podkategorie (Děti 9, Junior, Master 40+…) barevně, ročník, disciplíny, stát, stav, startovné (✓ = zaplaceno).
   - **Přidělit čísla**, **Startovní listina** (tisk), hromadné akce po zaškrtnutí.
+  - **Hromadná přihláška** (od 2.8.0, jako 0.21) – dva způsoby:
+    - **Vybrat závodníky klubu z databáze:** napíšete klub, ukážou se jeho závodníci z databáze (už přihlášení šedě), zaškrtnete,
+      kdo startuje, disciplíny nastavíte pro všechny a u jednotlivce upravíte klepnutím na zkratku, kategorie se navrhne podle poslední
+      přihlášky a věku. Pak platba (**převodem – společný variabilní symbol klubu** nebo hotově) a případně **Klub potvrzuje souhlasy**.
+    - **Načíst soubor:** šablona hromadné přihlášky ČFSAS (.xlsx, ke stažení v okně), CSV nebo řádky vložené z Excelu (se záhlavím).
+      Náhled ukáže nové, aktualizace, beze změny, ke kontrole (možná duplicita) a chyby; u opraveného seznamu klubu nabídne odhlášení
+      těch, kdo v novém seznamu chybí. Uloží se jen zaškrtnuté, volitelně se společným VS klubu.
+  - **⇅ Ranking:** nasazení do rozjížděk po kategoriích (1 = nejlepší). Zápis čísla (s posunem ostatních), **1, 2, 3…** (přečíslování bez
+    mezer), **Přidělit z rankingu** (pořadí podle rankingu federace), **Vymazat**. Ruční zadání má přednost před rankingem.
+  - **Vybrat podle čísel** („12, 15, 30–38“) a po zaškrtnutí **Hromadná úprava…**: klub, kategorie, stát, disciplíny (přidat / odebrat /
+    nastavit), souhlasy, způsob platby, sleva, stav, připojení poznámky – nejdřív náhled, co se u koho změní, pak uložení.
   - **Platby** (přepínač vpravo nahoře): předepsáno, zaplaceno (převodem / hotově / kartou podle skutečné úhrady), nezaplaceno, osvobozeno;
     filtr klubu, stavu a úhrady; u řádku **Převodem** / **Hotově** (od 2.7.3 se zapíše, jak bylo zaplaceno; v kartě přihlášky i kartou);
     u řádku **Zaplaceno** jedním klepnutím (a **zrušit**), hromadně po zaškrtnutí, **Tisk přehledu plateb**.
@@ -486,6 +506,18 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.0 na 2.8.1:** **Závod upravuje jen jeho pořadatel** (jako 0.21). Správce bez přiřazení k závodu vidí jen Registraci a Výsledky
+jen ke čtení, bez kontaktů a startovného, a v Nastavení může přiřadit pořadatele nebo se tlačítkem *Stát se pořadatelem* přiřadit sám.
+Zakladatel nového závodu je rovnou jeho pořadatelem. **Databáze se nemění.** Po nasazení si správci, kteří závody sami vedou,
+přiřadí závody tlačítkem *Stát se pořadatelem* (převod z 0.21 přenesl přiřazení pořadatelů tak, jak byla).
+
+**Z verze 2.7.3 na 2.8.0:** **Vzhled jako 0.21** v administraci, na veřejném webu, v časomíře, přihlášce i tabuli (písma, ostré hrany,
+černá hlavička a světle modré zvýraznění – barvy jdou změnit v Nastavení). **Světlý / tmavý motiv** (podle systému nebo ručně, v každém
+zařízení zvlášť). **Vlaječky států** u závodníků, závodů, v rankingu i výsledcích. Veřejný web závodu má hlavičku se záložkami jako 0.21
+a přihlášené v tabulce (číslo, jméno, klub, podkategorie, stát, disciplíny). V Registraci **Hromadná přihláška** (z databáze klubu nebo
+ze souboru), **⇅ Ranking**, **Vybrat podle čísel** a **Hromadná úprava** s náhledem. **Databáze se nemění** (barva zvýraznění se ukládá
+do nastavení organizace; bez ní platí světle modrá).
 
 **Z verze 2.7.2 na 2.7.3:** Mobilní časomíra jako v 0.21: nabídka pohledů z titulku (Long, Štafeta, Rozjížďky, Para), rozjížďky na jedné
 obrazovce bez záložek jako seznam (klepání v pořadí dojezdu, uložení celé rozjížďky), long s hledáním podle jména a akcemi u posledního dojezdu.

@@ -104,7 +104,7 @@ final class ResultsApi
                 },
             ],
             'resultsView' => [
-                'auth' => 'race',
+                'auth' => 'race', 'fed' => true,
                 'args' => ['race_id' => 'ulid', 'nat' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => '']],
                 'ret' => '{ nat: string; nats: { nat: string; n: number }[]; nat_hint: string; para: { discs: string[]; groups: { key: string; name: string; complete: boolean; rows: { id: string; rank: number | null; status: string; res: string }[]; subs?: { sub: string; rows: { id: string; rank: number | null; status: string; res: string }[] }[] }[] } | null; events: { code: string; kind: string; name: string; groups: { key: string; name: string; complete: boolean; rows: { id: string; rank: number | null; status: string; res: string; gap?: string; fin?: string }[]; '
                     . 'subs?: { sub: string; rows: { id: string; rank: number | null; status: string; res: string }[] }[] }[] }[]; '
@@ -126,7 +126,7 @@ final class ResultsApi
                 },
             ],
             'resultsExport' => [
-                'auth' => 'race',
+                'auth' => 'race', 'fed' => true,
                 'args' => ['race_id' => 'ulid', 'format' => ['type' => 'enum', 'values' => ['xlsx', 'csv']], 'nat' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => '']],
                 'ret' => '{ name: string; data: string }',
                 'run' => function (array $a) {

@@ -20,7 +20,7 @@ use Sup\Core\Throttle;
  */
 final class Kernel
 {
-    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class];
+    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class];
 
     private static ?array $fns = null;
 
@@ -92,6 +92,8 @@ final class Kernel
             if ($auth === 'race') {
                 $rid = $args['race_id'] ?? throw new \LogicException("$fn: auth race bez race_id");
                 $ok = $sess['kind'] === 'pin' ? $sess['race_id'] === $rid : Auth::canRace($rid);
+                // správce federace bez přiřazení k závodu: jen čtecí funkce označené 'fed' (registrace bez kontaktů a plateb, výsledky)
+                if (!$ok && !$def['write'] && !empty($def['fed']) && Auth::fedViewer($rid)) $ok = true;
                 if (!$ok) throw new ApiError('FORBIDDEN');
             }
             if ($def['write']) Auth::checkCsrf();

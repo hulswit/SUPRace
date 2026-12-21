@@ -72,7 +72,7 @@ final class RacesApi
                 },
             ],
             'raceGet' => [
-                'auth' => 'race',
+                'auth' => 'race', 'fed' => true,
                 'args' => ['race_id' => 'ulid'],
                 'ret' => Types::RACE,
                 'run' => fn(array $a) => self::get($a['race_id']),
@@ -87,7 +87,7 @@ final class RacesApi
                         'place' => ($a['place'] ?? '') ?: null, 'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null,
                         'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, []), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
                     Races::setup($id, $a['events']);
-                    if (Auth::user()['role'] !== 'admin') Db::insert('user_races', ['user_id' => Auth::user()['id'], 'race_id' => $id]);
+                    Db::insert('user_races', ['user_id' => Auth::user()['id'], 'race_id' => $id]);   // zakladatel je pořadatelem (správce se může v Nastavení → Pořadatelé odebrat)
                     Audit::log('race.new', $id, ['name' => $a['name']], $id);
                     return self::get($id);
                 },
@@ -144,6 +144,12 @@ final class RacesApi
         $r['categories'] = array_map([Rows::class, 'bools'], Db::all('SELECT id, code, name, name_en, gender, age_min, age_max, para, prone, group_id, sort FROM categories WHERE race_id = ? ORDER BY sort', [$id]));
         $r['groups'] = Db::all('SELECT id, name, name_en, color, sort FROM start_groups WHERE race_id = ? ORDER BY sort', [$id]);
         $r['users'] = Db::all('SELECT u.id, u.name FROM user_races ur JOIN users u ON u.id = ur.user_id WHERE ur.race_id = ? ORDER BY u.name', [$id]);
+        $r['fed_view'] = Auth::fedViewer($id);
+        if ($r['fed_view']) {   // bez startovného, platebních údajů a textů GDPR (jako 0.21.31)
+            $st = (array)$r['settings'];
+            unset($st['fees'], $st['gdpr'], $st['privacy_text']);
+            $r['settings'] = (object)$st;
+        }
         return $r;
     }
 
