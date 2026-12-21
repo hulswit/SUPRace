@@ -274,6 +274,30 @@ final class Heats
     }
 
     /** Finále A, B, C… (limit 0 = tolik, aby jeli všichni), co nejrovnoměrněji; s lucky losers zůstanou ve vyšších finále volná místa. */
+    /**
+     * Schéma kol formátu B (2.8.26) ve tvaru Planner::toScheme: bodovaná kola (všichni v každém kole, rozjížďky po max. size), pak finále podle bodů.
+     */
+    public static function pointsScheme(int $n, array $c): array
+    {
+        $h = max(1, (int)ceil($n / max(2, $c['size'])));
+        $sizes = Planner::sizes($n, $h);
+        $cols = [];
+        for ($r = 1; $r <= $c['rounds']; $r++)
+            $cols[] = ['type' => 'pts', 'label' => I18n::t('heats.b_round', ['r' => $r]), 'people' => $n, 'heats' => array_map(fn($k, $j) => ['name' => $r . '/' . ($j + 1), 'n' => $k, 'll' => 0], $sizes, array_keys($sizes)),
+                'out' => null, 'rule' => $r < $c['rounds'] ? I18n::t('heats.b_again') : I18n::t('heats.b_by_points')];
+        $fin = $h > 1 ? self::splitFinals(range(1, $n), $c['fsize'] ?: $c['size'], $c['finals'], $c['ll']) : [];
+        if ($fin) {
+            $last = count($fin) - 1;
+            $cols[] = ['type' => 'final', 'label' => I18n::t('heats.b_finals'), 'people' => array_sum(array_map('count', $fin)),
+                'heats' => array_map(fn($f, $i) => ['name' => I18n::t('heats.b_final', ['f' => chr(65 + $i)]), 'n' => count($f) + ($i < $last ? $c['ll'] : 0), 'll' => $i < $last ? $c['ll'] : 0], $fin, array_keys($fin)),
+                'out' => null, 'rule' => ''];
+            $cols[count($cols) - 2]['out'] = $n - array_sum(array_map('count', $fin)) ?: null;
+        }
+        $heats = $h * $c['rounds'] + count($fin);
+        return ['n' => $n, 'cols' => $cols, 'heats' => $heats, 'll' => $c['ll'], 'timed' => (bool)$c['timed'], 'text' => '',
+            'foot' => I18n::t('heats.b_foot', ['h' => $heats])];
+    }
+
     public static function splitFinals(array $sorted, int $size, int $limit, int $ll = 0): array
     {
         $sorted = array_values($sorted);

@@ -44,7 +44,8 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.23 Štafeta v administraci** ✅ | Start, cíl, úpravy a ukončení štafety bez telefonu; oprava nastavení harmonogramu po přepnutí S / T | Jako 0.21 |
 | **2.8.24 Oprava výsledků štafety** ✅ | Číslo a název týmu ve výsledcích administrace a exportu | Oprava |
 | **2.8.25 Formát jako v 0.21** ✅ | Pravidla pro všechny, další nastavení s náhledem, zámek odjetých kategorií, schéma kol | Jako 0.21 |
-| **2.8.26 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
+| **2.8.26 Schéma kol formátu B** ✅ | Sloupce bodovaných kol a finále, hodnoty kategorie i u B | Oprava |
+| **2.8.27 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), účty závodníků a žádosti o započítání závodu, trenéři a kluby (odkaz pro klub k soupisce), upozornění (e-mail, push), profily závodníků, žádosti, přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).

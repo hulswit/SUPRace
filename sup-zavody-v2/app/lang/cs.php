@@ -193,6 +193,8 @@ return [
     'heats.undo_results' => 'Poslední kolo už má výsledky – smazat jen s potvrzením.',
     'heats.undone' => '{r}. kolo smazáno.',
     'heats.bad_start' => 'Neplatná rozjížďka.',
+    'heats.b_round' => '{r}. kolo', 'heats.b_again' => 'všichni jedou další kolo (jiné složení)', 'heats.b_by_points' => 'finále podle součtu bodů (nejhorší kolo se škrtá)',
+    'heats.b_finals' => 'Finále', 'heats.b_final' => 'Finále {f}', 'heats.b_foot' => 'Formát B: všichni jedou všechna bodovaná kola, body = umístění, nejhorší kolo se škrtá; finále podle bodů. Celkem {h} rozjížděk.',
     'heats.seeded' => 'Nasazeno {p} závodníků do {h} rozjížděk.',
     'heats.moved' => 'Přesunuto: {a} → {b}.',
     'heats.move_none' => 'Závodník v tomto kole není.',

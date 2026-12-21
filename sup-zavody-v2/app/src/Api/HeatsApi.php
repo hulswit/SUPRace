@@ -121,7 +121,7 @@ final class HeatsApi
                 'args' => $id + ['grp' => ['type' => 'string', 'max' => 40, 'opt' => true, 'def' => ''], 'n' => ['type' => 'int', 'min' => 0, 'max' => 500, 'opt' => true, 'def' => 0],
                     'base' => ['type' => 'any', 'opt' => true, 'def' => null], 'over' => ['type' => 'any', 'opt' => true, 'def' => null]],
                 'ret' => '{ n: number; points: boolean; cfg: { format: string; size: number; hmin: number; tol: number; fsize: number; finals: number; ll: number; timed: boolean; style: string; qrounds: number; min_races: number; max_finals: number; rounds: number; pick: string }; '
-                    . 'plans: (' . self::PLAN . ' & { scheme: ' . self::SCHEME . ' })[]; cur: number; stored: string }',
+                    . 'plans: (' . self::PLAN . ' & { scheme: ' . self::SCHEME . ' })[]; bscheme: ' . self::SCHEME . ' | null; cur: number; stored: string }',
                 'run' => function (array $a) {
                     $race = self::race($a['race_id']);
                     $ev = self::ev($a['race_id'], $a['event_id']);
@@ -145,6 +145,7 @@ final class HeatsApi
                     if ($cfg['pick'] !== '') foreach ($plans as $i => $p) if ($p['text'] === $cfg['pick']) $cur = $i;
                     return ['n' => $n, 'points' => $cfg['points'], 'cfg' => array_diff_key($cfg, ['plan' => 1, 'points' => 1, 'run' => 1, 'para_runs' => 1]),
                         'plans' => array_map(fn($p) => $p + ['scheme' => Planner::toScheme($p, $n, $lim)], $plans), 'cur' => $cur,
+                        'bscheme' => $cfg['points'] && !$cfg['run'] && $n > 0 ? Heats::pointsScheme($n, $cfg) : null,
                         'stored' => !$a['n'] && $cfg['plan'] ? (string)($cfg['plan']['text'] ?? '') : ''];
                 },
             ],

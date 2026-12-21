@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.26 ✅ oprava: schéma kol u formátu B
 - 2.8.25 ✅ formát sprint / technical jako 0.21 včetně schématu kol
 - 2.8.24 ✅ oprava: štafeta ve výsledcích administrace a exportu
 - 2.8.23 ✅ štafeta – měření v administraci; harmonogram – nastavení po přepnutí S / T
@@ -45,6 +46,14 @@ Přehled verzí:
 
 
 
+
+## 2.8.26 (21. 12. 2026) – schéma kol formátu B
+
+- Pokyn: „Když má disciplína nastavený Formát B, tak se schéma kol zobrazí a hned minimalizuje a nedá se pro kategorii vybrat“ (video).
+- Příčina: SchemeSheet u formátu B schoval editor kategorie a místo schématu ukázal jen jeden řádek textu.
+- Heats::pointsScheme (sloupce bodovaných kol s rozjížďkami, finále podle bodů přes splitFinals s LL, vypadlí, patička) → heatsScheme bscheme.
+  Editor kategorie vždy: u B formát, kol, rozj. max, finále, fin. max, LL; přepnutí kategorie na A ukáže plány. Tisk i u B.
+- Databáze se nemění. Testy: PHP rozjizdky (schéma B, vlastní kola, kategorie s formátem A), e2e e-rozjizdky (formát B → schéma, kategorie na A).
 
 ## 2.8.25 (21. 12. 2026) – formát jako 0.21 se schématem kol
 

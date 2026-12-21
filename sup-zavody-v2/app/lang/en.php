@@ -193,6 +193,8 @@ return [
     'heats.undo_results' => 'The last round has results – delete only with confirmation.',
     'heats.undone' => 'Round {r} deleted.',
     'heats.bad_start' => 'Invalid heat.',
+    'heats.b_round' => 'Round {r}', 'heats.b_again' => 'everybody races the next round (new line-up)', 'heats.b_by_points' => 'finals by total points (worst round dropped)',
+    'heats.b_finals' => 'Finals', 'heats.b_final' => 'Final {f}', 'heats.b_foot' => 'Format B: everybody races all points rounds, points = place, the worst round is dropped; finals by points. {h} heats in total.',
     'heats.seeded' => '{p} competitors seeded into {h} heats.',
     'heats.moved' => 'Moved: {a} → {b}.',
     'heats.move_none' => 'The competitor is not in this round.',

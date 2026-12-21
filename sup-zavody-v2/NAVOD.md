@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.25**:
+Verze **2.8.26**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -445,6 +445,8 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
   z ostatních), finále s lucky losers; u nasazené skupiny stav kol (dojeto / probíhá / plán). Výběr skupiny nebo **vlastní počet** závodníků,
   **vlastní hodnoty kategorie** (formát, styl, kol před finále, max. v rozjížďce, finále, velikost finále, LL – prázdné = disciplína),
   plány plánovače **Doporučený ★ / Alternativy** s **Použít tento plán pro kategorii**, **Uložit pro kategorii**, **Tisk** (A4 na šířku).
+  U **formátu B** (od 2.8.26) sloupce bodovaných kol (všichni v každém kole) a finále podle bodů; kategorie může mít vlastní počet kol,
+  velikost rozjížďky, finále, LL – nebo i **formát A** (pak se ukážou plány plánovače).
 
 - **Skupiny** jsou kategorie (u prone disciplín Prone ženy a muži; ParaSup mimo para závod společně).
   Klepnutím na skupinu se zobrazí její plán a rozjížďky. Před nasazením lze vybrat jinou alternativu plánu.
@@ -664,6 +666,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.25 na 2.8.26:** Oprava: **Schéma kol u formátu B** – okno má sloupce bodovaných kol a finále a jdou v něm nastavit hodnoty kategorie
+(i formát A); dřív se zmenšilo jen na jeden řádek. **Databáze se nemění.**
 
 **Z verze 2.8.24 na 2.8.25:** **Formát sprintu a technicalu jako v 0.21** – okna pravidel pro všechny, další nastavení po sekcích s náhledem,
 zámek kategorií, které už jely (odemknutí slovem SMAZAT), **Schéma kol** se sloupci kol, plány, vlastními hodnotami kategorie a tiskem. **Databáze se nemění.**
