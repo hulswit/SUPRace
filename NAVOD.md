@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.5**:
+Verze **2.8.6**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -255,12 +255,25 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Zařízení a offline:** viz Zařízení a Závod bez internetu.
   - **Pořadatelé** (jen správce): kdo závod spravuje.
 
-## Para (od 2.7.0)
+## Para (od 2.7.0, para závod jako 0.21 od 2.8.6)
 
-**Závod → Para** (když závod má para závodníky nebo je para závodem): druh (para závod s vlastním vyhlášením / kategorie ParaSup
-v běžných jízdách), seznam para závodníků s třídou PD (chybějící třída je vyznačená) a jejich výsledky v disciplínách.
-Jízdy se nasazují a měří v záložkách Sprint, Technical a Long distance. Para závod se zápisem časů přímo v tabulce a celkovým pořadím
-jako v 0.21 přijde ve verzi 2.8.0.
+**Nastavení → Para** (u závodu s kategorií ParaSup): **Hodnocení** – *Běžný závod* (ParaSup je podkategorie Sportu a jede v běžných
+jízdách) nebo *Para závod* (ParaSup hlavní kategorie, čas × faktor); u para závodu **disciplíny**, v nichž para jede, **počet jízd**
+Sprintu a Technicalu (při 2 a více se nejhorší škrtá) a **faktory** tříd PD1–PD4.
+
+**Závod → Para** v para závodě má přepínač **Sprint / Technical / Long distance / Výsledky / Závodníci** (jen konané disciplíny):
+- **Sprint, Technical** – časované jízdy, muži a ženy jedou společně. **Nasadit jízdy** nasadí všechny para závodníky dohromady
+  (v každé jízdě s jinými soupeři); přihlášení po nasazení jsou v pruhu *Nezařazení* s tlačítkem **Zařadit**.
+  U rozjížďky **▶ Start** spustí stopky; cíl se zapíše klepnutím na **Cíl** v řádku, na dlaždici v *Na trati* nebo napsáním
+  **startovního čísla** + Enter. Čas a stav (DNS / DNF / DSQ) jde také **zapsat nebo opravit přímo v tabulce** (uloží se po Enter
+  nebo opuštění pole; pořadí v rozjížďce se dopočítá podle času). **Zrušit start** smaže časy rozjížďky.
+  Vpravo je **průběžné pořadí** (součet jízd bez nejhorší × faktor PD). **Startovky** vytisknou jízdy. Telefony mohou měřit souběžně
+  (časomíra, pohled Para) – stránka se obnovuje sama.
+- **Long distance** – para se měří v záložce Long distance (nebo v časomíře, pohled Para); zde jsou výsledky para kategorií.
+- **Výsledky** – výsledky disciplín zvlášť ženy a muži a **celkové pořadí** (součet přepočtených časů).
+- **Závodníci** – para závodníci s třídou PD (chybějící třída je vyznačená).
+
+Mimo para závod zobrazuje Para seznam para závodníků a jejich výsledky; jízdy se nasazují a měří v záložkách disciplín.
 
 ## Soutěž klubů (od 2.7.0)
 
@@ -554,6 +567,11 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.5 na 2.8.6:** **Para závod jako v 0.21** – záložka Para s časovanými jízdami (start, cíl klepnutím nebo číslem,
+zápis časů a stavů v tabulce, průběžné pořadí, startovky), Long distance para, výsledky a celkové pořadí; nová sekce **Nastavení → Para**
+(hodnocení, disciplíny, počet jízd, faktory PD). Oprava: v para jízdách se čas z klepnutí v cíli zapisuje i tehdy, když má Sprint
+či Technical vypnuté měření časů (dosud zůstal jen pořadí). **Databáze se nemění.**
 
 **Z verze 2.8.4 na 2.8.5:** Parametry **bodů podle kvality startovního pole** v úpravě seriálu a v nastavení rankingu jsou jako v 0.21
 sbalitelný blok (výchozí sbaleno) s popisem vzorce, tabulkou kategorií, strmostí a **náhledem křivky**. **Databáze se nemění.**

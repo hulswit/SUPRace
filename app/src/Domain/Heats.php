@@ -78,7 +78,7 @@ final class Heats
         $c['points'] = $c['format'] === 'B';
         $c['run'] = false;
         $c['fsize'] = $c['fsize'] ?: $c['size'];
-        if ($paraRun) { $c['points'] = true; $c['run'] = true; $c['rounds'] = $c['para_runs']; $c['finals'] = 0; $c['ll'] = 0; }
+        if ($paraRun) { $c['points'] = true; $c['run'] = true; $c['timed'] = true; $c['rounds'] = $c['para_runs']; $c['finals'] = 0; $c['ll'] = 0; }   // 2.8.6: časovaná jízda měří čas vždy
         return $c;
     }
 
@@ -701,7 +701,8 @@ final class Heats
             $x = &$st[$sid];
             $d = json_decode($e['data'], true) ?: [];
             $ent = $e['entrant_id'];
-            $timed = self::cfg($ev, $byId[$sid]['grp'] ?? '')['timed'];
+            $gk = (string)($byId[$sid]['grp'] ?? '');
+            $timed = self::cfg($ev, $gk, (bool)($E['groups'][$gk]['para_run'] ?? false))['timed'];
             switch ($e['type']) {
                 case 'hstart':
                     if ($x['at'] !== null) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('heats.start_dup'), 'check' => true]; break; }

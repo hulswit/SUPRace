@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.6 ✅ para závod jako 0.21 (záložka Para s měřením a zápisem v tabulce, Nastavení → Para)
 - 2.8.5 ✅ parametry kvality startovního pole v seriálu a rankingu jako 0.21 (sbalitelné, náhled křivky)
 - 2.8.4 ✅ veřejný web na hlavní adrese, administrace na /administrace
 - 2.8.3 ✅ body podle kvality startovního pole jako 0.21 (rozpis, veřejně, přehled, kalendář, závod mimo aplikaci), tmavý motiv v Provozu
@@ -25,6 +26,18 @@ Přehled verzí:
 
 
 
+
+## 2.8.6 (21. 12. 2026) – para závod jako 0.21
+
+- Pokyn: „Pokračuj“ (podle plánu: Para a výsledky jako v 0.21). Rozděleno: 2.8.6 = para závod, zbytek (jednotný zápis výsledků,
+  Na řadě, nastavení po sekcích, průvodce novým závodem) do 2.8.7.
+- Rozhodnutí: záložka Para (web/admin/para.tsx) staví na stávajícím modelu rozjížděk (skupina „para“, para_run) a událostech časomíry
+  (hstart / tap / hcancel / result) – nic nového v databázi. Měření v administraci posílá události jako telefon (zařízení „admin“,
+  posun hodin podle serveru). Zápis času nebo stavu v tabulce = událost result celé rozjížďky (pořadí podle času).
+  Para závody nasazené před 0.21.9 (jízdy po kategoriích) se zobrazí po skupinách.
+- Nastavení → Para: dosud chybělo jakékoli rozhraní pro paraCfgSave – doplněno (hodnocení, disciplíny, jízdy, faktory s výchozími hodnotami).
+- Oprava (Heats): u časované para jízdy je měření času vždy zapnuté – dřív se při formátu bez časů (např. Sprint B převedený z 0.21)
+  klepnutím zapsalo jen pořadí bez času. Regresní test v rozjizdky_test.
 
 ## 2.8.5 (21. 12. 2026) – parametry kvality pole
 
