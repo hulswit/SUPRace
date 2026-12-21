@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.10**:
+Verze **2.8.11**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -440,6 +440,11 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
   když už ho mají všichni, aplikace se zeptá a nepřiřazené časy zahodí. U para jízdy dostane závodník jen čas (pořadí se dopočte).
   V administraci (Závod → Para) je stejné tlačítko u měření: štítek vyberte a stiskněte **Cíl** u závodníka (v tabulce, na dlaždici
   nebo číslem) – zapíše se okamžik původního klepnutí. Nepřiřazené časy si administrace pamatuje i po obnovení stránky.
+- **Přiřadit časy** (od 2.8.11): u těsných dojezdů, kdy časoměřič naťuká všechny průjezdy jen jako čas bez čísla, zapněte
+  **≡ Přiřadit časy (n)** a klepejte na závodníky v pořadí, jak dojeli – každý dostane nejstarší nepřiřazený čas (pruh ukazuje
+  „další: 3. místo · 0:52.3, zbývá 2“). **Vrátit poslední** vrátí čas zpět mezi nepřiřazené, **Hotovo** režim vypne; po posledním
+  čase se vypne sám. Zbytečný čas smažete i v režimu (klepnout na štítek → Smazat čas) a **Čas bez čísla** jde přidávat dál
+  (zařadí se na konec). V administraci (Para) se stiskne **Cíl** u závodníka; Vrátit poslední tam zruší uložený cíl.
 - **Para** (pohled Para v para závodě): časované jízdy na stejné obrazovce – po startu jízdy klepnutí na závodníka zapíše čas jízdy
   (cíl − start), opětovné klepnutí ho smaže; čas jde zapsat i ručně (m:ss.d). Para long je na téže stránce jako long.
 
@@ -574,6 +579,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.10 na 2.8.11:** Režim **Přiřadit časy** – časy bez čísla se přiřadí postupným klepáním na závodníky v pořadí dojezdu
+(mobilní časomíra i Závod → Para). **Databáze se nemění.**
 
 **Z verze 2.8.9 na 2.8.10:** **Čas bez čísla** i u rozjížděk s měřením času a u para časovaných jízd (mobilní časomíra
 i Závod → Para v administraci) – viz Časomíra → Rozjížďky. **Databáze se nemění.**

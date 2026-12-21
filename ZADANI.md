@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.11 ✅ režim Přiřadit časy (časy bez čísla postupně klepáním)
 - 2.8.10 ✅ čas bez čísla u rozjížděk s měřením a para jízd (časomíra i administrace)
 - 2.8.9 ✅ oprava: nainstalovaná časomíra se starou ikonou (manifest bez mezipaměti, úklid starých ikon)
 - 2.8.8 ✅ ikony PWA – administrace a časomíra (administrace nově instalovatelná)
@@ -30,6 +31,16 @@ Přehled verzí:
 
 
 
+
+## 2.8.11 (21. 12. 2026) – hromadné přiřazení časů
+
+- Pokyn: „U rozjížděk, kde jsou rozdíly malé a časoměřič většinou všechny průjezdy naťuká jen jako čas bez čísla by bylo fajn zrychlit
+  přiřazení… zapnu „Přiřadit časy“ a jak klikám na závodníky, tak se jim od prvního přiřazují zaznamenané časy. Ukaž mi návrh“ → návrh
+  → „1. Časoměřič časy smaže. Nechat ho mazat časy i v režimu přiřazování 2. Ano nechat (Čas bez čísla) 3. dle doporučení (i administrace)“.
+- Mobil: stav bulk + hist (free, závodník, okamžik); další čas = první nepřiřazený v pořadí dojezdu (para: nejdřívější); Vrátit poslední
+  vrátí čas na původní místo; režim končí Hotovo, přiřazením posledního času nebo smazáním posledního. Seznam závodníků se nepřeskupuje.
+- Administrace (Para): Cíl v režimu odešle tap s okamžikem nejstaršího času; Vrátit poslední = událost void na ten tap + čas zpět do štítků.
+- Test: e2e rozjížďky (3 časy, přiřazení 22 a 24, vrácení, 21, smazání posledního → režim skončí).
 
 ## 2.8.10 (21. 12. 2026) – čas bez čísla v rozjížďkách
 
