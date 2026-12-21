@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.25 ✅ formát sprint / technical jako 0.21 včetně schématu kol
 - 2.8.24 ✅ oprava: štafeta ve výsledcích administrace a exportu
 - 2.8.23 ✅ štafeta – měření v administraci; harmonogram – nastavení po přepnutí S / T
 - 2.8.22 ✅ harmonogram – přetahování jízd (DnD) místo šipek
@@ -44,6 +45,18 @@ Přehled verzí:
 
 
 
+
+## 2.8.25 (21. 12. 2026) – formát jako 0.21 se schématem kol
+
+- Pokyn: „Nastavování formátu sprint a technical jako stará verze včetně schématu kol“.
+- Podle 0.21 format.js a heats.js scheme(): nový web/admin/format.tsx (FormatBoard, RuleSheet, UnlockSheet, FormatCard, SchemeSheet, SchemeCols, FormatForm);
+  heats.tsx ho používá (FormatForm se dál exportuje pro průvodce).
+  - Lišta Pravidla pro všechny: okna Start (max., nejméně, přeplnění), Časy, Finále (počet, velikost, LL, nejvíc finále), Průběh (styl, kol před finále, min. jízd) / Vícekolová kvalifikace.
+  - Další nastavení po sekcích s náhledem karet z neuložených hodnot (heatsScheme base).
+  - Zámek odjetých kategorií (touched): změna pro všechny jim připne dosavadní hodnoty; odemknutí slovem SMAZAT → uložení formátu kategorii nasadí znovu (heatsSeed force).
+  - Schéma kol: Planner::toScheme (sloupce, pravidla postupu, vypadlí, LL), plány Doporučený / Alternativy, vlastní počet, vlastní hodnoty kategorie, tisk A4 na šířku.
+- Server: HeatsApi heatsScheme (grp, n, neuložené base / over → n, points, cfg, plans + scheme, cur, stored); heatsFormatSave přijímá hmin a tol.
+- Databáze se nemění. Testy: PHP rozjizdky (schéma, vlastní počet, náhled nic neuloží), e2e e-rozjizdky (pravidla, karty, schéma, zámek).
 
 ## 2.8.24 (21. 12. 2026) – oprava výsledků štafety
 

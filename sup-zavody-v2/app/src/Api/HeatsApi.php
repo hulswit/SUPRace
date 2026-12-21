@@ -15,6 +15,7 @@ use Sup\Domain\Schedule;
 final class HeatsApi
 {
     private const CFG = '{ format: "A" | "B"; size: number; hmin: number; tol: number; fsize: number; finals: number; ll: number; timed: boolean; min_races: number; style: string; qrounds: number; max_finals: number; rounds: number; para_runs: number; pick: string }';
+    public const SCHEME = '{ n: number; cols: { type: string; label: string; people: number; heats: { name: string; n: number; ll: number }[]; out: number | null; rule: string }[]; heats: number; ll: number; timed: boolean; text: string; foot: string }';
     public const PLAN = '{ rounds: { n: number; heats: number[]; Q: number; q: number; adv: number; type: string; label: string; rule: string }[]; finals: { n: number; Q: number; q: number; ll: number; a: number; b: number; name: string; from: string }[]; text: string; kind: string; races: number; heats: number; out: number; score: number; rec?: boolean; unmet?: boolean }';
     public const HEV = '{ id: string; code: string; name: string; name_en: string | null; kind: "heats"; base: ' . self::CFG . '; '
         . 'groups: { key: string; name: string; over: { format?: "A" | "B"; size?: number; fsize?: number; finals?: number; ll?: number; rounds?: number; pick?: string; style?: "fast" | "bal" | "more"; qrounds?: number; max_finals?: number }; n: number; seeded: number; para_run: boolean; unseeded: string[]; cfg: ' . self::CFG . ' & { points: boolean; run: boolean }; plan: ' . self::PLAN . ' | null; fits: boolean; rounds: number; final: boolean; round_done: boolean; can_advance: boolean; touched: boolean; '
@@ -82,6 +83,7 @@ final class HeatsApi
                 'args' => $id + [
                     'base' => ['type' => 'object', 'props' => [
                         'format' => ['type' => 'enum', 'values' => ['A', 'B']], 'size' => ['type' => 'int', 'min' => 2, 'max' => 30],
+                        'hmin' => ['type' => 'int', 'min' => 0, 'max' => 30, 'opt' => true, 'def' => -1], 'tol' => ['type' => 'int', 'min' => 0, 'max' => 2, 'opt' => true, 'def' => -1],
                         'fsize' => ['type' => 'int', 'min' => 0, 'max' => 30], 'finals' => ['type' => 'int', 'min' => 0, 'max' => 10], 'll' => ['type' => 'int', 'min' => 0, 'max' => 10],
                         'timed' => 'bool', 'style' => ['type' => 'enum', 'values' => Planner::STYLES], 'rounds' => ['type' => 'int', 'min' => 1, 'max' => 6],
                         'para_runs' => ['type' => 'int', 'min' => 1, 'max' => 6], 'min_races' => ['type' => 'int', 'min' => 1, 'max' => 2],
@@ -93,7 +95,7 @@ final class HeatsApi
                 'run' => function (array $a) {
                     $ev = self::ev($a['race_id'], $a['event_id']);
                     $f = Heats::format($ev);
-                    foreach ($a['base'] as $k => $v) $f[$k] = $v;
+                    foreach ($a['base'] as $k => $v) if (!in_array($k, ['hmin', 'tol'], true) || $v >= 0) $f[$k] = $v;   // 2.8.25: hmin, tol (-1 = beze změny)
                     $old = (array)($f['groups'] ?? []);
                     $f['groups'] = [];
                     foreach ($a['groups'] as $g) {
@@ -111,6 +113,39 @@ final class HeatsApi
                     Db::update('race_events', ['format' => json_encode($f, JSON_UNESCAPED_UNICODE)], 'id = ?', [$ev['id']]);
                     Audit::log('heats.format', $ev['id'], ['base' => $a['base'], 'groups' => $a['groups']], $a['race_id']);
                     return null;
+                },
+            ],
+            // 2.8.25: schéma kol (jako 0.21 heatsScheme) – plány plánovače pro skupinu nebo vlastní počet, i s neuloženými hodnotami (náhled)
+            'heatsScheme' => [
+                'auth' => 'race',
+                'args' => $id + ['grp' => ['type' => 'string', 'max' => 40, 'opt' => true, 'def' => ''], 'n' => ['type' => 'int', 'min' => 0, 'max' => 500, 'opt' => true, 'def' => 0],
+                    'base' => ['type' => 'any', 'opt' => true, 'def' => null], 'over' => ['type' => 'any', 'opt' => true, 'def' => null]],
+                'ret' => '{ n: number; points: boolean; cfg: { format: string; size: number; hmin: number; tol: number; fsize: number; finals: number; ll: number; timed: boolean; style: string; qrounds: number; min_races: number; max_finals: number; rounds: number; pick: string }; '
+                    . 'plans: (' . self::PLAN . ' & { scheme: ' . self::SCHEME . ' })[]; cur: number; stored: string }',
+                'run' => function (array $a) {
+                    $race = self::race($a['race_id']);
+                    $ev = self::ev($a['race_id'], $a['event_id']);
+                    $E = Heats::entrants($race, $ev);
+                    $grp = (string)$a['grp'];
+                    $f = Heats::format($ev);
+                    if (is_array($a['base'])) foreach ($a['base'] as $k => $v) if (array_key_exists($k, Heats::DEFAULTS) && $k !== 'para_runs') $f[$k] = $v;
+                    if ($grp !== '' && is_array($a['over'])) {
+                        $g = (array)(($f['groups'] ?? [])[$grp] ?? []);
+                        $o = isset($g['plan']) ? ['plan' => $g['plan']] : [];
+                        foreach ($a['over'] as $k => $v) if (in_array($k, Heats::GRP_KEYS, true) && $v !== '' && $v !== null) $o[$k] = $v;
+                        $f['groups'] = (array)($f['groups'] ?? []);
+                        $f['groups'][$grp] = $o;
+                    }
+                    $ev2 = ['format' => json_encode($f, JSON_UNESCAPED_UNICODE)] + $ev;
+                    $cfg = Heats::cfg($ev2, $grp, $E['groups'][$grp]['para_run'] ?? false);
+                    $n = $a['n'] ?: count(array_filter($E['rows'], fn($r) => $r['grp'] === $grp && $r['ok']));
+                    $lim = Heats::limits($cfg);
+                    $plans = $cfg['points'] || $n < 1 ? [] : Planner::plans($n, $lim, 3);
+                    $cur = 0;
+                    if ($cfg['pick'] !== '') foreach ($plans as $i => $p) if ($p['text'] === $cfg['pick']) $cur = $i;
+                    return ['n' => $n, 'points' => $cfg['points'], 'cfg' => array_diff_key($cfg, ['plan' => 1, 'points' => 1, 'run' => 1, 'para_runs' => 1]),
+                        'plans' => array_map(fn($p) => $p + ['scheme' => Planner::toScheme($p, $n, $lim)], $plans), 'cur' => $cur,
+                        'stored' => !$a['n'] && $cfg['plan'] ? (string)($cfg['plan']['text'] ?? '') : ''];
                 },
             ],
             'heatsPlans' => [

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.24**:
+Verze **2.8.25**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -430,12 +430,21 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
 - **Karta rozjížďky:** pořadí na startu, číslo, jméno a klub; klepnutím na závodníka (⇄) ho přesunete do jiné rozjížďky téhož kola,
   dvojklikem na kartu nebo tlačítkem **Výsledky** zapíšete výsledky.
 
-**Formát:**
-- **Pravidla pro všechny** (černý pruh): **Start: max.** (velikost rozjížďky), **Časy** (jen pořadí / měří se), **Finále** (A, A + B, A + B + C,
-  všichni) a **lucky losers**, **formát** (A vyřazovací se stylem / B bodovaná kola s počtem kol). Volba se uloží hned.
-- **Další nastavení formátu:** všechny parametry najednou (velikost finále, para jízdy…).
-- **Karty kategorií** (od největší): schéma plánu (rozjížďky → semifinále → finále), počet jízd pro finalisty A a kolik vypadne;
-  volba plánu (**Kol:** – ★ doporučený), finále a lucky losers jen pro kategorii (**vlastní nastavení**), **↺ jako ostatní**, **Schéma kol**.
+**Formát** (od 2.8.25 jako v 0.21):
+- **Pravidla pro všechny** (černý pruh) – klepnutím okno s volbami, uloží se hned:
+  **Start: max.** (velikost rozjížďky, nejméně v rozjížďce, přeplnění), **Časy** (měříme / jen pořadí),
+  **Finále** (jen A, A + B, A + B + C, všichni; velikost finále, lucky losers, nejvíc finále),
+  **Průběh** (styl Rychlý / Vyvážený / Víc jízd, kol před finále, min. jízd) nebo u formátu B **Vícekolová kvalifikace** (počet kol).
+- **Další nastavení formátu** po sekcích **Základ – Průběh – Finále**; při psaní ukazují karty kategorií **náhled** s neuloženými hodnotami
+  (**Zrušit změny** / **Uložit pro všechny**).
+- **Karty kategorií** (od největší): obrázkové schéma kol (rozjížďky → semifinále → finále), počet jízd pro finalisty A a kolik vypadne;
+  rychlé volby **Kol:** (★ doporučený), **Finále**, **Lucky losers** jen pro kategorii (**vlastní nastavení**), **↺ jako ostatní**, **Schéma kol**.
+- **Kategorie, které už jely, jsou zamčené** 🔒 – změna pro všechny je nemění. **Odemknout a změnit…** chce napsat **SMAZAT**; změna formátu
+  pak smaže rozjížďky a výsledky kategorie a nasadí ji znovu.
+- **Schéma kol** (okno): sloupce kol – rozjížďky s počty, kolik vypadne, mezi sloupci pravidlo postupu (místa z každé rozjížďky, nejrychlejší
+  z ostatních), finále s lucky losers; u nasazené skupiny stav kol (dojeto / probíhá / plán). Výběr skupiny nebo **vlastní počet** závodníků,
+  **vlastní hodnoty kategorie** (formát, styl, kol před finále, max. v rozjížďce, finále, velikost finále, LL – prázdné = disciplína),
+  plány plánovače **Doporučený ★ / Alternativy** s **Použít tento plán pro kategorii**, **Uložit pro kategorii**, **Tisk** (A4 na šířku).
 
 - **Skupiny** jsou kategorie (u prone disciplín Prone ženy a muži; ParaSup mimo para závod společně).
   Klepnutím na skupinu se zobrazí její plán a rozjížďky. Před nasazením lze vybrat jinou alternativu plánu.
@@ -655,6 +664,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.24 na 2.8.25:** **Formát sprintu a technicalu jako v 0.21** – okna pravidel pro všechny, další nastavení po sekcích s náhledem,
+zámek kategorií, které už jely (odemknutí slovem SMAZAT), **Schéma kol** se sloupci kol, plány, vlastními hodnotami kategorie a tiskem. **Databáze se nemění.**
 
 **Z verze 2.8.23 na 2.8.24:** Oprava: **štafeta ve Výsledcích administrace** (i v exportu) ukazuje číslo a název týmu se členy – dřív „–“ a „—“.
 **Databáze se nemění.**
