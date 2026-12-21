@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.5 ✅ parametry kvality startovního pole v seriálu a rankingu jako 0.21 (sbalitelné, náhled křivky)
 - 2.8.4 ✅ veřejný web na hlavní adrese, administrace na /administrace
 - 2.8.3 ✅ body podle kvality startovního pole jako 0.21 (rozpis, veřejně, přehled, kalendář, závod mimo aplikaci), tmavý motiv v Provozu
 - 2.8.2 ✅ Provoz jako 0.21: cron, zálohy databáze, aktualizace verze se zálohou a kontrolou, stav, export záznamu změn, chybový log
@@ -24,6 +25,14 @@ Přehled verzí:
 
 
 
+
+## 2.8.5 (21. 12. 2026) – parametry kvality pole
+
+- Pokyn: „V editaci seriálu, body podle kvality rozbalovací (výchozí sbaleno) a i s křivkou a popisem jako stará verze.“
+- Rozhodnutí: společná komponenta FqFields (seriál i ⚙ Nastavení rankingu) jako sbalitelný blok details: vzorec s popisem,
+  tabulka Kategorie × Základ / Bonus / Strop, Počet nejlepších závodníků, Strmost p s nápovědou, náhled křivky Open
+  (čárkovaně lineární průběh pro srovnání, hodnoty pro x = 0,25 / 0,5 / 0,75) a upozornění, že změna přepočítá i proběhlé závody
+  (u nového seriálu se neukazuje). Strmost se omezuje na 1–3 jako v 0.21. Databáze se nemění.
 
 ## 2.8.4 (21. 12. 2026) – adresy
 

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.4**:
+Verze **2.8.5**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -516,7 +516,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   kategorii pětice závodníků a vzorec). Do dne závodu je hodnota **odhad** podle aktuálních přihlášek a dnešního rankingu, v den závodu se
   ranking zmrazí. Stejnou volbu má i závod mimo aplikaci u každého seriálu. Tabulka bodů vítěze po kategoriích je na **veřejném webu
   závodu** (záložka Přihlášení), v **přehledu závodu** v administraci a jedním řádkem ve **veřejném kalendáři**. Parametry vzorce
-  (základ, bonus, strop, počet nejlepších, strmost) jsou v nastavení seriálu a v nastavení rankingu.
+  (základ, bonus, strop, počet nejlepších, strmost) jsou v nastavení seriálu (*Upravit*) a v nastavení rankingu v rozbalovacím bloku
+  **Body podle kvality startovního pole**; náhled křivky ukazuje body vítěze Open podle síly pole x = ΣR / R<sub>ref</sub>
+  (čárkovaně lineární průběh pro srovnání). Strmost 1 = lineárně, vyšší = slabší pole dostane méně bodů.
 - **Bodovací systémy:** vestavěná tabulka ČFSAS (zamčená) a vlastní poměrné řady (vložit čísla, buňky Místo / Body z Excelu, nebo nahrát
   .xlsx / .csv), konec řady 0 bodů nebo body posledního místa, výchozí systém pro nové seriály a závody bez seriálu, duplikovat, smazat nepoužívaný.
 - **Závod mimo aplikaci:** *Závody → + Závod mimo aplikaci* (název, termín, místo, země, web, popis, disciplíny, skrytý, seriály s body vítěze).
@@ -552,6 +554,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.4 na 2.8.5:** Parametry **bodů podle kvality startovního pole** v úpravě seriálu a v nastavení rankingu jsou jako v 0.21
+sbalitelný blok (výchozí sbaleno) s popisem vzorce, tabulkou kategorií, strmostí a **náhledem křivky**. **Databáze se nemění.**
 
 **Z verze 2.8.3 na 2.8.4:** Na **hlavní adrese je veřejný web** (kalendář, seriály, ranking, weby závodů), **administrace je na
 `…/administrace`**. Staré záložky administrace se přesměrují. Na notebooku se otevře rovnou administrace (skripty v `notebook/`
