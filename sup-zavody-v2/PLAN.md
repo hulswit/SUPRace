@@ -48,7 +48,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.27 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
 | **2.9.0 Profily závodníků** ✅ | Veřejný profil s historií výsledků a přihláškami, hledání závodníků, odkazy ze jmen | Jako 0.21 |
 | **2.9.1 Účty závodníků** ✅ | E-maily (SMTP), registrace a přihlášení (heslo, odkaz e-mailem), Moje závody, přihlášky a odhlášky, Moje údaje, souhlasy, fotka, export a zrušení účtu, převod účtů z 0.21 | Jako 0.21 |
-| **2.9.2 Trenéři a kluby** | Žádost o správu klubu, schválení správcem, Můj klub (soupiska, hromadné přihlášky, výsledky, soutěž klubů), odkaz pro klub bez účtu, převod z 0.21 | Jako 0.21 |
+| **2.9.2 Trenéři a kluby** ✅ | Žádost o správu klubu, schválení správcem, Můj klub (soupiska, hromadné přihlášky, výsledky, soutěž klubů), odkaz pro klub bez účtu, převod z 0.21 | Jako 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).

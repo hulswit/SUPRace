@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.1**:
+Verze **2.9.2**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -649,6 +649,29 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
 - **Bezpečnost:** heslo jen jako hash, relace (cookie `sup2r`, 30 dní) i jednorázové odkazy jen jako hash, vlastní CSRF, limity pokusů;
   odpovědi na žádosti s e-mailem jsou vždy stejné (nejde zjistit, kdo má účet). Účet závodníka nemá přístup do administrace.
 
+## Trenéři a kluby (od 2.9.2, jako 0.21)
+
+- **Role správce klubu:** závodník s účtem otevře v účtu záložku **Můj klub**, vybere klub ze seznamu a pošle žádost (s poznámkou, kdo v klubu je).
+  Správci federace přijde e-mail. **Účty závodníků → Trenéři – správci klubů:** *Schválit* / *Zamítnout* (důvod se pošle žadateli e-mailem),
+  u schválených **Odebrat roli**. Jeden účet může spravovat víc klubů.
+- **Můj klub** (po schválení): závody s otevřenou online přihláškou a závody, kde má klub přihlášky.
+  - **Přihlášky klubu:** závodníci klubu v závodě (číslo, kategorie, disciplíny, startovné, kdo přihlášku podal). Přihlášky podané klubem jde do uzávěrky
+    **upravit** (kategorie, disciplíny) nebo **odhlásit**; přihlášky, které si závodník podal sám nebo zadal pořadatel, jsou jen ke čtení.
+  - **+ Přihlásit závodníky:** seznam závodníků klubu z registru (bez kontaktů; už přihlášení jsou označení), u každého navržená kategorie a disciplíny,
+    **+ Nový závodník** (není v registru – založí se v klubu), platba **převodem jedním společným VS za klub** (nezaplacený VS klubu se použije znovu)
+    nebo hotově, potvrzení souhlasů závodníků. **Společná platba klubu** má QR kód.
+  - Závodník s e-mailem dostane zprávu o přihlášce a odhlášce od klubu.
+  - **Soutěž klubů:** soupisku klubu jde nastavit do uzávěrky.
+  - **Výsledky klubu** za období (výchozí letošní sezóna): všichni závodníci klubu jménem (i bez souhlasu se zveřejněním), konečné i průběžné
+    (označené *), **Stáhnout CSV**.
+- **Odkaz pro klub** (bez účtu): **Závod → Nastavení → Odkazy pro kluby** – napište klub a **Vytvořit odkaz**. Odkaz `klub.php?k=…` se ukáže jen
+  jednou, pošlete ho trenérovi klubu. Klub přes něj přihlásí a upraví své závodníky na tento závod – i když online přihláška není zapnutá
+  (závod v Přípravě nebo Přihláškách), do uzávěrky přihlášek (jinak do dne závodu), nejvýš 120 dní. Přehled odkazů (platí / zrušen / vypršel,
+  kdy byl použit), **Zrušit**. V databázi je jen otisk odkazu.
+- Přihlášky od klubu mají v Registraci zdroj *klub* a v poli *Přihlásil* trenéra nebo „klub … (odkaz od pořadatele)“. V Záznamu změn je
+  „závodník <e-mail>“ (trenér) nebo „odkaz klubu …“.
+- **Převod z 0.21:** **Provoz → Převod dat → Doplnit účty a trenéry** doplní role trenérů a odkazy pro kluby (fungují dál na stejné adrese).
+
 ## Federace (od 2.6.0)
 
 Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking, Bodování. Pravidla výpočtu jsou stejná jako v 0.21.
@@ -710,6 +733,11 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.1 na 2.9.2:** **Trenéři a kluby** jako v 0.21 – žádost o roli správce klubu z účtu závodníka, schválení v Účtech závodníků,
+**Můj klub** (přihlášky klubu, hromadné přihlášení se společným VS, úpravy, soupiska soutěže klubů, výsledky klubu) a **odkazy pro kluby**
+bez účtu (Nastavení závodu → Odkazy pro kluby). **Databáze se mění** (migrace 012: trenéři a odkazy pro kluby) – aktualizuje se sama.
+Po nasazení: **Provoz → Převod dat → Doplnit účty a trenéry** převede trenéry a odkazy pro kluby z 0.21 (soubor 0.21 musí být nahraný).
 
 **Z verze 2.9.0 na 2.9.1:** **Účty závodníků** (`ucet.php`) jako v 0.21 a **E-maily** v Nastavení (SMTP, heslo šifrovaně).
 **Databáze se mění** (nové tabulky účtů, relací, odkazů a žádostí; fotka u závodníka) – aktualizuje se sama po nasazení (zálohu udělá aplikace).

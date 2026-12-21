@@ -142,6 +142,7 @@ final class PersonsApi
                     Db::one('SELECT id FROM clubs WHERE id = ?', [$a['into']]) ?? throw new ApiError('NOT_FOUND');
                     Db::exec('UPDATE persons SET club_id = ? WHERE club_id = ?', [$a['into'], $a['from']]);
                     Db::exec('UPDATE club_aliases SET club_id = ? WHERE club_id = ?', [$a['into'], $a['from']]);
+                    foreach (['club_coaches', 'club_links'] as $t) Db::exec("UPDATE $t SET club_id = ? WHERE club_id = ?", [$a['into'], $a['from']]);   // 2.9.2
                     Db::exec('DELETE FROM clubs WHERE id = ?', [$a['from']]);
                     Db::exec('INSERT OR IGNORE INTO club_aliases (alias, club_id) VALUES (?, ?)', [$from['name_norm'] ?: Clubs::norm($from['name']), $a['into']]);
                     Db::exec("UPDATE v1_map SET new_id = ? WHERE kind = 'club' AND new_id = ?", [$a['into'], $a['from']]);

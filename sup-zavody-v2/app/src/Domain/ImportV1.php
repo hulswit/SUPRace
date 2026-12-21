@@ -76,7 +76,7 @@ final class ImportV1
     /** Smaže závody, osoby, kluby a mapu (uživatelé zůstanou) – pro opakovaný převod. */
     public static function wipeTarget(): void
     {
-        foreach (['racer_accounts', 'person_changes', 'v1_map', 'consents', 'memberships', 'series', 'point_systems', 'fed_links', 'rank_requests', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
+        foreach (['club_links', 'club_coaches', 'racer_accounts', 'person_changes', 'v1_map', 'consents', 'memberships', 'series', 'point_systems', 'fed_links', 'rank_requests', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
     }
 
     public function run(): array
@@ -615,11 +615,11 @@ final class ImportV1
         }
     }
 
-    /** Převod jen účtů závodníků (2.9.1) do už převedených dat – osoby podle mapy v1_map. */
+    /** Převod jen účtů závodníků (2.9.1) a trenérů s odkazy pro kluby (2.9.2) do už převedených dat – osoby a závody podle mapy v1_map. */
     public function runAccounts(): array
     {
         return Db::tx(function () {
-            foreach (Db::all("SELECT old_id, new_id FROM v1_map WHERE kind = 'person'") as $m) $this->map['person'][$m['old_id']] = $m['new_id'];
+            foreach (Db::all("SELECT kind, old_id, new_id FROM v1_map WHERE kind IN ('person', 'race')") as $m) $this->map[$m['kind']][$m['old_id']] = $m['new_id'];
             $this->accounts();
             $this->saveMap();
             Audit::log('import.v1_accounts', null, $this->stats);
@@ -654,6 +654,7 @@ final class ImportV1
             $this->stat('accounts');
             if ($pid) $this->stat('accounts_linked');
         }
+        $this->coaches();
         if (!$this->has('person_changes')) return;
         foreach ($this->rows("SELECT * FROM person_changes WHERE status = 'open' ORDER BY id") as $c) {
             $pid = $this->map['person'][$c['person_id']] ?? null;
@@ -664,6 +665,30 @@ final class ImportV1
             Db::insert('person_changes', ['id' => $this->id((int)$c['created_at']), 'person_id' => $pid, 'account_id' => $acc, 'field' => $c['field'],
                 'old_value' => (string)$c['old_value'], 'new_value' => (string)$c['new_value'], 'status' => 'open', 'note' => (string)($c['note'] ?? ''), 'created_at' => (int)$c['created_at']]);
             $this->stat('person_changes');
+        }
+    }
+
+    /** Trenéři (role správce klubu u účtu) a odkazy pro kluby z 0.21 (2.9.2) – odkazy fungují dál (stejný otisk tokenu i adresa klub.php?k=…). */
+    private function coaches(): void
+    {
+        if ($this->has('club_coaches')) foreach ($this->rows('SELECT * FROM club_coaches ORDER BY id') as $c) {
+            $acc = $this->map['racer'][$c['account_id']] ?? null;
+            $cid = Clubs::find((string)$c['club']);
+            if (!$acc || !$cid || !in_array($c['status'], ['open', 'active', 'rejected', 'revoked'], true)) { $this->stat('coaches_skipped'); continue; }
+            if (Db::val('SELECT 1 FROM club_coaches WHERE account_id = ? AND club_id = ? AND status = ?', [$acc, $cid, $c['status']])) continue;
+            Db::insert('club_coaches', ['id' => $this->id((int)$c['created_at']), 'account_id' => $acc, 'club_id' => $cid, 'club' => (string)Db::val('SELECT name FROM clubs WHERE id = ?', [$cid]),
+                'status' => $c['status'], 'note' => (string)($c['note'] ?? ''), 'answer' => (string)($c['answer'] ?? ''), 'created_at' => (int)$c['created_at'],
+                'resolved_at' => $c['resolved_at'] !== null ? (int)$c['resolved_at'] : null, 'resolved_by' => (string)($c['resolved_by'] ?? '')]);
+            $this->stat('coaches');
+        }
+        if ($this->has('club_links')) foreach ($this->rows('SELECT * FROM club_links ORDER BY id') as $l) {
+            $rid = $this->map['race'][$l['race_id']] ?? null;
+            $cid = Clubs::find((string)$l['club']);
+            if (!$rid || !$cid || !preg_match('/^[a-f0-9]{64}$/', (string)$l['token_hash']) || Db::val('SELECT 1 FROM club_links WHERE token_hash = ?', [$l['token_hash']])) { $this->stat('club_links_skipped'); continue; }
+            Db::insert('club_links', ['id' => $this->id((int)$l['created_at']), 'race_id' => $rid, 'club_id' => $cid, 'club' => (string)Db::val('SELECT name FROM clubs WHERE id = ?', [$cid]),
+                'token_hash' => $l['token_hash'], 'created_by' => (string)$l['created_by'], 'created_at' => (int)$l['created_at'], 'expires_at' => (int)$l['expires_at'],
+                'revoked_at' => $l['revoked_at'] !== null ? (int)$l['revoked_at'] : null, 'used_at' => $l['used_at'] !== null ? (int)$l['used_at'] : null]);
+            $this->stat('club_links');
         }
     }
 

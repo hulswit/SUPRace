@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.2 ✅ trenéři a kluby, odkazy pro kluby
 - 2.9.1 ✅ účty závodníků, e-maily (SMTP)
 - 2.9.0 ✅ veřejné profily závodníků (etapa 2.9 – profily a účty)
 - 2.8.26 ✅ oprava: schéma kol u formátu B
@@ -48,6 +49,22 @@ Přehled verzí:
 
 
 
+
+## 2.9.2 (21. 12. 2026) – trenéři a kluby
+
+- Podle 0.21 Race\Coaches, ClubEntries, ClubApi a klub.js. Migrace 012: club_coaches (účet závodníka × klub z registru, open / active / rejected /
+  revoked), club_links (závod × klub, sha256 tokenu, platnost do uzávěrky, nejvýš 120 dní).
+- Domain\Coaches (žádost s e-mailem správcům, schválení / zamítnutí s e-mailem trenérovi, odebrání, kontext trenéra, odkazy – vytvoření, přehled,
+  zrušení, kontext odkazu, stav přihlašování: odkaz funguje i bez online přihlášky v přípravě a přihláškách do uzávěrky), Domain\ClubEntries
+  (závody klubu, přihlášky bez kontaktů, společné platby s QR, soupiska z registru přes EntryToolsApi::roster, přihlášení členů i nových závodníků
+  se společným VS klubu, úpravy jen přihlášek podaných klubem (source = club), e-mail závodníkovi, soutěž klubů, výsledky klubu za období).
+- ClubApi: racerClub, racerCoachRequest, racerClubRoster / Enter / Entry / Team / Results (auth racer), clubLink* (veřejné s tokenem, záznam změn
+  'l:<id>'), coachesList / coachResolve / coachRevoke (správce), clubLinks / clubLinkCreate / clubLinkRevoke (pořadatel). Sloučení klubů přenese
+  trenéry a odkazy. Převod: ImportV1::coaches (v převodu i v Doplnit účty a trenéry); skutečná data: 2 trenéři, 2 odkazy
+  (oba už zrušené), 2 odkazy na závod, který v datech není, se přeskočí.
+- Web: web/web/club.tsx (Můj klub v účtu, stránka klub.php), public/klub.php, admin/accounts.tsx (Trenéři, ClubLinksCard), Nastavení závodu →
+  Odkazy pro kluby. Hromadná přihláška klubu ze souboru (0.21.18.8) zatím jen v administraci. Databáze se mění (012). Testy: PHP ucty_treneri (3),
+  fixture převodu s trenérem a odkazem, e2e k-ucty (odkaz pro klub).
 
 ## 2.9.1 (21. 12. 2026) – účty závodníků
 

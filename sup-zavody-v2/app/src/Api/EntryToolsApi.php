@@ -153,7 +153,7 @@ final class EntryToolsApi
     private static function year(array $race): int { return (int)substr((string)$race['date_from'], 0, 4); }
 
     /** Navržená kategorie: z poslední přihlášky (když sedí věk), jinak podle věku. */
-    private static function suggest(?string $last, ?int $by, int $year): string
+    public static function suggest(?string $last, ?int $by, int $year): string
     {
         $age = $by ? $year - $by : null;
         if ($last && in_array($last, self::CODES, true) && !($last === 'Děti' && $age !== null && $age > RegApi::KIDS_MAX_AGE)) return $last;
@@ -166,7 +166,7 @@ final class EntryToolsApi
         return array_column(Db::all('SELECT id, code FROM race_events WHERE race_id = ?', [$rid]), 'id', 'code');
     }
 
-    private static function roster(string $rid, string $club): array
+    public static function roster(string $rid, string $club): array
     {
         $race = self::race($rid);
         $year = self::year($race);
@@ -208,7 +208,7 @@ final class EntryToolsApi
     }
 
     /** Založí nebo znovu přihlásí přihlášku osoby; vrátí id. */
-    private static function enter(array $race, string $pid, array $cat, array $evIds, array $extra, ?array $old, bool $consent): string
+    public static function enter(array $race, string $pid, array $cat, array $evIds, array $extra, ?array $old, bool $consent, string $source = 'bulk'): string
     {
         $now = time();
         $p = Db::one('SELECT consent_publish, consent_photo FROM persons WHERE id = ?', [$pid]);
@@ -221,7 +221,7 @@ final class EntryToolsApi
         } else {
             $id = Ulid::new();
             $seq = (int)Db::val('SELECT COALESCE(MAX(seq), 0) + 1 FROM entries WHERE race_id = ?', [$race['id']]);
-            Db::insert('entries', $row + ['id' => $id, 'race_id' => $race['id'], 'person_id' => $pid, 'seq' => $seq, 'source' => 'bulk', 'fee' => 0, 'currency' => 'CZK',
+            Db::insert('entries', $row + ['id' => $id, 'race_id' => $race['id'], 'person_id' => $pid, 'seq' => $seq, 'source' => $source, 'fee' => 0, 'currency' => 'CZK',
                 'paid' => 0, 'pay_method' => $extra['pay_method'] ?? '', 'created_at' => $now]);
         }
         if ($consent) {
