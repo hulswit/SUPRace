@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.19 ✅ startovní listina jako v 0.21; aktuální rozjížďka orámovaná, odjeté tmavší
 - 2.8.18 ✅ platby jako v 0.21 (QR platba, společná platba, potvrzení o zaplacení, přehled plateb)
 - 2.8.17 ✅ jednotný zápis výsledků (Výsledky → Zápis), potvrzování výsledků z časomíry
 - 2.8.16 ✅ tisk rozjížděk jako v 0.21 (každá na A4; všechny / nedojeté / jedna)
@@ -38,6 +39,17 @@ Přehled verzí:
 
 
 
+
+## 2.8.19 (21. 12. 2026) – startovní listina, zvýraznění rozjížděk
+
+- Pokyny: „Tisk startovní listiny jako stará verze“; „Orámovat aktuální rozjížďku a odjeté výrazněji barevně odlišit (tmavší pozadí?)“.
+- Startovní listina podle 0.21 (race.js startListDialog / startListClubs / startListDiscs, 0.18.32): web/admin/startlist.tsx, tisk přes printJsx (A4 na výšku).
+  Pro kluby: klub na stránce, abecedně, s platbou a K doplacení + VS; po disciplínách: skupiny podle pořadí kategorií (prone podle pohlaví), podle čísla,
+  LD po skutečných vlnách z časomíry (timingState – i para podle druhu závodu), sloupce Start / Cíl. Místo stavu Chyba z 0.21 volba „I přihlášky ke kontrole“.
+  Správce federace bez přiřazení: bez platby. Veřejná startovka (zavod.php?print=start) zůstává ve Výsledky → Web, tabule, tisk.
+- Zvýraznění: aktuální = spuštěná a nedojetá, jinak první nedojetá podle harmonogramu (karta .cur – rámeček 3 px a štítek Na řadě / Jede);
+  odjeté tmavší pozadí (karta .done, harmonogram tr.sch-done, fronta zápisu .ze-qi.done); harmonogram – aktuální řádek orámovaný (Schedule live).
+- Databáze se nemění. Testy: e2e – listina pro kluby (stránky, k doplacení) a po disciplínách; karta odjeté a aktuální rozjížďky.
 
 ## 2.8.18 (21. 12. 2026) – platby jako 0.21
 

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.18**:
+Verze **2.8.19**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -232,6 +232,14 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Seskupit do kategorií** (zapnuté): přihlášky pod barvou sady čísel.
   - **Sloupce:** číslo v barvě sady, jméno a klub, podkategorie (Děti 9, Junior, Master 40+…) barevně, ročník, disciplíny, stát, stav, startovné (✓ = zaplaceno).
   - **Přidělit čísla**, **Startovní listina** (tisk), hromadné akce po zaškrtnutí.
+  - **Startovní listina** (od 2.8.19 jako v 0.21) ve dvou podobách:
+    - *Pro kluby* – výdej čísel: každý klub na samostatné stránce, závodníci abecedně (číslo v barvě sady, ročník, kategorie a podkategorie,
+      disciplíny), volitelně **startovné a platba** (zaplaceno / částka, dole *K doplacení* s VS); výběr všech klubů, jednoho klubu, nebo jen
+      přihlášek podle filtru Registrace.
+    - *Po disciplínách a kategoriích* – pro startéry a rozhodčí: každá disciplína na nové stránce, kategorie podle čísla (klub, podkategorie,
+      sloupec ✓), long distance **po vlnách** se sloupci Start a Cíl.
+    - Bez odhlášených; volitelně i přihlášky ke kontrole. Kontakty ani poznámky se netisknou, jména jsou i bez souhlasu se zveřejněním
+      (listina je pro pořadatele a kluby; veřejná startovka na webu závodu souhlasy dál respektuje).
   - **Hromadná přihláška** (od 2.8.0, jako 0.21) – dva způsoby:
     - **Vybrat závodníky klubu z databáze:** napíšete klub, ukážou se jeho závodníci z databáze (už přihlášení šedě), zaškrtnete,
       kdo startuje, disciplíny nastavíte pro všechny a u jednotlivce upravíte klepnutím na zkratku, kategorie se navrhne podle poslední
@@ -403,7 +411,8 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
 - Nahoře **Nasadit všechny skupiny**, **Harmonogram dne →**, **Tisk** (od 2.8.16 jako v 0.21: každá rozjížďka na jeden list A4 na šířku
   v pořadí harmonogramu – pozice, číslo v barvě sady, jméno, klub a prázdné sloupce *Pořadí v cíli* a u měřených rozjížděk *Čas* pro ruční
   zápis; volba **Všechny nasazené**, **Jen nedojeté** nebo **Jedna rozjížďka**; jednu rozjížďku vytiskne i ikona 🖨 na její kartě), shrnutí formátu s odkazem **změnit**
-  a pruh **▶ Na řadě** s tlačítkem **Zapsat výsledky**.
+  a pruh **▶ Na řadě** s tlačítkem **Zapsat výsledky**. Od 2.8.19 je aktuální rozjížďka (spuštěná, jinak první neodjetá podle harmonogramu)
+  **orámovaná** se štítkem *▶ Na řadě / Jede* a odjeté mají **tmavší pozadí** – stejně v harmonogramu a ve frontě Výsledky → Zápis.
 - **Karta rozjížďky:** pořadí na startu, číslo, jméno a klub; klepnutím na závodníka (⇄) ho přesunete do jiné rozjížďky téhož kola,
   dvojklikem na kartu nebo tlačítkem **Výsledky** zapíšete výsledky.
 
@@ -627,6 +636,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.18 na 2.8.19:** **Startovní listina jako v 0.21** (pro kluby s platbou / po disciplínách a kategoriích, long distance po vlnách);
+aktuální rozjížďka orámovaná, odjeté tmavší (rozjížďky, harmonogram, zápis). **Databáze se nemění.**
 
 **Z verze 2.8.17 na 2.8.18:** **Platby jako v 0.21** – QR platba (sdílení obrázku a údajů), společná platba za víc závodníků (jeden VS, jeden QR),
 QR každý zvlášť, potvrzení o zaplacení, tiskový přehled plateb, datum platby hromadně, okno platby po přidání závodníka. **Databáze se nemění.**
