@@ -40,7 +40,8 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.19 Startovní listina** ✅ | Startovní listina pro kluby / po disciplínách jako 0.21; aktuální rozjížďka orámovaná, odjeté tmavší | Jako 0.21 |
 | **2.8.20 Long distance v administraci** ✅ | Start vln, cíl číslem, časy bez čísla, úpravy a ukončení bez telefonu | Jako 0.21 |
 | **2.8.21 Para long samostatně** ✅ | V para závodě vlastní start, cíl i ukončení para longu (administrace i časomíra) | Oprava |
-| **2.8.22 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
+| **2.8.22 Harmonogram – přetahování** ✅ | Jízdy a pořadí kategorií přetažením za úchyt ⠿ místo šipek | Jako 0.21 |
+| **2.8.23 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), účty závodníků a žádosti o započítání závodu, trenéři a kluby (odkaz pro klub k soupisce), upozornění (e-mail, push), profily závodníků, žádosti, přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).

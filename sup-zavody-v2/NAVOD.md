@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.21**:
+Verze **2.8.22**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -459,9 +459,11 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
   pořadí jízd po kategoriích nebo střídavě, pauza mezi koly kategorie a konec dne (obojí jen upozorní).
 - **Kola okruhu:** minuty na kolo okruhu a počet kol v rozjížďce (R), semifinále (SF), finále A a nižších finále – pro všechny i
   zvlášť pro kategorii. Délka jízdy = kola × minuty + přechod; bez minut se použije délka jízdy.
-- **Pevný začátek kola** (R1, R2, SF, F) a **pořadí kategorií** (↑ ↓).
+- **Pevný začátek kola** (R1, R2, SF, F) a **pořadí kategorií** – přetažením za úchyt ⠿ (od 2.8.22).
 - **Jízdy:** čas od–do, skupina, počet závodníků; kola, která ještě nejsou nasazená, jsou „plánováno“ podle plánu skupiny.
-  Šipkami ↑ ↓ změníte pořadí (odjeté jízdy se nehýbou, kola kategorie musí jít za sebou). **Automatické pořadí** ruční změny zruší.
+  Pořadí změníte **přetažením za úchyt ⠿** na začátku řádku (od 2.8.22, jako v 0.21 – myší i prstem; z klávesnice šipkami na úchytu).
+  Při tažení ukazuje čára, kam jízda dopadne; červená čára s důvodem = sem nejde (odjeté jízdy 🔒 jsou zamčené a nic se před ně nedá,
+  kola kategorie musí jít za sebou: rozjížďky → semifinále → finále). **Automatické pořadí** ruční změny zruší.
   Přenasazená skupina se vrátí do automatického pořadí.
 - **+5 / +10 min:** zpoždění všech čekajících jízd; **Zrušit zpoždění**.
 - Čísla jízd (#) a časy z harmonogramu vidí i časomíra.
@@ -650,6 +652,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.21 na 2.8.22:** **Harmonogram – přetahování jízd** za úchyt ⠿ místo šipek (jako 0.21), i pořadí kategorií. **Databáze se nemění.**
 
 **Z verze 2.8.20 na 2.8.21:** **Para long v para závodě zase samostatně** – v administraci (Long distance × Para → Long distance) i v mobilní
 časomíře má vlastní start, cíl i ukončení a nemíchá se do hlavního longu. **Databáze se nemění.**

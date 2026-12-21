@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.22 ✅ harmonogram – přetahování jízd (DnD) místo šipek
 - 2.8.21 ✅ para long v para závodě samostatně – vlastní start, cíl i ukončení
 - 2.8.20 ✅ long distance v administraci – start, cíl, úpravy (bez telefonu)
 - 2.8.19 ✅ startovní listina jako v 0.21; aktuální rozjížďka orámovaná, odjeté tmavší
@@ -41,6 +42,14 @@ Přehled verzí:
 
 
 
+
+## 2.8.22 (21. 12. 2026) – harmonogram s přetahováním
+
+- Pokyn: „V harmonogramu DnD přesouvání rozjížděk jako stará verze místo šipek“.
+- Podle 0.21 schedule.js (sortDrag, dropOk): web/admin/sortdrag.ts – přetažení za úchyt [data-grip] pointer events (myš, prst, pero), čára cíle,
+  neplatné místo červeně s důvodem (před odjeté jízdy nic; kola kategorie za sebou), posun stránky u okraje; puštění = scheduleOrder place (uid, before).
+  Klávesnice: šipky na úchytu = move ±1. Odjeté jízdy mají 🔒 místo úchytu. Pořadí kategorií v nastavení harmonogramu také přetažením.
+- Server beze změny (place a kontrola pořadí už byly). Databáze se nemění. Test: e2e f-harmonogram (klávesnice na úchytu, přetažení myší).
 
 ## 2.8.21 (21. 12. 2026) – para long samostatně
 
