@@ -10,4 +10,9 @@ if (str_ends_with($path, '/administrace/')) {
     header('Location: ' . rtrim($path, '/') . ($q !== '' ? '?' . $q : ''), true, 301);
     exit;
 }
-\Sup\Core\Page::render('admin', 'Administrace');
+// 2.8.8: instalovatelná aplikace (PWA) s vlastní ikonou – vedle časomíry jako samostatná aplikace
+\Sup\Core\Page::render('admin', 'Administrace', [],
+    '<link rel="manifest" href="administrace.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/admin-32.png">'
+    . '<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/admin-192.png">'
+    . '<link rel="apple-touch-icon" href="assets/icons/admin-apple-180.png"><meta name="apple-mobile-web-app-title" content="SUP závody">'
+    . '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">');

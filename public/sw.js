@@ -1,6 +1,6 @@
 /* SUP v2 – service worker časomíry: stránka casomira.php a sestavené soubory (assets/) jdou otevřít i bez signálu.
    API se nikdy neukládá – zápisy čekají ve frontě v IndexedDB a odešlou se samy. */
-const CACHE = 'sup2-tm-v1';
+const CACHE = 'sup2-tm-v2';   // 2.8.8: nové ikony
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['casomira.php', 'manifest.webmanifest']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

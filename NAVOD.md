@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.7**:
+Verze **2.8.8**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -567,6 +567,12 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.7 na 2.8.8:** **Ikony aplikací** – administrace (pohár s pádlem) a mobilní časomíra (stopky s paddleboardistou).
+Administraci jde nově **nainstalovat jako aplikaci** (Chrome / Edge: ikona instalace v adresním řádku nebo menu → *Nainstalovat*;
+Android: menu → *Přidat na plochu*; iPhone: Sdílet → *Přidat na plochu*), časomíra se instaluje stejně ze stránky časomíry.
+Obě aplikace jsou samostatné (vlastní ikona a název). Kdo už má časomíru nainstalovanou, uvidí novou ikonu po aktualizaci aplikace
+prohlížečem (obvykle do druhého dne), nebo ji odinstaluje a nainstaluje znovu. **Databáze se nemění.**
 
 **Z verze 2.8.6 na 2.8.7:** Oprava mobilní časomíry (jako 0.21.54): po startu vlny nebo rozjížďky klepnutím na velké **START**
 se zvednutí prstu už nepropíše na tlačítko či závodníka, který se mezitím objevil pod prstem. **Databáze se nemění.**

@@ -23,7 +23,7 @@ DirectoryIndex index.php
 <FilesMatch "\.(sqlite|json|log|bak)$">
   Require all denied
 </FilesMatch>
-<FilesMatch "^manifest\.webmanifest$">
+<FilesMatch "\.webmanifest$">
   Require all granted
 </FilesMatch>
 <IfModule mod_mime.c>

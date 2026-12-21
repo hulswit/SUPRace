@@ -1,0 +1,17 @@
+{
+  "id": "administrace",
+  "name": "SUP závody – administrace",
+  "short_name": "SUP závody",
+  "description": "Správa závodů SUP: přihlášky, rozjížďky, výsledky, seriály a ranking.",
+  "start_url": "administrace",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1d2e",
+  "theme_color": "#0f1d2e",
+  "icons": [
+    { "src": "assets/icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/admin-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/admin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

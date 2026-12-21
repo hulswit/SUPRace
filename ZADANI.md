@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.8 ✅ ikony PWA – administrace a časomíra (administrace nově instalovatelná)
 - 2.8.7 ✅ oprava: klepnutí na START v časomíře už neprokliká na tlačítko pod prstem
 - 2.8.6 ✅ para závod jako 0.21 (záložka Para s měřením a zápisem v tabulce, Nastavení → Para)
 - 2.8.5 ✅ parametry kvality startovního pole v seriálu a rankingu jako 0.21 (sbalitelné, náhled křivky)
@@ -27,6 +28,17 @@ Přehled verzí:
 
 
 
+
+## 2.8.8 (21. 12. 2026) – ikony aplikací
+
+- Pokyn: „tady máš ikony pro instalaci PWA aplikace. První je pro administraci a druhá pro mobilní časomíru“ (dva obrázky 1024 px,
+  zaoblený čtverec na bílém pozadí).
+- Rozhodnutí: z obrázku se vyřízne zaoblený čtverec → ikona *any* s průhlednými rohy (32, 192, 512 px), plná ikona *maskable*
+  (192, 512 px; obsah zmenšený do bezpečné zóny 80 %, podklad dopočtený přechodem barev rohů, aby nevznikl šev) a čtverec pro iPhone
+  (180 px, iOS si rohy zaoblí sám). Soubory web/static/icons/admin-* a timing-* (jen v zipu), staré icon-192/512 odstraněny.
+- Administrace má vlastní manifest administrace.webmanifest (id „administrace“), časomíra manifest.webmanifest (id „casomira.php“) –
+  obě se instalují jako samostatné aplikace. Administrace registruje týž service worker (ukládá jen časomíru); verze mezipaměti sup2-tm-v2.
+  .htaccess povoluje všechny *.webmanifest. Ověřeno v Chromu (Page.getInstallabilityErrors bez chyb pro obě stránky).
 
 ## 2.8.7 (21. 12. 2026) – oprava prokliknutí po startu
 
