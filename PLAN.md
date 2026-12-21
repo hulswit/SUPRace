@@ -27,7 +27,8 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.6 Para závod jako v 0.21** ✅ | Záložka Para: časované jízdy (start, cíl, zápis v tabulce, průběžné pořadí, startovky), Long distance para, výsledky a celkové pořadí; Nastavení → Para | Para závod jako v 0.21 |
 | **2.8.7 Oprava časomíry** ✅ | Klepnutí na START neprokliká na tlačítko pod prstem (štít jako 0.21.54) | Časomíra bez chybných zápisů |
 | **2.8.8 Ikony aplikací** ✅ | Ikony PWA administrace a časomíry, administrace instalovatelná | Vlastní ikony na ploše |
-| **2.8.9 Výsledky a nastavení jako v 0.21** | Jednotný zápis výsledků / Na řadě / tisk a export, nastavení po sekcích s jedním Uložit, průvodce nastavením nového závodu | Výsledky jako v 0.21 |
+| **2.8.9 Oprava ikon** ✅ | Manifest bez mezipaměti, úklid starých ikon při údržbě | Nová ikona po instalaci |
+| **2.8.10 Výsledky a nastavení jako v 0.21** | Jednotný zápis výsledků / Na řadě / tisk a export, nastavení po sekcích s jedním Uložit, průvodce nastavením nového závodu | Výsledky jako v 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), účty závodníků a žádosti o započítání závodu, trenéři a kluby (odkaz pro klub k soupisce), upozornění (e-mail, push), profily závodníků, žádosti, přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).

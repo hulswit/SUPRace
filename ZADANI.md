@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.9 ✅ oprava: nainstalovaná časomíra se starou ikonou (manifest bez mezipaměti, úklid starých ikon)
 - 2.8.8 ✅ ikony PWA – administrace a časomíra (administrace nově instalovatelná)
 - 2.8.7 ✅ oprava: klepnutí na START v časomíře už neprokliká na tlačítko pod prstem
 - 2.8.6 ✅ para závod jako 0.21 (záložka Para s měřením a zápisem v tabulce, Nastavení → Para)
@@ -28,6 +29,18 @@ Přehled verzí:
 
 
 
+
+## 2.8.9 (21. 12. 2026) – stará ikona časomíry
+
+- Pokyn: „časomíra má po nainstalování stále starou ikonu (public/assets/icons/icon-8.png)“.
+- Příčina: FTP nahrání nemaže staré soubory (icon-192/512.png zůstaly) a manifest.webmanifest neměl Cache-Control – prohlížeč ho
+  podle Last-Modified heuristicky držel v mezipaměti (i přes service worker, který volal fetch bez cache: 'no-cache'), takže instalace
+  použila starý manifest se starými ikonami.
+- Oprava: .htaccess posílá u *.webmanifest Cache-Control: no-cache; odkazy na manifest a ikony v hlavičce mají ?v=APP_VERSION, ikony
+  v manifestech ?v=2.8.9 (při změně ikon zvýšit); service worker stahuje manifest s cache: 'no-cache', mezipaměť sup2-tm-v3.
+  Maintenance::cleanup() při Zkontrolovat a ukončit smaže v public/assets/icons vše kromě admin-* a timing-* (kontrola Zastaralé soubory).
+- Ověřeno na Apachi (kořen webu = složka aplikace): 2.8.8 + podvržené icon-8.png, nahrání 2.8.9, údržba → staré ikony smazány,
+  hlavičky manifestů no-cache. Test v provoz_test.
 
 ## 2.8.8 (21. 12. 2026) – ikony aplikací
 

@@ -297,6 +297,7 @@ return [
     'maint.c_assets' => 'Soubory administrace',
     'maint.c_assets_bad' => 'Chybí public/assets/.vite/manifest.json – nahrajte celou složku public/.',
     'maint.c_errors' => 'Nové chyby v logu',
+    'maint.c_cleanup' => 'Zastaralé soubory', 'maint.c_cleaned' => 'smazáno: {f}', 'maint.c_clean' => 'žádné',
     'maint.c_no_errors' => 'žádné',
     'ops.cron_running' => 'Úlohy už běží.',
     'ops.cron_maint' => 'Probíhá údržba – úlohy se nespouštějí.',

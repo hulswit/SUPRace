@@ -134,6 +134,9 @@ final class Maintenance
         $man = ROOT_DIR . '/public/assets/.vite/manifest.json';
         $mOk = is_file($man) && is_array(json_decode((string)file_get_contents($man), true));
         $checks[] = ['label' => I18n::t('maint.c_assets'), 'ok' => $mOk, 'msg' => $mOk ? 'public/assets ✓' : I18n::t('maint.c_assets_bad')];
+        // 2.8.9: FTP nahrání staré soubory nemaže – zastaralé ikony aplikace (před 2.8.8) by prohlížeč mohl dál použít
+        $gone = self::cleanup();
+        $checks[] = ['label' => I18n::t('maint.c_cleanup'), 'ok' => true, 'msg' => $gone ? I18n::t('maint.c_cleaned', ['f' => implode(', ', $gone)]) : I18n::t('maint.c_clean')];
         $log = DATA_DIR . '/error.log';
         clearstatcache(true, $log);
         $new = '';
@@ -148,5 +151,16 @@ final class Maintenance
             Audit::log('maint.off', null, ['ok' => $ok, 'version' => APP_VERSION, 'from' => $from]);
         }
         return ['ok' => $ok, 'off' => $off, 'checks' => $checks, 'state' => self::state()];
+    }
+
+    /** Smaže zastaralé soubory, které nové nahrání nepřepíše (ikony aplikace před 2.8.8). @return list<string> smazané */
+    public static function cleanup(): array
+    {
+        $gone = [];
+        foreach (glob(ROOT_DIR . '/public/assets/icons/*') ?: [] as $f) {
+            $b = basename($f);
+            if (is_file($f) && !preg_match('/^(admin|timing)-[a-z0-9-]+\.png$/', $b) && @unlink($f)) $gone[] = 'assets/icons/' . $b;
+        }
+        return $gone;
     }
 }

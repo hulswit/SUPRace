@@ -33,4 +33,8 @@ DirectoryIndex index.php
   <FilesMatch "^sw\.js$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  # 2.8.9: manifest aplikace (PWA) vždy ověřit u serveru – jinak prohlížeč při instalaci použije starý s původními ikonami
+  <FilesMatch "\.webmanifest$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>

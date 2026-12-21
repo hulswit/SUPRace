@@ -297,6 +297,7 @@ return [
     'maint.c_assets' => 'Administration files',
     'maint.c_assets_bad' => 'public/assets/.vite/manifest.json is missing – upload the whole public/ folder.',
     'maint.c_errors' => 'New errors in the log',
+    'maint.c_cleanup' => 'Obsolete files', 'maint.c_cleaned' => 'deleted: {f}', 'maint.c_clean' => 'none',
     'maint.c_no_errors' => 'none',
     'ops.cron_running' => 'Tasks are already running.',
     'ops.cron_maint' => 'Maintenance in progress – tasks do not run.',
