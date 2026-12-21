@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.14 ✅ zvuk při Dojezdu, velký Dojezd přes celé okno
 - 2.8.13 ✅ tlačítko Dojezd (dřív Čas bez čísla) s přepínačem velké / malé
 - 2.8.12 ✅ vlny para v long distance (para závod vlastní start, jinak se Sportem); zrušení startu maže časy bez čísla
 - 2.8.11 ✅ režim Přiřadit časy (časy bez čísla postupně klepáním)
@@ -33,6 +34,16 @@ Přehled verzí:
 
 
 
+
+## 2.8.14 (21. 12. 2026) – zvuk a Dojezd přes celé okno
+
+- Pokyn: „U stisknutí "Dojezd" přehraj přiložený zvuk. Tlačítko "Dojezd" udělej ve velkém stavu přes celé okno (bude tam jen přepínač
+  zpět na malé), aby se časoměřič nemusel koukat, kam kliká a sledoval dojezdy“ (air_horn_03.wav, 0,3 s, 44,1 kHz mono).
+- Zvuk: web/static/sounds/finish.wav; web/shared/sound.ts – Web Audio (dekódovaný buffer, každé klepnutí vlastní zdroj → rychlé dojezdy
+  zazní všechny bez zpoždění), náhradně <audio>; přednačtení při otevření časomíry / Para. Hraje mobil i administrace.
+- Velký Dojezd: překryv position: fixed přes celé okno (z-index pod odpočtem startu a štítem proti prokliknutí), uvnitř jediné tlačítko
+  (DOJEZD, další místo / čas jízdy, poslední čas, stopky a název jízdy) a v rohu ⇲ Malé. Administrace stejně (pa-finfs).
+- Test: e2e – překryv zabírá celé okno, klepnutí zapíše čas, ⇲ Malé překryv zavře.
 
 ## 2.8.13 (21. 12. 2026) – velké tlačítko Dojezd
 

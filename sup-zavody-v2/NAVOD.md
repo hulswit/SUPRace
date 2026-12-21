@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.13**:
+Verze **2.8.14**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -443,8 +443,10 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
   V administraci (Závod → Para) je stejné tlačítko u měření: štítek vyberte a stiskněte **Cíl** u závodníka (v tabulce, na dlaždici
   nebo číslem) – zapíše se okamžik původního klepnutí. Nepřiřazené časy si administrace pamatuje i po obnovení stránky.
 - **Dojezd – velké tlačítko** (od 2.8.13): tlačítko času bez čísla se jmenuje **⚑ Dojezd**. Přepínač **⇱ Velké / ⇲ Malé** vedle stopek
-  ho zvětší na velkou plochu jako START (ukazuje, kolikáté místo příští klepnutí zapíše, a poslední čas); seznam závodníků je pod ním.
-  Výchozí je malé, volba se pamatuje v telefonu (v administraci v prohlížeči). Čas se zapíše už při dotyku, klepnutí krátce zavibruje.
+  ho zvětší **přes celé okno** (od 2.8.14) – časoměřič nemusí koukat, kam klepe, a sleduje dojezdy; tlačítko ukazuje, kolikáté místo
+  příští klepnutí zapíše, poslední čas a stopky. Zpět na malé (přiřazení čísel, seznam) přepne **⇲ Malé** v rohu. Výchozí je malé,
+  volba se pamatuje v telefonu (v administraci v prohlížeči). Čas se zapíše už při dotyku; každý dojezd **zazní klaksonem** a krátce zavibruje
+  (zvuk zazní až po prvním dotyku na stránce – pravidlo prohlížečů; v telefonu nechte zapnutý zvuk).
 - **Přiřadit časy** (od 2.8.11): u těsných dojezdů, kdy časoměřič naťuká všechny průjezdy jen jako čas bez čísla, zapněte
   **≡ Přiřadit časy (n)** a klepejte na závodníky v pořadí, jak dojeli – každý dostane nejstarší nepřiřazený čas (pruh ukazuje
   „další: 3. místo · 0:52.3, zbývá 2“). **Vrátit poslední** vrátí čas zpět mezi nepřiřazené, **Hotovo** režim vypne; po posledním
@@ -584,6 +586,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.13 na 2.8.14:** **Dojezd** přehraje zvuk (klakson) a velká verze zabírá **celé okno** – zpět se přepne tlačítkem
+**⇲ Malé** v rohu. **Databáze se nemění.**
 
 **Z verze 2.8.12 na 2.8.13:** Tlačítko **Čas bez čísla** v rozjížďkách se jmenuje **Dojezd** a má přepínač **Velké / Malé**.
 **Databáze se nemění.**

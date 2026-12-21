@@ -32,7 +32,8 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.11 Přiřadit časy** ✅ | Časy bez čísla postupně klepáním na závodníky, Vrátit poslední | Rychlé přiřazení u těsných dojezdů |
 | **2.8.12 Vlny para, zrušení startu** ✅ | Para závod vlastní start v longu, jinak se Sportem; zrušení startu maže časy bez čísla | Para se nemíchá s longem |
 | **2.8.13 Velké tlačítko Dojezd** ✅ | Čas bez čísla → Dojezd, přepínač velké / malé | Snadný zápis dojezdů |
-| **2.8.14 Výsledky a nastavení jako v 0.21** | Jednotný zápis výsledků / Na řadě / tisk a export, nastavení po sekcích s jedním Uložit, průvodce nastavením nového závodu | Výsledky jako v 0.21 |
+| **2.8.14 Dojezd se zvukem přes celé okno** ✅ | Klakson při Dojezdu, velká verze přes celé okno | Časoměřič sleduje vodu |
+| **2.8.15 Výsledky a nastavení jako v 0.21** | Jednotný zápis výsledků / Na řadě / tisk a export, nastavení po sekcích s jedním Uložit, průvodce nastavením nového závodu | Výsledky jako v 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), účty závodníků a žádosti o započítání závodu, trenéři a kluby (odkaz pro klub k soupisce), upozornění (e-mail, push), profily závodníků, žádosti, přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).
