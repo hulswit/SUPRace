@@ -45,10 +45,11 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.24 Oprava výsledků štafety** ✅ | Číslo a název týmu ve výsledcích administrace a exportu | Oprava |
 | **2.8.25 Formát jako v 0.21** ✅ | Pravidla pro všechny, další nastavení s náhledem, zámek odjetých kategorií, schéma kol | Jako 0.21 |
 | **2.8.26 Schéma kol formátu B** ✅ | Sloupce bodovaných kol a finále, hodnoty kategorie i u B | Oprava |
-| **2.8.27 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
 | **2.9.0 Profily závodníků** ✅ | Veřejný profil s historií výsledků a přihláškami, hledání závodníků, odkazy ze jmen | Jako 0.21 |
 | **2.9.1 Účty závodníků** ✅ | E-maily (SMTP), registrace a přihlášení (heslo, odkaz e-mailem), Moje závody, přihlášky a odhlášky, Moje údaje, souhlasy, fotka, export a zrušení účtu, převod účtů z 0.21 | Jako 0.21 |
 | **2.9.2 Trenéři a kluby** ✅ | Žádost o správu klubu, schválení správcem, Můj klub (soupiska, hromadné přihlášky, výsledky, soutěž klubů), odkaz pro klub bez účtu, převod z 0.21 | Jako 0.21 |
+| **2.9.3 Výsledky jako v 0.21** ✅ | Výsledková listina A4 (disciplíny, celkově, para), medailisté s výběrem, seskupením a tiskem na jednu A4, export Komplet a Kluby | Jako 0.21 |
+| **Nastavení po sekcích s jedním Uložit** | Nastavení závodu jako v 0.21 – sekce na jedné stránce, počet změn u sekce, jedno Uložit / Zahodit | Jako 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).

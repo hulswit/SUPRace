@@ -247,7 +247,7 @@ return [
     'res.bad_nat' => 'Zadejte třípísmenný kód státu, např. CZE.',
     'res.para' => 'Para – celkově', 'res.reduced' => 'redukované {n}',
     'res.bad_points' => 'Body zadejte jako čísla oddělená čárkou, např. 0, 2, 3, 4.',
-    'x.group' => 'Skupina',
+    'x.group' => 'Skupina', 'x.event' => 'Disciplína', 'x.complete' => 'Komplet', 'x.clubs' => 'Kluby',
     'x.rank' => 'Pořadí',
     'x.status' => 'Stav',
     'x.bib' => 'Číslo',

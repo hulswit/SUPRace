@@ -58,12 +58,13 @@ final class Sheet
                 $x = self::xml($ss);
                 foreach ($x->si as $si) $shared[] = self::txt($si);
             }
-            // první list podle sešitu
+            // první list podle sešitu; list „Komplet“ (export výsledků, jako 0.21) má přednost
             $path = 'xl/worksheets/sheet1.xml';
             $wb = $z->getFromName('xl/workbook.xml'); $rels = $z->getFromName('xl/_rels/workbook.xml.rels');
             if ($wb !== false && $rels !== false) {
                 $w = self::xml($wb); $rl = self::xml($rels);
                 $first = $w->sheets->sheet[0] ?? null;
+                foreach ($w->sheets->sheet as $sh) if (mb_strtolower(trim((string)$sh['name'])) === 'komplet') { $first = $sh; break; }
                 if ($first) {
                     $rid = (string)$first->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
                     foreach ($rl->Relationship as $r) if ((string)$r['Id'] === $rid) { $t = ltrim((string)$r['Target'], '/'); $path = str_starts_with($t, 'xl/') ? $t : 'xl/' . $t; }

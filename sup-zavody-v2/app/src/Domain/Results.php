@@ -70,7 +70,7 @@ final class Results
                 'club' => $pv['club'] ?? null, 'nat' => $pv['nation'] ?? null, 'birth_year' => $pv['birth_year'] ?? null, 'member_no' => $pv['member_no'] ?? null,
                 'cat_id' => $e['cat_id'], 'cat' => $en && $e['cat_en'] ? $e['cat_en'] : $e['cat_name'], 'code' => (string)$e['code'],
                 'sub' => isset($pv['first_name']) ? $sub : null, 'sub_real' => $sub, 'color' => $sets[$e['group_id'] ?? ''] ?? '#dddddd',
-                'cancelled' => $e['status'] === 'cancelled', 'consent' => $consent, 'nat_real' => strtoupper((string)$e['nation'])];
+                'cancelled' => $e['status'] === 'cancelled', 'consent' => $consent, 'nat_real' => strtoupper((string)$e['nation']), 'gender' => (string)$e['gender']];
         }
         return $out;
     }
@@ -119,8 +119,8 @@ final class Results
         $en = I18n::lang() === 'en';
         $events = [];
         $paraRace = Para::race($settings);
-        $catName = [];
-        foreach (Db::all('SELECT id, name, name_en FROM categories WHERE race_id = ?', [$race['id']]) as $c) $catName[$c['id']] = $en && $c['name_en'] ? $c['name_en'] : $c['name'];
+        $catName = []; $paraCat = [];
+        foreach (Db::all('SELECT id, name, name_en, para FROM categories WHERE race_id = ?', [$race['id']]) as $c) { $catName[$c['id']] = $en && $c['name_en'] ? $c['name_en'] : $c['name']; if ((int)$c['para']) $paraCat[$c['id']] = true; }
         foreach (Db::all('SELECT * FROM race_events WHERE race_id = ? ORDER BY sort', [$race['id']]) as $ev) {
             $groups = [];
             if ($ev['kind'] === 'heats') {
@@ -150,7 +150,11 @@ final class Results
                     $groups[] = ['key' => $cat, 'name' => $rs[0]['cat_name'], 'complete' => $complete, 'rows' => $rows];
                 }
             }
-            if ($ev['kind'] !== 'relay') foreach ($groups as &$g) $g['subs'] = self::subs($g['rows'], $people, $cfg['sub_min'], $cfg['sub_nested']);
+            if ($ev['kind'] !== 'relay') foreach ($groups as &$g) {
+                $g['subs'] = self::subs($g['rows'], $people, $cfg['sub_min'], $cfg['sub_nested']);
+                // 2.9.3: skupina para kategorií (výsledková listina para závodu)
+                $g['para'] = $g['rows'] !== [] && !array_filter($g['rows'], fn($r) => !isset($paraCat[$people[$r['id']]['cat_id'] ?? '']));
+            }
             unset($g);
             $events[] = ['code' => $ev['code'], 'kind' => $ev['kind'], 'name' => $en && $ev['name_en'] ? $ev['name_en'] : $ev['name'], 'groups' => $groups];
         }
@@ -280,7 +284,7 @@ final class Results
             }
             unset($x);
             $isComplete = !array_filter($discs, fn($d) => !($complete[$d][$cat['id']] ?? false));
-            $rows = array_map(fn($x) => ['id' => $x['id'], 'rank' => $x['rank'], 'pos' => $x['rank'], 'status' => '', 'res' => $x['res'], 'sum' => $x['sum'], 'gap' => '', 'fin' => '', 'pts' => $x['sum'], 'll' => false], $list);
+            $rows = array_map(fn($x) => ['id' => $x['id'], 'rank' => $x['rank'], 'pos' => $x['rank'], 'status' => '', 'res' => $x['res'], 'sum' => $x['sum'], 'gap' => '', 'fin' => '', 'pts' => $x['sum'], 'll' => false, 'parts' => $x['parts']], $list);
             $out[] = ['key' => $cat['id'], 'name' => $en && $cat['name_en'] ? $cat['name_en'] : $cat['name'], 'complete' => $isComplete, 'rows' => $rows,
                 'subs' => self::subs($rows, $people, $cfg['sub_min'], $cfg['sub_nested'])];
         }
@@ -295,10 +299,10 @@ final class Results
             foreach ($groups as $g) {
                 if ($onlyComplete && !$g['complete']) continue;
                 $top = array_values(array_filter($g['rows'], fn($r) => $r['rank'] !== null && $r['rank'] <= 3));
-                if ($top) $out[] = ['code' => $code, 'event' => $name, 'group' => $g['name'], 'sub' => null, 'rows' => $top];
+                if ($top) $out[] = ['code' => $code, 'event' => $name, 'group' => $g['name'], 'sub' => null, 'rows' => $top, 'complete' => (bool)$g['complete']];
                 foreach ($g['subs'] ?? [] as $s) {
                     $t2 = array_values(array_filter($s['rows'], fn($r) => $r['rank'] !== null && $r['rank'] <= 3));
-                    if ($t2) $out[] = ['code' => $code, 'event' => $name, 'group' => $g['name'], 'sub' => $s['sub'], 'rows' => $t2];
+                    if ($t2) $out[] = ['code' => $code, 'event' => $name, 'group' => $g['name'], 'sub' => $s['sub'], 'rows' => $t2, 'complete' => (bool)$g['complete']];
                 }
             }
         };

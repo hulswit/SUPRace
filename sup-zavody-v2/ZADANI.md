@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.3 ✅ výsledky jako 0.21 – výsledková listina, medailisté, export Komplet a Kluby
 - 2.9.2 ✅ trenéři a kluby, odkazy pro kluby
 - 2.9.1 ✅ účty závodníků, e-maily (SMTP)
 - 2.9.0 ✅ veřejné profily závodníků (etapa 2.9 – profily a účty)
@@ -49,6 +50,24 @@ Přehled verzí:
 
 
 
+
+## 2.9.3 (21. 12. 2026) – výsledky jako 0.21
+
+- Pokyn: „pokračuj“ – řádek plánu 2.8.27 „Výsledky a nastavení jako v 0.21“; vydáno jako 2.9.3 (za 2.9.2). Část „nastavení po sekcích s jedním
+  Uložit“ zůstává v plánu jako samostatný řádek.
+- Podle 0.21 results.js (sheetHtml / printSheet 0.21.6 a 0.21.9, medalsBar / medalPages 0.14.25–0.21.5) a ResultsApi export (Komplet 0.13.3, Kluby 0.18.9).
+- web/admin/printres.tsx: Sheet + sheetParts + printSheet (výsledková listina; části: disciplína bez para skupin, když má závod Para celkově;
+  ALL = celkové pořadí s umístěním v disciplínách a body; PARA = para disciplíny + para celkově, každá na vlastní straně), MedalsView + printMedals
+  (výběr v localStorage sup.medals; fit() měří oddíl v #printmeasure 186 × 271 mm, řada 12/11/10/9/8 pt s klubem, 8 pt bez klubu, jinak 10 pt
+  na více stran). Tisk přes printJsx (printheats.tsx), pojmenovaná stránka @page rs A4 na výšku.
+- Server: Results::people + gender; skupiny disciplín mají para (všechny řádky v para kategorii); řádky celkového pořadí nesou parts
+  (umístění / stav / body po disciplínách); Results::medals + complete; resultsView vrací org (název organizace) a u lidí pub (souhlas).
+- Soukromí: na listině závodník bez souhlasu jen číslem („bez souhlasu se zveřejněním“), bez klubu a státu; ročník, kontakty a poznámky nikdy.
+  Tisk medailistů (podklad pro hlasatele) jmény jako v 0.21. List Komplet obsahuje i jména bez souhlasu (export jen pro pořadatele, upozornění v návodu).
+- Ops\Sheet::xlsx čte přednostně list „Komplet“ (jako 0.21), jinak první list – export výsledků jde rovnou importovat do závodu mimo aplikaci.
+- Logo organizace v záhlaví listiny zatím není (v2 nemá nastavení loga) – záhlaví má název organizace.
+- Databáze se nemění. Testy: PHP vysledky (Komplet, Kluby, zpětný import, pub / org / complete), e2e h-verejny-web (listina s anonymizací,
+  medailisté po disciplínách, tisk z Web, tabule, tisk).
 
 ## 2.9.2 (21. 12. 2026) – trenéři a kluby
 

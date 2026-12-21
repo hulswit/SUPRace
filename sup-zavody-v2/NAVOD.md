@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.2**:
+Verze **2.9.3**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -569,6 +569,23 @@ a výběr **Redukované pořadí** (jen závodníci zvoleného státu, přečís
 Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, Medailisté a **Web, tabule, tisk**; podkategorie a celkové pořadí v Nastavení → Výsledky).
 
 - **Výsledky v administraci:** tabulky po kategoriích se jmény všech (i bez souhlasu), podkategorie, hledání, tisk; **Medailisté** i průběžně.
+- **🖨 Výsledková listina (od 2.9.3, jako 0.21.6)** – tlačítko u každé disciplíny, u *Celkově* a *Para celkově* (a ve *Web, tabule, tisk*):
+  A4 na výšku, záhlaví s názvem závodu, místem, datem a názvem organizace; nadpis *Výsledková listina – disciplína*, **KONEČNÉ / PRŮBĚŽNÉ VÝSLEDKY**
+  a jak se pořadí počítá; tabulka za každou skupinu (mezi stránky se nedělí): pořadí, číslo, příjmení a jméno, klub, stát, podkategorie s pořadím
+  v ní, výsledek (penalizace v rámečku, DNF/DSQ/DNS šedě na konci) a u long distance a štafety ztráta; celkové pořadí = umístění v disciplínách a body.
+  Závodník bez souhlasu se zveřejněním jen číslem; ročník, kontakty ani poznámky se netisknou. S vybraným státem se tiskne redukované pořadí.
+  Para závod: každá para disciplína a para celkově na vlastní straně (v disciplíně se pak para kategorie netisknou).
+- **🥇 Medailisté (od 2.9.3 jako 0.21)** – výběr **disciplíny** (*Všechny*, jednotlivé disciplíny, *Celkově*, *Para celkově*), **Seskupit**
+  *kategorie a pohlaví* (výchozí – pro vyhlašování: blok za skupinu, v něm disciplíny v pořadí Sprint → Technical → Long → prone → celkově,
+  podkategorie hned pod svou disciplínou) nebo *disciplíny*, zaškrtávátka **podkategorie** a **jen konečné** (výchozí zapnuto – průběžné
+  výsledky se neukážou ani nevytisknou; průběžné mají štítek PRŮBĚŽNÉ). Volba se pamatuje v prohlížeči. **🖨 Tisknout …** vytiskne A4 podle výběru
+  ve dvou sloupcích (pořadí, jméno, drobně klub); aby se vešla na jednu stránku, písmo se zmenšuje z 12 na 8 pt, pak se vynechá klub, jinak tisk
+  pokračuje na další straně (aplikace upozorní). Při seskupení podle disciplín je každá disciplína na samostatné stránce.
+- **Export Excel / CSV (od 2.9.3 jako 0.21):** navíc list **Komplet** – výsledky všech disciplín v jedné tabulce ve formátu importu závodu mimo
+  aplikaci (Disciplína, Kategorie, Pohlaví, Pořadí nebo DNF/DNS/DSQ, Jméno, Příjmení, Rok narození, Klub, Členské číslo, Stát, Čas u long distance);
+  soubor jde rovnou nahrát v *Závod mimo aplikaci → Import výsledků*, import si list Komplet vybere sám. **Pozor:** jsou v něm i závodníci
+  bez souhlasu se zveřejněním – po importu do závodu mimo aplikaci by jejich jména byla veřejná. List **Kluby** – výsledky seřazené po klubech
+  (průběžné skupiny označené).
 - **Zápis výsledků** (od 2.8.17, přepínač **Výsledky | Zápis** vpravo nahoře) – jednotný zápis pro všechny disciplíny, navíc k dosavadním
   oknům zápisu ve Sprintu, Technicalu a Para:
   - **Vlevo fronta jízd dne:** rozjížďky a para jízdy (zkratka disciplíny, číslo a čas z harmonogramu), pod nimi vlny long distance.
@@ -733,6 +750,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.2 na 2.9.3:** **Výsledky jako v 0.21** – výsledková listina A4 u každé disciplíny, celkového pořadí a para závodu;
+medailisté s výběrem disciplíny, seskupením podle kategorie a pohlaví nebo disciplín, podkategoriemi, *jen konečné* a tiskem na jednu A4;
+v exportu listy **Komplet** (formát importu závodu mimo aplikaci – import si ho vybere sám) a **Kluby**. **Databáze se nemění.**
 
 **Z verze 2.9.1 na 2.9.2:** **Trenéři a kluby** jako v 0.21 – žádost o roli správce klubu z účtu závodníka, schválení v Účtech závodníků,
 **Můj klub** (přihlášky klubu, hromadné přihlášení se společným VS, úpravy, soupiska soutěže klubů, výsledky klubu) a **odkazy pro kluby**

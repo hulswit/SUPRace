@@ -247,7 +247,7 @@ return [
     'res.bad_nat' => 'Enter a three-letter country code, e.g. CZE.',
     'res.para' => 'Para – overall', 'res.reduced' => 'reduced {n}',
     'res.bad_points' => 'Enter points as numbers separated by commas, e.g. 0, 2, 3, 4.',
-    'x.group' => 'Group',
+    'x.group' => 'Group', 'x.event' => 'Event', 'x.complete' => 'Complete', 'x.clubs' => 'Clubs',
     'x.rank' => 'Rank',
     'x.status' => 'Status',
     'x.bib' => 'Bib',
