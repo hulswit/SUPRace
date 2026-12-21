@@ -38,8 +38,8 @@
     "file": "c-search-2gplcvmV.js",
     "name": "search"
   },
-  "_c-sound-BF4pBTny.js": {
-    "file": "c-sound-BF4pBTny.js",
+  "_c-sound-BT-M_tMi.js": {
+    "file": "c-sound-BT-M_tMi.js",
     "name": "sound"
   },
   "_index.css": {
@@ -54,7 +54,7 @@
     "imports": [
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-sound-BF4pBTny.js",
+      "_c-sound-BT-M_tMi.js",
       "_c-fq-CL-zAW7F.js",
       "_c-search-2gplcvmV.js"
     ],
@@ -128,8 +128,8 @@
     "isEntry": true,
     "imports": [
       "_c-index-B3UL-PzB.js",
-      "_c-search-2gplcvmV.js",
-      "_c-sound-BF4pBTny.js"
+      "_c-sound-BT-M_tMi.js",
+      "_c-search-2gplcvmV.js"
     ],
     "css": [
       "timing.css"

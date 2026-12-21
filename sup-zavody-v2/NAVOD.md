@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.20**:
+Verze **2.8.21**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -300,7 +300,7 @@ Sprintu a Technicalu (při 2 a více se nejhorší škrtá) a **faktory** tříd
   nebo opuštění pole; pořadí v rozjížďce se dopočítá podle času). **Zrušit start** smaže časy rozjížďky.
   Vpravo je **průběžné pořadí** (součet jízd bez nejhorší × faktor PD). **Startovky** vytisknou jízdy. Telefony mohou měřit souběžně
   (časomíra, pohled Para) – stránka se obnovuje sama.
-- **Long distance** – para se měří v záložce Long distance (nebo v časomíře, pohled Para); zde jsou výsledky para kategorií.
+- **Long distance** – para long se obsluhuje přímo tady (od 2.8.21): vlastní start vlny, cíl číslem, časy bez čísla, úpravy, výsledky × faktor třídy a vlastní ukončení, nezávisle na hlavním longu (nebo v mobilní časomíře, pohled Para).
 - **Výsledky** – výsledky disciplín zvlášť ženy a muži a **celkové pořadí** (součet přepočtených časů).
 - **Závodníci** – para závodníci s třídou PD (chybějící třída je vyznačená).
 
@@ -393,6 +393,10 @@ V závodě s long distance je záložka **Long distance**:
     (prázdné = zrušit dojezd), stav DNF / DNS / DSQ, penalizace (+10 s … +2 min, vlastní s důvodem, s náhledem pořadí), prohození času.
   - **Ukončit závod** (na trati DNF, neodstartovaní DNS) a **Znovu otevřít**.
   - Telefony a administrace mohou měřit souběžně; zápisy z administrace jsou potvrzené (na veřejném webu hned).
+- **Para long v para závodě** (od 2.8.21) jede **úplně samostatně** – vlastní vlna, start, cíl, časy bez čísla i ukončení. V záložce Long distance je jen
+  hlavní long (s odkazem **Otevřít Para →**), para long obsluhujete v záložce **Para → Long distance** stejnými ovládacími prvky. Ukončení hlavního longu
+  para závodníkům nic nezmění a naopak; číslo para závodníka zapsané v cíli hlavního longu se nepřiřadí (zůstane jako čas bez čísla). Totéž platí
+  v mobilní časomíře (pohled Long distance × Para). V běžném závodě jede ParaSup se Sportem jako dosud.
 
 V časomíře (od 2.7.3 rozvržení jako v 0.21): nahoře ikona a název pohledu – klepnutím nabídka **Long / Štafeta / Rozjížďky / Para**,
 obnovení dat, změna závodu a jazyk. Long, štafeta a para long mají záložky **Start – Cíl – Výsledky**; po startu poslední vlny se časomíra
@@ -646,6 +650,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.20 na 2.8.21:** **Para long v para závodě zase samostatně** – v administraci (Long distance × Para → Long distance) i v mobilní
+časomíře má vlastní start, cíl i ukončení a nemíchá se do hlavního longu. **Databáze se nemění.**
 
 **Z verze 2.8.19 na 2.8.20:** **Long distance obsloužíte i bez telefonu** – v záložce Long distance start vln, cíl číslem, časy bez čísla,
 úpravy, penalizace a ukončení jako v 0.21. **Databáze se nemění.**

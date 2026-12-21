@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.21 ✅ para long v para závodě samostatně – vlastní start, cíl i ukončení
 - 2.8.20 ✅ long distance v administraci – start, cíl, úpravy (bez telefonu)
 - 2.8.19 ✅ startovní listina jako v 0.21; aktuální rozjížďka orámovaná, odjeté tmavší
 - 2.8.18 ✅ platby jako v 0.21 (QR platba, společná platba, potvrzení o zaplacení, přehled plateb)
@@ -40,6 +41,17 @@ Přehled verzí:
 
 
 
+
+## 2.8.21 (21. 12. 2026) – para long samostatně
+
+- Pokyn: „Pokud je závod Para, už se nám tam zase míchá para long do normálního longu. Para v takovém závodě jede úplně samostatně s vlastním ukončením
+  i startem. Pokud závod para není, je to teď ok.“
+- Ld::project: části disciplíny – řádek, vlna i čas bez čísla mají part ('main' | 'para'; para jen při para_wave 'own'); close / reopen s data.part
+  ukončí / otevřou jen svou část (bez části celou disciplínu – starší data); parts = {main, para}; closed = všechny části ukončené; cíl číslem s data.part
+  hledá jen ve své části; start vlny hlídá ukončení své části. Results: kategorie je kompletní podle ukončení své části.
+- web/shared/ldpart.ts (hasParts, ldPart, partData): administrace – záložka Long distance jen hlavní část (+ odkaz do Para), Para → Long distance
+  vlastní LdControl part 'para' (obnovení po 5 s); mobilní časomíra – pohledy Long distance a Para přes ldPart, cíl / Dojezd / ukončení nesou part.
+- Databáze se nemění. Testy: PHP casomira (části, ukončení zvlášť, cíl číslem v cizí části, reopen jen para), e2e d-casomira (para závod v administraci).
 
 ## 2.8.20 (21. 12. 2026) – long distance v administraci
 

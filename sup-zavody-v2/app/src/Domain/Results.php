@@ -126,7 +126,7 @@ final class Results
                 $by = [];
                 foreach ($p['rows'] as $r) $by[$r['cat']][] = $r;
                 foreach ($by as $cat => $rs) {
-                    $complete = $p['closed'] || !array_filter($rs, fn($r) => $r['state'] !== 'done');
+                    $complete = ($p['parts'][$rs[0]['part'] ?? 'main'] ?? $p['closed']) || $p['closed'] || !array_filter($rs, fn($r) => $r['state'] !== 'done');
                     $rows = array_map(fn($r) => ['id' => $r['id'], 'rank' => $r['rank'], 'pos' => $r['rank'], 'status' => $r['status'] !== '' ? $r['status'] : ($r['state'] === 'done' ? '' : ($r['state'] === 'course' ? 'RUN' : 'WAIT')),
                         'res' => $r['result'] !== null ? Ld::fmt($r['result']) : '', 'pen' => $r['pen'], 'gap' => $r['gap'] ? '+' . Ld::fmt($r['gap']) : '',
                         'fin' => '', 'pts' => null, 'll' => false, 'val' => $r['result']], $rs);

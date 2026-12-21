@@ -82,7 +82,9 @@ final class Ld
         $proneCat = [];
         foreach ($cats as $c) if ($c['prone']) $proneCat[$c['gender']] = $c;
         $sets = array_column(Db::all('SELECT id, name, name_en, color FROM start_groups WHERE race_id = ?', [$race['id']]), null, 'id');
-        $waves = self::effWaves($race, $ev, $settings, array_values($cats))['waves'];
+        $eff = self::effWaves($race, $ev, $settings, array_values($cats));
+        $waves = $eff['waves'];
+        $own = $eff['para'] === 'own';   // 2.8.21: para závod – para long je samostatná část (vlastní start, cíl i ukončení)
         $para = in_array('L', Para::discs($settings, Para::codes($race['id'])), true) && !$prone;
         $factors = Para::cfg($settings)['factors'];
         $out = [];
@@ -96,7 +98,7 @@ final class Ld
                 'id' => $e['id'], 'bib' => $e['bib'] !== null ? (int)$e['bib'] : null, 'first' => $e['first_name'], 'last' => $e['last_name'], 'club' => $e['club'],
                 'cat' => $cat['id'], 'cat_name' => I18n::lang() === 'en' && $cat['name_en'] ? $cat['name_en'] : $cat['name'],
                 'set' => $e['group_id'], 'color' => $set['color'] ?? '#dddddd',
-                'wave' => $waves[$cat['id']] ?? 1, 'cancelled' => $e['status'] === 'cancelled',
+                'wave' => $waves[$cat['id']] ?? 1, 'part' => $own && (int)$cat['para'] ? 'para' : 'main', 'cancelled' => $e['status'] === 'cancelled',
                 'factor' => $para && $cat['para'] && isset($factors[$e['para_class'] ?? '']) ? (float)$factors[$e['para_class']] : 1.0,
                 'start' => null, 'fin' => null, 'status' => '', 'auto' => false, 'pen' => 0, 'reason' => '', 'touched' => false,
             ];
@@ -112,19 +114,26 @@ final class Ld
     {
         $settings ??= json_decode((string)$race['settings'], true) ?: [];
         $rows = self::entrants($race, $ev, $settings);
+        foreach ($rows as &$x) $x['part'] ??= 'main';   // štafeta
+        unset($x);
         $events = Db::all('SELECT id, type, at_ms, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY at_ms, cursor', [$race['id'], $ev['id']]);
         // 2.8.17: veřejný pohled jen s potvrzenými výsledky (změny z časomíry po posledním potvrzení se vynechají)
         if ($skip = Confirm::skip($race, $ev, $settings)) $events = array_values(array_filter($events, fn($e) => !isset($skip[$e['id']])));
         $voided = [];
         foreach ($events as $e) if ($e['type'] === 'void') { $d = json_decode($e['data'], true) ?: []; if (!empty($d['ref'])) $voided[$d['ref']] = $e['id']; }
-        $starts = []; $free = []; $closed = false; $outcome = [];
+        $starts = []; $free = []; $outcome = [];
+        // 2.8.21: ukončení po částech – v para závodě se para long ukončuje zvlášť (událost close/reopen s data.part); bez části = celá disciplína
+        $closedP = ['main' => false, 'para' => false];
+        $isClosed = function (?string $p) use (&$closedP): bool { return $p ? $closedP[$p] : $closedP['main'] && $closedP['para']; };
+        $wavePart = function (int $w) use (&$rows): string { foreach ($rows as $x) if ($x['wave'] === $w) return $x['part']; return 'main'; };
+        $fp = null;
         $state = function (array $r) use (&$starts): string {
             if ($r['status'] !== '' || $r['fin'] !== null) return 'done';
             return isset($starts[$r['wave']]) ? 'course' : 'wait';
         };
         $label = fn(array $r) => trim(($r['bib'] ? $r['bib'] . ' ' : '') . $r['last'] . ' ' . $r['first']);
-        $toFree = function (string $id, int $at, ?int $hint, array $choose, string $msg) use (&$free, &$outcome) {
-            $free[$id] = ['id' => $id, 'at' => $at, 'hint' => $hint, 'choose' => $choose];
+        $toFree = function (string $id, int $at, ?int $hint, array $choose, string $msg) use (&$free, &$outcome, &$fp) {
+            $free[$id] = ['id' => $id, 'at' => $at, 'hint' => $hint, 'choose' => $choose, 'part' => $fp ?? ''];
             $outcome[$id] = ['kind' => 'free', 'msg' => $msg, 'free' => $id, 'choose' => $choose];
         };
         foreach ($events as $e) {
@@ -136,10 +145,11 @@ final class Ld
             $at = (int)$e['at_ms'];
             $r = $e['entrant_id'] && isset($rows[$e['entrant_id']]) ? $rows[$e['entrant_id']] : null;
             $ent = $e['entrant_id'];
+            $fp = in_array($d['part'] ?? null, ['main', 'para'], true) ? $d['part'] : null;
             switch ($e['type']) {
                 case 'start':
                     $w = (int)($d['wave'] ?? 1);
-                    if ($closed || isset($starts[$w])) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('ld.start_dup', ['w' => $w]), 'check' => true]; break; }
+                    if ($isClosed($wavePart($w)) || isset($starts[$w])) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('ld.start_dup', ['w' => $w]), 'check' => true]; break; }
                     $starts[$w] = $at;
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.started', ['w' => $w, 't' => self::clock($at)])];
                     break;
@@ -158,7 +168,7 @@ final class Ld
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.start_cancelled', ['w' => $w])];
                     break;
                 case 'finish':
-                    if ($closed) { $toFree($id, $at, null, [], I18n::t('ld.closed_free')); break; }
+                    if ($isClosed($r ? $r['part'] : $fp)) { $toFree($id, $at, null, [], I18n::t('ld.closed_free')); break; }
                     if ($r) {
                         if ($state($r) === 'course') { $rows[$ent]['fin'] = max($at, (int)$starts[$r['wave']]); $rows[$ent]['touched'] = true; $outcome[$id] = ['kind' => 'finish', 'msg' => I18n::t('ld.finish', ['n' => $label($r)]), 'entrant' => $ent]; }
                         else { $toFree($id, $at, $r['bib'], [], I18n::t($state($r) === 'done' ? 'ld.already' : 'ld.not_started', ['n' => $label($r)])); if ($state($r) === 'done') $outcome[$id]['check'] = true; }
@@ -167,7 +177,7 @@ final class Ld
                     $no = isset($d['no']) && $d['no'] !== '' ? (int)$d['no'] : null;
                     if ($no === null) { $toFree($id, $at, isset($d['hint']) ? (int)$d['hint'] : null, [], I18n::t('ld.free', ['t' => self::clock($at)])); break; }
                     $sets = (array)($d['sets'] ?? []);
-                    $same = array_filter($rows, fn($x) => $x['bib'] === $no && !$x['cancelled'] && (!$sets || in_array($x['set'], $sets, true)));
+                    $same = array_filter($rows, fn($x) => $x['bib'] === $no && !$x['cancelled'] && (!$sets || in_array($x['set'], $sets, true)) && (!$fp || $x['part'] === $fp));
                     $course = array_values(array_filter($same, fn($x) => $state($x) === 'course'));
                     if (count($course) === 1) {
                         $k = $course[0]['id'];
@@ -225,19 +235,19 @@ final class Ld
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.swapped', ['a' => $label($a), 'b' => $label($b)])];
                     break;
                 case 'close':
-                    if ($closed) break;
+                    if ($isClosed($fp)) break;
                     foreach ($rows as $k => $x) {
-                        if ($x['cancelled'] && !$x['touched']) continue;
+                        if (($x['cancelled'] && !$x['touched']) || ($fp && $x['part'] !== $fp)) continue;
                         $st = $state($x);
                         if ($st === 'course') { $rows[$k]['status'] = 'DNF'; $rows[$k]['auto'] = true; }
                         elseif ($st === 'wait') { $rows[$k]['status'] = 'DNS'; $rows[$k]['auto'] = true; }
                     }
-                    $closed = true;
+                    if ($fp) $closedP[$fp] = true; else $closedP = ['main' => true, 'para' => true];
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.closed')];
                     break;
                 case 'reopen':
-                    foreach ($rows as $k => $x) if ($x['auto']) { $rows[$k]['status'] = ''; $rows[$k]['auto'] = false; }
-                    $closed = false;
+                    foreach ($rows as $k => $x) if ($x['auto'] && (!$fp || $x['part'] === $fp)) { $rows[$k]['status'] = ''; $rows[$k]['auto'] = false; }
+                    if ($fp) $closedP[$fp] = false; else $closedP = ['main' => false, 'para' => false];
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('ld.reopened')];
                     break;
             }
@@ -258,7 +268,7 @@ final class Ld
         $waves = [];
         foreach ($out as $x) {
             $w = &$waves[$x['wave']];
-            $w ??= ['wave' => $x['wave'], 'start' => $starts[$x['wave']] ?? null, 'cats' => [], 'count' => 0, 'course' => 0];
+            $w ??= ['wave' => $x['wave'], 'part' => $x['part'], 'start' => $starts[$x['wave']] ?? null, 'cats' => [], 'count' => 0, 'course' => 0];
             $w['cats'][$x['cat_name']] = true; $w['count']++; if ($x['state'] === 'course') $w['course']++;
             unset($w);
         }
@@ -273,7 +283,10 @@ final class Ld
             foreach (Db::all('SELECT id, prone FROM categories WHERE race_id = ? ORDER BY sort', [$race['id']]) as $c)
                 if ((bool)$c['prone'] === $prone) $cw[$c['id']] = $eff['waves'][$c['id']] ?? 1;
         }
-        return ['rows' => $out, 'free' => array_values($free), 'waves' => $waves, 'closed' => $closed, 'outcome' => $outcome, 'para_wave' => $pw, 'cat_waves' => (object)$cw];
+        // celá disciplína je ukončená, když jsou ukončené všechny její části (bez závodníků = podle hlavní části)
+        $present = array_values(array_unique(array_column($out, 'part'))) ?: ['main'];
+        $closed = !array_filter($present, fn($p) => !$closedP[$p]);
+        return ['rows' => $out, 'free' => array_values($free), 'waves' => $waves, 'closed' => $closed, 'parts' => $closedP, 'outcome' => $outcome, 'para_wave' => $pw, 'cat_waves' => (object)$cw];
     }
 
     /** Pořadí v kategoriích (jako 0.21): s výsledkem podle výsledného času, pak DNF, DSQ, DNS, na trati, na startu. */
