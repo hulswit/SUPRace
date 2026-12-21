@@ -56,7 +56,7 @@ final class RacesApi
                 'auth' => 'race',
                 'args' => ['race_id' => 'ulid'],
                 'ret' => '{ reg: { open: boolean; why: string; until: string }; series: { id: string; name: string; short: string; pts: number; sport: number; main: boolean; est: boolean; fq: boolean; fqt: { table: string; n: number; v: number }[] }[]; '
-                    . 'cup: boolean; relay_teams: number; para: boolean; recent: { at: number; who: string; action: string }[] }',
+                    . 'cup: boolean; relay_teams: number; para: boolean; recent: { at: number; who: string; action: string; label: string; subject: string; text: string }[] }',
                 'run' => function (array $a) {
                     $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
                     $s = json_decode((string)$race['settings'], true) ?: [];
@@ -67,8 +67,8 @@ final class RacesApi
                         'cup' => \Sup\Domain\ClubCup::on($race),
                         'relay_teams' => (int)Db::val('SELECT COUNT(*) FROM teams WHERE race_id = ?', [$race['id']]),
                         'para' => $para,
-                        'recent' => array_map(fn($r) => ['at' => (int)$r['at'], 'who' => (string)$r['who'], 'action' => (string)$r['action']],
-                            Db::all("SELECT a.at, a.action, COALESCE(u.name, a.actor) AS who FROM audit a LEFT JOIN users u ON a.actor = 'u:' || u.id WHERE a.race_id = ? ORDER BY a.at DESC, a.id DESC LIMIT 8", [$race['id']]))];
+                        'recent' => array_map(fn($r) => ['at' => $r['at'], 'who' => $r['actor_name'], 'action' => $r['action'], 'label' => $r['label'], 'subject' => $r['subject'], 'text' => $r['text']],
+                            \Sup\Core\AuditText::rows(['a.race_id = ?'], [$race['id']], 8))];
                 },
             ],
             'raceGet' => [
@@ -99,12 +99,17 @@ final class RacesApi
                 'run' => function (array $a) {
                     $old = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
                     $settings = json_decode($old['settings'], true) ?: [];
+                    $oldEv = array_column(Db::all('SELECT code FROM race_events WHERE race_id = ? ORDER BY sort', [$a['race_id']]), 'code');
                     Db::update('races', ['name' => $a['name'], 'name_en' => ($a['name_en'] ?? '') ?: null, 'place' => ($a['place'] ?? '') ?: null,
                         'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null, 'status' => $a['status'],
                         'settings' => json_encode(self::settingsFrom($a, $settings), JSON_UNESCAPED_UNICODE), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
                     Races::setup($a['race_id'], $a['events']);
                     $kept = array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$a['race_id']]), 'code');
-                    Audit::log('race.save', $a['race_id'], array_diff_key($a, ['race_id' => 1, 'description' => 1]), $a['race_id']);
+                    $new = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]);
+                    $ch = \Sup\Core\AuditText::diff($old + ['events' => $oldEv], $new + ['events' => $kept], ['name', 'name_en', 'place', 'country', 'date_from', 'date_to', 'status', 'events']);
+                    foreach (['description', 'public_url'] as $k) if (array_key_exists($k, $a) && (string)($settings[$k] ?? '') !== (string)$a[$k])
+                        $ch[$k] = $k === 'description' ? ['…', '…'] : [$settings[$k] ?? '', $a[$k]];
+                    Audit::log('race.save', $a['race_id'], $ch ? ['changes' => $ch] : [], $a['race_id']);
                     $r = self::get($a['race_id']);
                     $stuck = array_values(array_diff($kept, $a['events']));
                     if ($stuck) $r['warning'] = I18n::t('race.events_kept', ['e' => implode(', ', $stuck)]);

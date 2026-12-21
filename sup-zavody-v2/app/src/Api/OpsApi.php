@@ -214,11 +214,11 @@ final class OpsApi
                     if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['from'])) { $w[] = 'a.at >= ?'; $p[] = strtotime($a['from'] . ' 00:00:00'); }
                     if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['to'])) { $w[] = 'a.at < ?'; $p[] = strtotime($a['to'] . ' 00:00:00') + 86400; }
                     if ($a['race_id'] !== '') { $w[] = 'a.race_id = ?'; $p[] = $a['race_id']; }
-                    $rows = [[I18n::t('ax.at'), I18n::t('ax.who'), I18n::t('ax.race'), I18n::t('ax.action'), I18n::t('ax.target'), I18n::t('ax.data')]];
-                    foreach (Db::all('SELECT a.*, u.name AS uname, u.email, r.name AS rname, pn.label AS pin FROM audit a LEFT JOIN users u ON a.actor = \'u:\' || u.id
-                        LEFT JOIN pins pn ON a.actor = \'p:\' || pn.id LEFT JOIN races r ON r.id = a.race_id WHERE ' . implode(' AND ', $w) . ' ORDER BY a.at, a.id LIMIT 100000', $p) as $r)
-                        $rows[] = [date('Y-m-d H:i:s', (int)$r['at']), $r['uname'] !== null ? $r['uname'] . ' <' . $r['email'] . '>' : ($r['pin'] !== null ? 'PIN ' . $r['pin'] : $r['actor']),
-                            (string)$r['rname'], $r['action'], (string)$r['target'], (string)$r['data']];
+                    // 2.9.8: čitelně (akce, koho se týká, podrobnosti) + původní data pro dohledání
+                    $rows = [[I18n::t('ax.at'), I18n::t('ax.who'), I18n::t('ax.race'), I18n::t('ax.action'), I18n::t('ax.subject'), I18n::t('ax.detail'), I18n::t('ax.code'), I18n::t('ax.data')]];
+                    foreach (array_reverse(\Sup\Core\AuditText::rows($w, $p, 100000)) as $r)
+                        $rows[] = [date('Y-m-d H:i:s', $r['at']), $r['actor_name'], $r['race_name'], $r['label'], $r['subject'], $r['text'], $r['action'],
+                            $r['data'] === null ? '' : (string)json_encode($r['data'], JSON_UNESCAPED_UNICODE)];
                     Audit::log('audit.export', null, ['rows' => count($rows) - 1, 'format' => $a['format']]);
                     $name = 'zaznam-zmen-' . date('Y-m-d');
                     return $a['format'] === 'xlsx' ? ['name' => "$name.xlsx", 'data' => base64_encode(Xlsx::build([I18n::t('ax.sheet') => $rows]))]

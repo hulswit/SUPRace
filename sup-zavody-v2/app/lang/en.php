@@ -330,7 +330,10 @@ return [
     'ax.race' => 'Race',
     'ax.action' => 'Action',
     'ax.target' => 'Target',
-    'ax.data' => 'Data',
+    'ax.data' => 'Raw data',
+    'ax.subject' => 'Concerns',
+    'ax.detail' => 'Details',
+    'ax.code' => 'Action code',
     'ax.sheet' => 'Change log',
     // 2.9.1 – e-mails and athlete accounts
     'mail.off' => 'Sending e-mails is not set up (Settings → E-mails).',

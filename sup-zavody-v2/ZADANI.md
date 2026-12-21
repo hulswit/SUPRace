@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.8 ✅ čitelný záznam změn jako 0.21
 - 2.9.7 ✅ denní souhrny pořadatelům, upozornění trenérům a správcům
 - 2.9.6 ✅ upozornění jako 0.21 – zvoneček, push notifikace, e-maily, zpráva účastníkům
 - 2.9.5 ✅ oprava: tabule – Právě dojeto se aktualizuje
@@ -54,6 +55,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.8 (22. 12. 2026) – čitelný záznam změn (jako 0.21)
+
+- `Core/AuditText.php`: názvy akcí (cs/en), pole a hodnoty, podrobnosti jedním řádkem, aktér (uživatel, PIN, závodník, odkaz klubu, systém),
+  „týká se“ z cíle záznamu (přihláška #číslo jméno, osoba, uživatel, klub, seriál, tým), skupiny pro filtr, `diff()`; interní ID se nezobrazují.
+- Úpravy se zapisují jako `changes` {pole: [staré, nové]} jen se změněnými poli: entry.save (osoba, kategorie, disciplíny, číslo, platba,
+  souhlasy…; kontakty, poznámka a para třída jen „…“), race.save, user.save (heslo jen „***“), user.me.
+- `auditList` vrací items {label, subject, text, race_name} + more + groups; filtr group; pořadatel smí jen s race_id svého závodu.
+  Export záznamu změn čitelně (+ kód akce a původní data). `raceOverview.recent` čitelně, `web/admin/audit.tsx` (AuditTable, RaceAuditSheet).
+- Další krok: den závodu (upozornění na rozjížďky, long distance, připravené kolo).
 
 ## 2.9.7 (22. 12. 2026) – denní souhrny, trenéři, správci (jako 0.21)
 

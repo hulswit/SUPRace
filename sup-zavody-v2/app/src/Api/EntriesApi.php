@@ -178,6 +178,10 @@ final class EntriesApi
         $oldEv = $old ? array_column(Db::all('SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? ORDER BY r.sort', [$old['id']]), 'code') : [];
         $pid = $old['person_id'] ?? ($a['person_id'] ?? null);
         if ($pid && !Db::val('SELECT 1 FROM persons WHERE id = ?', [$pid])) throw new ApiError('NOT_FOUND');
+        // 2.9.8: stav před úpravou pro čitelný záznam změn
+        $snap = fn(?string $p) => $p ? (Db::one('SELECT p.first_name, p.last_name, p.gender, p.birth_year, p.nation, p.email, p.phone, p.member_no, p.para_class, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id = ?', [$p]) ?? []) : [];
+        $before = $old ? $snap($old['person_id']) + ['category' => (string)Db::val('SELECT name FROM categories WHERE id = ?', [$old['category_id']]), 'events' => $oldEv]
+            + array_intersect_key($old, array_flip(['bib', 'status', 'paid', 'pay_method', 'paid_how', 'vs', 'note', 'team_name', 'discount', 'seed', 'consent_publish', 'consent_photo'])) : [];
         $pid = Persons::save($pid, $a['person'], 'admin', $rid);
 
         if (Db::val('SELECT 1 FROM entries WHERE race_id = ? AND person_id = ? AND id IS NOT ?', [$rid, $pid, $old['id'] ?? null]))
@@ -223,7 +227,13 @@ final class EntriesApi
         elseif ($old['status'] === 'cancelled' && $a['status'] !== 'cancelled') Notify::entry($race, $id, 'back', 'org');
         elseif ($old['category_id'] !== $cat['id'] || array_diff($oldEv, $a['events']) || array_diff($a['events'], $oldEv)) Notify::entry($race, $id, 'change', 'org');
         if ($a['paid'] && !($old['paid'] ?? 0)) { Notify::paid($race, $id); Notify::clubPaid($race, [$id]); }
-        Audit::log($old ? 'entry.save' : 'entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
+        if ($old) {
+            $e2 = Db::one('SELECT * FROM entries WHERE id = ?', [$id]);
+            $after = $snap($pid) + ['category' => $cat['name'], 'events' => $a['events']] + array_intersect_key($e2, $before);
+            $ch = \Sup\Core\AuditText::diff($before, $after, array_keys($before));
+            foreach (['email', 'phone', 'note', 'para_class'] as $k) if (isset($ch[$k])) $ch[$k] = ['…', '…'];   // kontakty, poznámky a para třída (zdravotní údaj) do záznamu ne – jen že se změnily
+            Audit::log('entry.save', $id, $ch ? ['changes' => $ch] : [], $rid);
+        } else Audit::log('entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
         return Rows::entries($rid, $id)[0];
     }
 

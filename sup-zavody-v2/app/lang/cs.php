@@ -330,7 +330,10 @@ return [
     'ax.race' => 'Závod',
     'ax.action' => 'Akce',
     'ax.target' => 'Cíl',
-    'ax.data' => 'Údaje',
+    'ax.data' => 'Původní data',
+    'ax.subject' => 'Týká se',
+    'ax.detail' => 'Podrobnosti',
+    'ax.code' => 'Kód akce',
     'ax.sheet' => 'Záznam změn',
     // 2.9.1 – e-maily a účty závodníků
     'mail.off' => 'Odesílání e-mailů není nastavené (Nastavení → E-maily).',

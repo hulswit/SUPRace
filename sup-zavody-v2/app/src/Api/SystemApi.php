@@ -139,18 +139,24 @@ final class SystemApi
                 'ret' => 'null',
                 'run' => function (array $a) { DataDir::deleteOld($a['name']); return null; },
             ],
+            // 2.9.8: čitelný záznam změn (jako 0.21) – správce vše, pořadatel jen záznamy svého závodu
             'auditList' => [
-                'auth' => 'admin',
-                'args' => ['race_id' => ['type' => 'ulid', 'opt' => true], 'before' => ['type' => 'ulid', 'opt' => true], 'limit' => ['type' => 'int', 'min' => 1, 'max' => 500, 'opt' => true, 'def' => 100]],
-                'ret' => '{ id: string; at: number; actor: string; actor_name: string; race_id: string | null; action: string; target: string | null; data: unknown }[]',
+                'auth' => 'roles:admin,organizer',
+                'args' => ['race_id' => ['type' => 'ulid', 'opt' => true], 'before' => ['type' => 'ulid', 'opt' => true], 'limit' => ['type' => 'int', 'min' => 1, 'max' => 500, 'opt' => true, 'def' => 100],
+                    'group' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => '']],
+                'ret' => '{ items: { id: string; at: number; actor: string; actor_name: string; race_id: string | null; race_name: string; action: string; label: string; subject: string; text: string; target: string | null; data: unknown }[]; '
+                    . 'more: boolean; groups: { key: string; label: string }[] }',
                 'run' => function (array $a) {
+                    if (!Auth::isAdmin() && (!isset($a['race_id']) || !Auth::canRace($a['race_id']))) throw new ApiError('FORBIDDEN');
                     $w = []; $p = [];
                     if (isset($a['race_id'])) { $w[] = 'a.race_id = ?'; $p[] = $a['race_id']; }
                     if (isset($a['before'])) { $w[] = 'a.id < ?'; $p[] = $a['before']; }
-                    $rows = Db::all('SELECT a.*, COALESCE(u.name, \'závodník \' || ra.email, \'odkaz klubu \' || cl.club, a.actor) AS actor_name FROM audit a LEFT JOIN users u ON a.actor = \'u:\' || u.id LEFT JOIN racer_accounts ra ON a.actor = \'r:\' || ra.id LEFT JOIN club_links cl ON a.actor = \'l:\' || cl.id'
-                        . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY a.id DESC LIMIT ' . (int)$a['limit'], $p);
-                    foreach ($rows as &$r) $r['data'] = $r['data'] === null ? null : json_decode($r['data'], true);
-                    return $rows;
+                    if ($a['group'] !== '' && ($g = \Sup\Core\AuditText::groupWhere($a['group'], $p)) !== null) $w[] = $g;
+                    $rows = \Sup\Core\AuditText::rows($w, $p, $a['limit'] + 1);
+                    $more = count($rows) > $a['limit'];
+                    $en = I18n::lang() === 'en';
+                    return ['items' => array_slice($rows, 0, $a['limit']), 'more' => $more,
+                        'groups' => array_map(fn($k, $g) => ['key' => $k, 'label' => $g[$en ? 1 : 0]], array_keys(\Sup\Core\AuditText::GROUPS), \Sup\Core\AuditText::GROUPS)];
                 },
             ],
         ];

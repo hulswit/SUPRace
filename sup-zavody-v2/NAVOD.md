@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.7**:
+Verze **2.9.8**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -121,7 +121,12 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
   - **Vlastní účet:** sami sobě správce roli ani účet nevypnete.
 - **Nastavení** (jen správce): název organizace, **barva hlavičky** (text na ní se automaticky zvolí bílý nebo černý podle kontrastu),
   **barva zvýraznění** (hlavní tlačítka, aktivní záložky; od 2.8.0, z 0.21 se převezme), veřejný web i anglicky.
-- **Záznam změn** (jen správce): kdo co kdy změnil. Hesla se nezapisují.
+- **Záznam změn** (jen správce; od 2.9.8 čitelně jako v 0.21): kdy, kdo (uživatel, PIN časomíry, závodník, odkaz klubu, systém), **akce**
+  česky (anglicky podle jazyka), **koho se týká** (číslo a jméno závodníka, uživatel, klub…) s odkazem na závod a **podrobnosti** – u úprav
+  jen změněné údaje „staré → nové“ (např. *Kategorie: Open – Ženy → Sport – Ženy · Zaplaceno: ne → ano*). Filtr **Přihlášení / Závody /
+  Přihlášky / Rozjížďky a harmonogram / Závodníci a kluby / Federace / Uživatelé a nastavení / Provoz a zálohy**, výběr závodu, **Starší**.
+  Hesla se nezapisují; u kontaktů, poznámek a para třídy je jen „změněno“. **Přehled závodu → Poslední změny** ukazuje totéž
+  a **Celý záznam změn →** otevře záznam závodu (vidí ho i pořadatel). Export záznamu změn (Provoz) má sloupce Akce, Týká se a Podrobnosti.
 - **Můj účet** (menu uživatele): jméno, jazyk administrace, změna hesla (ostatní přihlášení se odhlásí).
 
 **Bezpečnost:**
@@ -789,6 +794,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.7 na 2.9.8:** **Čitelný záznam změn** jako v 0.21 – akce česky, koho se týká, u úprav jen změněné údaje „staré → nové“,
+filtr skupin a závodu; v přehledu závodu poslední změny čitelně a celý záznam závodu i pro pořadatele; čitelný export. Starší záznamy
+se zobrazí také čitelně (úpravy přihlášek, závodů a uživatelů z dřívějška ukážou uložené hodnoty, ne rozdíl). **Databáze se nemění.**
 
 **Z verze 2.9.6 na 2.9.7:** **Denní souhrny** pořadatelům (přihlášky za den, uzávěrka zítra / proběhla, kontrola den před závodem),
 upozornění **trenérům** (nový závod, uzávěrka, zaplacený klub, výsledky klubu) a **správcům** (žádosti, selhané úlohy a chyby v logu, týdenní

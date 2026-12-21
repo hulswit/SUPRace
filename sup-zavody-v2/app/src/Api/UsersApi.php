@@ -48,7 +48,9 @@ final class UsersApi
                         Db::update('users', $row, 'id = ?', [$a['id']]);
                         if ($pw !== '' || !$a['active'] || $old['role'] !== $a['role']) Auth::killUser($a['id'], $a['id'] === $me['id'] ? Auth::session()['id'] : null);
                         $id = $a['id'];
-                        Audit::log('user.save', $id, array_diff_key($row, ['pw_hash' => 1]) + ($pw !== '' ? ['password' => 1] : []));
+                        $ch = \Sup\Core\AuditText::diff($old, $row, ['email', 'name', 'role', 'lang', 'active']);
+                        if ($pw !== '') $ch['password'] = ['', '***'];
+                        Audit::log('user.save', $id, ['changes' => $ch]);
                     } else {
                         if ($pw === '') throw new ApiError('VALIDATION', I18n::t('auth.pw_weak'), ['password' => I18n::t('auth.pw_weak')]);
                         $id = Ulid::new();
@@ -79,8 +81,9 @@ final class UsersApi
                 'args' => ['name' => ['type' => 'string', 'min' => 2, 'max' => 120], 'lang' => ['type' => 'enum', 'values' => I18n::LANGS]],
                 'ret' => 'null',
                 'run' => function (array $a) {
+                    $ch = \Sup\Core\AuditText::diff(Auth::user(), $a, ['name', 'lang']);
                     Db::update('users', ['name' => $a['name'], 'lang' => $a['lang']], 'id = ?', [Auth::user()['id']]);
-                    Audit::log('user.me', Auth::user()['id'], $a);
+                    Audit::log('user.me', Auth::user()['id'], $ch ? ['changes' => $ch] : []);
                     return null;
                 },
             ],
