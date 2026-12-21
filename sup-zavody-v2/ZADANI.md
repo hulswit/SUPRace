@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.24 ✅ oprava: štafeta ve výsledcích administrace a exportu
 - 2.8.23 ✅ štafeta – měření v administraci; harmonogram – nastavení po přepnutí S / T
 - 2.8.22 ✅ harmonogram – přetahování jízd (DnD) místo šipek
 - 2.8.21 ✅ para long v para závodě samostatně – vlastní start, cíl i ukončení
@@ -43,6 +44,14 @@ Přehled verzí:
 
 
 
+
+## 2.8.24 (21. 12. 2026) – oprava výsledků štafety
+
+- Pokyn: „Štafeta se ve výsledcích nezobrazuje správně“ (snímek: Výsledky v administraci – číslo „–“, jméno „—“).
+- Příčina: výsledky štafety odkazují na ID týmu, resultsView a export znaly jen přihlášky (veřejný web týmy doplňoval sám).
+- Results::teams – týmy jako „závodníci“ (číslo = člen posledního úseku, název, členové podle pohledu; bez souhlasu #číslo); resultsView (people + team: true)
+  a export je doplní. Jméno týmu v administraci neotevírá přihlášku (Racer bez id) – výsledky i měření štafety.
+- Databáze se nemění. Test: e2e f-harmonogram (výsledky štafety v administraci: číslo, název, členové).
 
 ## 2.8.23 (21. 12. 2026) – štafeta v administraci, oprava harmonogramu
 

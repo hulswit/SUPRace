@@ -75,6 +75,23 @@ final class Results
         return $out;
     }
 
+    /**
+     * Týmy štafety jako „závodníci“ výsledků (2.8.23): číslo týmu, název, členové (příjmení podle pohledu $people – bez souhlasu jen #číslo).
+     * Výsledky štafety odkazují na ID týmu, ne přihlášky; bez tohoto doplnění by v administraci a exportu chybělo číslo i název.
+     */
+    public static function teams(array $race, array $people): array
+    {
+        $en = I18n::lang() === 'en';
+        $out = [];
+        foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'relay'", [$race['id']]) as $rev)
+            foreach (Relay::teams($race, $rev) as $t)
+                $out[$t['id']] = ['id' => $t['id'], 'bib' => $t['bib'], 'first' => '', 'last' => $t['name'],
+                    'club' => implode(', ', array_map(fn($m) => ($people[$m['id']]['last'] ?? null) ?? ('#' . ($m['bib'] ?? '?')), $t['members'])),
+                    'nat' => null, 'birth_year' => null, 'member_no' => null, 'cat_id' => null, 'cat' => $en && $rev['name_en'] ? $rev['name_en'] : $rev['name'], 'code' => '',
+                    'sub' => null, 'sub_real' => '', 'color' => $t['color'], 'cancelled' => false, 'consent' => true, 'nat_real' => '', 'team' => true];
+        return $out;
+    }
+
     /** Pořadí podkategorií skupiny. $rows = [{id, rank, status, res, gap?}] v pořadí skupiny. */
     public static function subs(array $rows, array $people, int $min, bool $nested): array
     {

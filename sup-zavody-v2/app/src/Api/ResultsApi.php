@@ -25,6 +25,7 @@ final class ResultsApi
         $all = Results::people($race, 'organizer');
         foreach ($people as $id => &$p) $p['nat_real'] = $all[$id]['nat_real'] ?? '';
         unset($p);
+        $people += Results::teams($race, $people);   // 2.8.23: štafeta – číslo a název týmu
         $t = fn(string $k) => I18n::t($k);
         $head = [$t('x.group'), $t('x.rank'), $t('x.status'), $t('x.bib'), $t('x.last'), $t('x.first'), $t('x.year'), $t('x.club'), $t('x.nat'), $t('x.sub'), $t('x.result'), $t('x.gap'), $t('x.final')];
         $line = function (array $g, array $r) use ($people) {
@@ -111,7 +112,7 @@ final class ResultsApi
                     . 'subs?: { sub: string; rows: { id: string; rank: number | null; status: string; res: string }[] }[] }[] }[]; '
                     . 'overall: { discs: string[]; groups: { key: string; name: string; complete: boolean; rows: { id: string; rank: number | null; status: string; res: string }[]; subs?: { sub: string; rows: { id: string; rank: number | null; status: string; res: string }[] }[] }[] } | null; '
                     . 'medals: { code: string; event: string; group: string; sub: string | null; rows: { id: string; rank: number | null; res: string }[] }[]; '
-                    . 'people: Record<string, { bib: number | null; first: string | null; last: string | null; club: string | null; nat: string | null; sub: string; color: string; cat: string }> }',
+                    . 'people: Record<string, { bib: number | null; first: string | null; last: string | null; club: string | null; nat: string | null; sub: string; color: string; cat: string; team?: boolean }> }',
                 'run' => function (array $a) {
                     $race = self::race($a['race_id']);
                     $people = Results::people($race, 'organizer');
@@ -122,7 +123,7 @@ final class ResultsApi
                     $res['nat'] = $nat; $res['nats'] = count($nats) > 1 ? $nats : [];
                     $res['nat_hint'] = Results::cfg(json_decode((string)$race['settings'], true) ?: [])['reduced_nat'];
                     $pp = [];
-                    foreach ($people as $id => $p) $pp[$id] = ['bib' => $p['bib'], 'first' => $p['first'], 'last' => $p['last'], 'club' => $p['club'], 'nat' => $p['nat'], 'sub' => (string)$p['sub_real'], 'color' => $p['color'], 'cat' => (string)$p['cat']];
+                    foreach ($people + Results::teams($race, $people) as $id => $p) $pp[$id] = ['bib' => $p['bib'], 'first' => $p['first'], 'last' => $p['last'], 'club' => $p['club'], 'nat' => $p['nat'], 'sub' => (string)$p['sub_real'], 'color' => $p['color'], 'cat' => (string)$p['cat']] + (!empty($p['team']) ? ['team' => true] : []);
                     return $res + ['medals' => Results::medals($res, false), 'people' => (object)$pp];
                 },
             ],

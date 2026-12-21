@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.23**:
+Verze **2.8.24**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -655,6 +655,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.23 na 2.8.24:** Oprava: **štafeta ve Výsledcích administrace** (i v exportu) ukazuje číslo a název týmu se členy – dřív „–“ a „—“.
+**Databáze se nemění.**
 
 **Z verze 2.8.22 na 2.8.23:** **Štafeta se měří i v administraci** (start, cíl číslem týmu, úpravy, ukončení – bez telefonu, jako long distance).
 **Harmonogram:** při přepnutí Sprint / Technical se v rozbaleném nastavení ukážou hodnoty vybrané disciplíny (dřív zůstávaly předchozí). **Databáze se nemění.**
