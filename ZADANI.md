@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.13 ✅ tlačítko Dojezd (dřív Čas bez čísla) s přepínačem velké / malé
 - 2.8.12 ✅ vlny para v long distance (para závod vlastní start, jinak se Sportem); zrušení startu maže časy bez čísla
 - 2.8.11 ✅ režim Přiřadit časy (časy bez čísla postupně klepáním)
 - 2.8.10 ✅ čas bez čísla u rozjížděk s měřením a para jízd (časomíra i administrace)
@@ -32,6 +33,16 @@ Přehled verzí:
 
 
 
+
+## 2.8.13 (21. 12. 2026) – velké tlačítko Dojezd
+
+- Pokyn: „aby mohl časoměřič snadno zaznamenávat časy v rozjížďkách je potřeba tlačítko Čas bez čísla (Přejmenuj na Dojezd) zvětšit jako
+  tlačítko start. Asi by tam měl být přepínač mezi jeho malou a velkou verzí. Ukaž mi návrh“ → návrh → „1. Začni malé a přepne 2. ano (i administrace)“.
+- Mobil: signál bigFin (localStorage sup2-th-bigfin), přepínač #th-fsize v řádku stopek; velká verze min. max(170 px, 34 % výšky),
+  text DOJEZD + „klepnutí = čas N. místa“ (para: čas jízdy) + poslední čas. Zápis při pointerdown (přesnost), následný click se 1,5 s
+  ignoruje (klávesnice jde přes click), vibrace 30 ms a záblesk tlačítka.
+- Administrace (Para): stejný název, přepínač #pa-fsize (localStorage sup2-pa-bigfin), velká verze 150 px.
+- Test: e2e rozjížďky (přepnutí, skutečné klepnutí = jeden čas, text dalšího místa, přepnutí zpět).
 
 ## 2.8.12 (21. 12. 2026) – vlny para, zrušení startu
 
