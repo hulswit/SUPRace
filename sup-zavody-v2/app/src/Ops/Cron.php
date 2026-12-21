@@ -24,6 +24,7 @@ final class Cron
         'backup_keep' => 14,           // kolik automatických záloh ponechat
         'auto_archive_days' => 0,      // archivovat proběhlé závody po N dnech (0 = ne)
         'cron_lazy' => true,           // náhradní spouštění bez cronu hostingu
+        'notif_daily_hour' => 18,      // 2.9.7: hodina denních souhrnů (pořadatel, trenér, správce)
     ];
     public const TASKS = ['cleanup', 'notify', 'series', 'seeding', 'archive', 'backup', 'logs', 'optimize'];
     private const DAILY_GAP = 20 * 3600;
@@ -68,6 +69,8 @@ final class Cron
             } catch (\Throwable $e) {
                 $ok = false;
                 $report[$name] = ['ok' => false, 'msg' => $e->getMessage()];
+                try { \Sup\Domain\Notify::admins('admin_ops', ["Plánovaná úloha selhala: $name", mb_substr($e->getMessage(), 0, 300)], ["Scheduled task failed: $name", mb_substr($e->getMessage(), 0, 300)],
+                    \Sup\Domain\Notify::adminUrl('ops'), 'ops:' . $name . ':' . date('Y-m-d')); } catch (\Throwable) { }   // 2.9.7
                 @file_put_contents(DATA_DIR . '/error.log', date('c') . " cron/$name: " . get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n", FILE_APPEND | LOCK_EX);
             }
         }

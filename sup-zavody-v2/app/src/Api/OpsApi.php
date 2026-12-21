@@ -23,7 +23,7 @@ final class OpsApi
     private const BACKUP = '{ name: string; at: number; size: number; kind: string }';
     private const MAINT = '{ active: boolean; expired: boolean; since: number | null; by: string; eta: number | null; until: number | null; backup: string; from_version: string; version: string; schema: string; schema_latest: string; warnings: string[]; now: number }';
     private const CHECK = '{ label: string; ok: boolean; msg: string }';
-    private const SETTINGS = '{ backup_auto: boolean; backup_keep: number; auto_archive_days: number; cron_lazy: boolean }';
+    private const SETTINGS = '{ backup_auto: boolean; backup_keep: number; auto_archive_days: number; cron_lazy: boolean; notif_daily_hour: number }';
 
     /** Adresa aplikace podle požadavku (kořen webu = public/). */
     public static function baseUrl(): string
@@ -119,7 +119,8 @@ final class OpsApi
             ],
             'opsSave' => [
                 'auth' => 'admin', 'write' => true, 'maint' => true,
-                'args' => ['backup_auto' => 'bool', 'cron_lazy' => 'bool', 'backup_keep' => ['type' => 'int', 'min' => 1, 'max' => 90], 'auto_archive_days' => ['type' => 'int', 'min' => 0, 'max' => 365]],
+                'args' => ['backup_auto' => 'bool', 'cron_lazy' => 'bool', 'backup_keep' => ['type' => 'int', 'min' => 1, 'max' => 90], 'auto_archive_days' => ['type' => 'int', 'min' => 0, 'max' => 365],
+                    'notif_daily_hour' => ['type' => 'int', 'min' => 0, 'max' => 23, 'opt' => true, 'def' => 18]],
                 'ret' => self::SETTINGS,
                 'run' => function (array $a) {
                     $old = Cron::settings();

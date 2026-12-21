@@ -93,7 +93,7 @@ final class EntriesApi
                         'paid' => ['paid' => 1, 'paid_at' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['at']) ? $a['at'] : date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => '', 'paid_how' => ''],
                         'cancel' => ['status' => 'cancelled'], 'restore', 'ok' => ['status' => 'ok'], 'check' => ['status' => 'check'],
                     };
-                    $n = 0;
+                    $n = 0; $paidIds = [];
                     $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]);
                     foreach (array_unique($a['ids']) as $id) {
                         $prev = (string)Db::val('SELECT status FROM entries WHERE id = ? AND race_id = ?', [$id, $a['race_id']]);
@@ -105,10 +105,11 @@ final class EntriesApi
                         $ch = Db::update('entries', $set + $extra + ['updated_at' => time()], $w, [$id, $a['race_id']]);
                         $n += $ch;
                         // 2.9.6: upozornění závodníkovi
-                        if ($ch && $a['action'] === 'paid') Notify::paid($race, $id);
+                        if ($ch && $a['action'] === 'paid') { Notify::paid($race, $id); $paidIds[] = $id; }
                         elseif ($ch && $a['action'] === 'cancel' && $prev !== 'cancelled') Notify::entry($race, $id, 'off', 'org');
                         elseif ($ch && $a['action'] === 'restore') Notify::entry($race, $id, 'back', 'org');
                     }
+                    if (!empty($paidIds)) Notify::clubPaid($race, $paidIds);   // 2.9.7: klub celý zaplacen → trenérům
                     Audit::log('entry.bulk', null, ['action' => $a['action'], 'count' => $n] + ($a['how'] !== '' ? ['how' => $a['how']] : []), $a['race_id']);
                     return ['count' => $n, 'message' => I18n::t('bulk.done', ['n' => $n])];
                 },
@@ -221,7 +222,7 @@ final class EntriesApi
         elseif ($old['status'] !== 'cancelled' && $a['status'] === 'cancelled') Notify::entry($race, $id, 'off', 'org');
         elseif ($old['status'] === 'cancelled' && $a['status'] !== 'cancelled') Notify::entry($race, $id, 'back', 'org');
         elseif ($old['category_id'] !== $cat['id'] || array_diff($oldEv, $a['events']) || array_diff($a['events'], $oldEv)) Notify::entry($race, $id, 'change', 'org');
-        if ($a['paid'] && !($old['paid'] ?? 0)) Notify::paid($race, $id);
+        if ($a['paid'] && !($old['paid'] ?? 0)) { Notify::paid($race, $id); Notify::clubPaid($race, [$id]); }
         Audit::log($old ? 'entry.save' : 'entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
         return Rows::entries($rid, $id)[0];
     }

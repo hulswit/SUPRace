@@ -189,6 +189,10 @@ final class RacerApi
                     Db::insert('person_changes', ['id' => Ulid::new(), 'person_id' => $p['id'], 'account_id' => $r['account']['id'], 'field' => $a['field'],
                         'old_value' => (string)$p[$a['field']], 'new_value' => $v, 'status' => 'open', 'note' => trim($a['note']), 'created_at' => time()]);
                     Audit::log('racer.change_request', $p['id'], ['field' => $a['field'], 'value' => [(string)$p[$a['field']], $v]]);
+                    $who = trim($p['first_name'] . ' ' . $p['last_name']);
+                    $lab = ['first_name' => ['jméno', 'first name'], 'last_name' => ['příjmení', 'last name'], 'birth_year' => ['ročník', 'year of birth'], 'gender' => ['pohlaví', 'gender']][$a['field']] ?? [$a['field'], $a['field']];
+                    \Sup\Domain\Notify::admins('admin_req', ['Žádost o opravu údajů: ' . $who, $lab[0] . ': ' . $p[$a['field']] . ' → ' . $v],
+                        ['Correction request: ' . $who, $lab[1] . ': ' . $p[$a['field']] . ' → ' . $v], \Sup\Domain\Notify::adminUrl('accounts'));   // 2.9.7
                     return self::home();
                 },
             ],

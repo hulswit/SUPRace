@@ -45,6 +45,8 @@ final class Coaches
         $id = Ulid::new();
         Db::insert('club_coaches', ['id' => $id, 'account_id' => $acc['id'], 'club_id' => $cid, 'club' => $name, 'status' => 'open', 'note' => $note, 'answer' => '', 'created_at' => time()]);
         Audit::log('coach.request', $id, ['club' => $name] + ($note !== '' ? ['note' => $note] : []));
+        Notify::admins('admin_req', ['Žádost o roli trenéra: ' . $name, self::accName($acc['id']) . ($note !== '' ? ' – ' . mb_substr($note, 0, 200) : '')],
+            ['Coach role request: ' . $name, self::accName($acc['id']) . ($note !== '' ? ' – ' . mb_substr($note, 0, 200) : '')], Notify::adminUrl('accounts'));   // 2.9.7
         // e-mail správcům federace (best effort)
         if (Mailer::ready()) {
             $url = OpsApi::baseUrl() . 'administrace#accounts';

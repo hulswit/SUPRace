@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.7 ✅ denní souhrny pořadatelům, upozornění trenérům a správcům
 - 2.9.6 ✅ upozornění jako 0.21 – zvoneček, push notifikace, e-maily, zpráva účastníkům
 - 2.9.5 ✅ oprava: tabule – Právě dojeto se aktualizuje
 - 2.9.4 ✅ harmonogram jako 0.21 – barvy kategorií, kontrola odpočinku, kola pro každé finále
@@ -53,6 +54,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.7 (22. 12. 2026) – denní souhrny, trenéři, správci (jako 0.21)
+
+- `Domain/NotifyDaily.php`: jednou denně od hodiny `notif_daily_hour` (Cron::SETTINGS, Provoz) – souhrn přihlášek (od `notif_digest_last`),
+  uzávěrka do 30 h, kontrola den před závodem (`missing()`), trenérům uzávěrka do 3 dnů, správcům nové řádky error.log (`notif_err_off`),
+  v pondělí úkoly `Fed\Calendar::tasks()`. Dedupe: dig/dl/chk/cdl/err/week.
+- `Notify`: druhy digest, deadline, checklist, admin_req, admin_ops, admin_week (user) a club (racer); druhy pro roli se v nastavení ukážou jen
+  správci / trenérovi (ROLE_KINDS). `admins()`, `coaches()`, `toCoaches()`, `deadlinePassed()` (okamžitě v cronu), `clubPaid()`
+  (entriesBulk, entrySave), `clubResults()` (s konečnými výsledky), nový závod i trenérům.
+- Žádosti správcům: role trenéra (Coaches), oprava údajů (racerChange), propojení účtu (Racers claim). Selhaná úloha cronu → admin_ops.
+- Další krok: 2.9.8 čitelný záznam změn (jako 0.21), potom den závodu.
 
 ## 2.9.6 (22. 12. 2026) – upozornění jako 0.21
 

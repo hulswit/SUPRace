@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.6**:
+Verze **2.9.7**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -711,6 +711,14 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
   (schválená změna údajů, role trenéra), **zprávy od pořadatele**.
 - **Pořadatel** závodu: nová přihláška, změna a odhláška (s tím, odkud přišla – web, účet závodníka, trenér, odkaz klubu), hromadné
   přihlášky klubu, změna pořadatelů závodu („přidal vás jako pořadatele“). Vlastní změny pořadatel nedostává.
+- **Denní souhrny (od 2.9.7, jako 0.21)** – jednou denně od nastavené hodiny (**Provoz → Plánované úlohy → Hodina denních souhrnů**,
+  výchozí 18): pořadateli **souhrn přihlášek a odhlášek** za den (jen když se něco změnilo), **uzávěrka zítra** a **kontrola den před závodem**
+  (co chybí: ceník, číslo účtu, správce osobních údajů, čísla, přihlášky ke kontrole, nezaplacené, PIN časomíry platný v den závodu).
+  Hned po uzávěrce online přihlášek pořadatelé dostanou **Přihlášky uzavřeny** se stavem přihlášek.
+- **Trenér** (účet se schválenou rolí správce klubu; druh *Trenér*): nový závod s otevřenými přihláškami, uzávěrka do 3 dnů (s počtem přihlášených
+  z klubu), **klub zaplacen** (po zaplacení poslední přihlášky klubu), **výsledky klubu** po konečných výsledcích (počet závodníků, stupně vítězů).
+- **Správce federace** (druhy jen pro správce): **nové žádosti** (role trenéra, oprava údajů, propojení účtu), **provoz** – selhaná plánovaná úloha
+  a nové chyby v logu (denně), v pondělí **týdenní souhrn úkolů** z přehledu federace.
 - **Zpráva účastníkům:** **Registrace → ✉ Zpráva účastníkům** – komu (všichni / nezaplacení / disciplína), jak (upozornění i e-mail /
   jen push / jen e-mail), předmět a text. Okno ukáže počet příjemců (s účtem, jen e-mailem, bez kontaktu). Nejvýš 10 zpráv za den
   na závod, historie odeslaných zpráv. Posílá jen přihlášený pořadatel (ne PIN).
@@ -781,6 +789,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.6 na 2.9.7:** **Denní souhrny** pořadatelům (přihlášky za den, uzávěrka zítra / proběhla, kontrola den před závodem),
+upozornění **trenérům** (nový závod, uzávěrka, zaplacený klub, výsledky klubu) a **správcům** (žádosti, selhané úlohy a chyby v logu, týdenní
+souhrn). V Provozu nové pole **Hodina denních souhrnů** (výchozí 18). **Databáze se nemění.**
 
 **Z verze 2.9.5 na 2.9.6:** **Upozornění jako v 0.21** – zvoneček v administraci a v účtu závodníka, push notifikace do telefonu
 a počítače, e-maily, nastavení druhů upozornění, zpráva účastníkům z Registrace. Nová úloha cronu *Upozornění* – doporučeno spouštět cron

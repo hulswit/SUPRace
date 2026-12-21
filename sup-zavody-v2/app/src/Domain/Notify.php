@@ -31,13 +31,22 @@ final class Notify
             'results' => ['Konečné výsledky závodu, kterého jste se účastnili', 'Final results of a race you took part in', true],
             'account' => ['Vyřízení žádostí (oprava údajů, role trenéra)', 'Requests resolved (personal details, coach role)', true],
             'message' => ['Zpráva od pořadatele závodu (přijde i e-mailem)', 'Message from the race organizer (also sent by e-mail)', true],
+            'club' => ['Trenér: nový závod, blížící se uzávěrka, zaplacená klubová platba a výsledky klubu', 'Coach: new race, upcoming deadline, club payment and club results', true],
         ],
         'user' => [
             'organizer' => ['Přidání nebo odebrání jako pořadatel závodu', 'Added or removed as race organizer', true],
             'org_team' => ['Jiný pořadatel přidán nebo odebrán u mého závodu', 'Another organizer added to or removed from my race', true],
             'reg' => ['Změna v registraci z veřejného webu (nová přihláška, hromadná přihláška klubu, odhlášení, změna disciplín)', 'Registration change from the public website (new entry, club entries, withdrawal, change of events)', true],
+            'digest' => ['Denní souhrn přihlášek a odhlášek vašich závodů', 'Daily summary of entries and withdrawals of your races', true],
+            'deadline' => ['Uzávěrka přihlášek zítra / uzávěrka proběhla', 'Entry deadline tomorrow / deadline passed', true],
+            'checklist' => ['Den před závodem: co ještě chybí', 'Day before the race: what is still missing', true],
+            'admin_req' => ['Správce: nové žádosti (trenér, oprava údajů, propojení účtu)', 'Admin: new requests (coach, personal details, account link)', true],
+            'admin_ops' => ['Správce: provoz – selhaná plánovaná úloha, nové chyby v logu', 'Admin: operations – failed scheduled task, new errors in the log', true],
+            'admin_week' => ['Správce: týdenní souhrn úkolů (pondělí)', 'Admin: weekly task summary (Monday)', true],
         ],
     ];
+    /** Druhy jen pro roli: správce (user) a trenér (racer s aktivní rolí správce klubu). */
+    private const ROLE_KINDS = ['user' => ['admin_req', 'admin_ops', 'admin_week'], 'racer' => ['club']];
     private const MAX_ATTEMPTS = 6;
     private static bool $pending = false;
 
@@ -107,11 +116,62 @@ final class Notify
         return $p;
     }
 
-    public static function kinds(string $owner, string $lang): array
+    public static function kinds(string $owner, string $lang, string $id = ''): array
     {
+        $special = $owner === 'user' ? self::isAdmin($id) : ($owner === 'racer' && self::isCoach($id));
         $out = [];
-        foreach (self::KINDS[$owner] ?? [] as $k => [$cs, $en]) $out[] = ['key' => $k, 'label' => $lang === 'en' ? $en : $cs];
+        foreach (self::KINDS[$owner] ?? [] as $k => [$cs, $en]) {
+            if (!$special && in_array($k, self::ROLE_KINDS[$owner] ?? [], true)) continue;
+            $out[] = ['key' => $k, 'label' => $lang === 'en' ? $en : $cs];
+        }
         return $out;
+    }
+
+    public static function isAdmin(string $userId): bool
+    {
+        return $userId !== '' && (string)Db::val('SELECT role FROM users WHERE id = ? AND active = 1', [$userId]) === 'admin';
+    }
+
+    public static function isCoach(string $accId): bool
+    {
+        return $accId !== '' && (bool)Db::val("SELECT 1 FROM club_coaches WHERE account_id = ? AND status = 'active'", [$accId]);
+    }
+
+    /** Všem aktivním správcům federace (druhy admin_*); $cs / $en = [nadpis, text]. */
+    public static function admins(string $kind, array $cs, array $en, string $url, ?string $dedupe = null): int
+    {
+        $n = 0;
+        try {
+            foreach (Db::all("SELECT id, lang FROM users WHERE role = 'admin' AND active = 1") as $u) {
+                [$t, $b] = ($u['lang'] ?? 'cs') === 'en' ? $en : $cs;
+                if (self::add('user', (string)$u['id'], $kind, $t, $b, $url, $dedupe)) $n++;
+            }
+        } catch (\Throwable $ex) { self::log('admins', $ex); }
+        return $n;
+    }
+
+    /** Aktivní trenéři klubu (club_id; '' = všichni trenéři): [account_id => lang]. */
+    public static function coaches(string $clubId = ''): array
+    {
+        $sql = "SELECT DISTINCT a.id, a.lang FROM club_coaches c JOIN racer_accounts a ON a.id = c.account_id WHERE c.status = 'active' AND a.active = 1";
+        return array_column($clubId === '' ? Db::all($sql) : Db::all($sql . ' AND c.club_id = ?', [$clubId]), 'lang', 'id');
+    }
+
+    /** Upozornění trenérům klubu (druh club) v jazyce účtu; $cs / $en = [nadpis, text]. */
+    public static function toCoaches(string $clubId, array $cs, array $en, string $url, string $dedupe): int
+    {
+        $n = 0;
+        foreach (self::coaches($clubId) as $id => $lang) {
+            [$t, $b] = ($lang ?: 'cs') === 'en' ? $en : $cs;
+            if (self::add('racer', (string)$id, 'club', $t, $b, $url, $dedupe)) $n++;
+        }
+        return $n;
+    }
+
+    /** Adresa v administraci (#race/<id>/<tab>, #accounts…). */
+    public static function adminUrl(string $hash = ''): string
+    {
+        return self::base() . 'administrace' . ($hash !== '' ? '#' . $hash : '');
     }
 
     // ---------------------------------------------------------------- zařízení
@@ -158,7 +218,7 @@ final class Notify
     {
         $list = array_map(fn($n) => ['id' => (int)$n['id'], 'kind' => (string)$n['kind'], 'title' => (string)$n['title'], 'body' => (string)$n['body'], 'url' => (string)$n['url'],
             'at' => (int)$n['created_at'], 'read' => $n['read_at'] !== null], Db::all('SELECT * FROM notifs WHERE owner = ? AND owner_id = ? AND hidden_at IS NULL ORDER BY id DESC LIMIT 40', [$owner, $id]));
-        return ['list' => $list, 'unread' => self::unread($owner, $id), 'prefs' => (object)self::prefs($owner, $id), 'kinds' => self::kinds($owner, $lang),
+        return ['list' => $list, 'unread' => self::unread($owner, $id), 'prefs' => (object)self::prefs($owner, $id), 'kinds' => self::kinds($owner, $lang, $id),
             'devices' => self::devices($owner, $id), 'vapid' => WebPush::supported() ? WebPush::vapid()['public'] : null];
     }
 
@@ -426,7 +486,7 @@ final class Notify
     // ---------------------------------------------------------------- plánované (cron)
 
     /** Konec přihlášek (unix): uzávěrka online přihlášek, jinak začátek závodu. */
-    private static function deadline(array $race): int
+    public static function deadline(array $race): int
     {
         $s = json_decode((string)$race['settings'], true) ?: [];
         $u = (string)($s['reg_until'] ?? '');
@@ -437,11 +497,13 @@ final class Notify
     /** Plánovaná úloha (každý běh cronu): připomenutí, nové závody, výsledky, úklid seznamu a odeslání fronty. */
     public static function cron(): string
     {
-        $n = ['due' => self::payDue(), 'new' => self::newRaces(), 'res' => self::results()];
+        $n = ['due' => self::payDue(), 'new' => self::newRaces(), 'res' => self::results(), 'dl' => self::deadlinePassed()];
+        $d = NotifyDaily::due() ? NotifyDaily::run() : null;   // 2.9.7: denní souhrny (jednou denně od nastavené hodiny)
         $x = self::expire();
         $f = self::flush(500);
         self::cleanup();
-        return sprintf('připomenutí %d, nové závody %d, výsledky %d, odesláno %d (chyb %d)', $n['due'], $n['new'], $n['res'], $f['sent'], $f['failed']) . ($x ? ", smazáno ze seznamu $x" : '');
+        return sprintf('připomenutí %d, nové závody %d, výsledky %d, odesláno %d (chyb %d)', $n['due'], $n['new'], $n['res'], $f['sent'], $f['failed'])
+            . ($n['dl'] ? ", uzávěrka proběhla {$n['dl']}" : '') . ($d !== null ? ', denní souhrn ' . $d : '') . ($x ? ", smazáno ze seznamu $x" : '');
     }
 
     /** Nezaplacené startovné (převodem) 3 dny před uzávěrkou (bez uzávěrky 3 dny před závodem) – jednou. */
@@ -486,6 +548,9 @@ final class Notify
                 if (self::add('racer', (string)$a['id'], 'new_race', $en ? 'New race: ' . ($race['name_en'] ?: $race['name']) : "Nový závod: {$race['name']}",
                     $en ? "$when – entries are open." : "$when – přihlášky jsou otevřené.", self::base() . 'prihlaska.php?z=' . rawurlencode((string)$race['slug']), 'new:' . $race['id'])) $n++;
             }
+            // trenérům (stejný klíč – kdo má zapnutý i „nový závod“, dostane jen jedno)
+            $n += self::toCoaches('', ["Nový závod: {$race['name']}", "$when – přihlášky jsou otevřené. Klub přihlásíte v účtu → Můj klub."],
+                ['New race: ' . ($race['name_en'] ?: $race['name']), "$when – entries are open. Enter your club in your account → My club."], self::base() . 'ucet.php#/klub', 'new:' . $race['id']);
         }
         if ($changed) {
             $ids = array_flip(array_column(Db::all('SELECT id FROM races WHERE date_from >= ?', [date('Y-m-d', strtotime('-30 days'))]), 'id'));
@@ -531,8 +596,81 @@ final class Notify
                 $txt = implode(' · ', array_map(fn($l) => "{$l[0]}: {$l[1]}" . ($l[2] !== '' ? " ({$l[2]})" : ''), $lines));
                 if (self::person($pids[$eid] ?? null, 'results', ["Výsledky: {$race['name']}", $txt], ['Results: ' . ($race['name_en'] ?: $race['name']), $txt], self::raceUrl($race, 'res'), 'res:' . $race['id'])) $n++;
             }
+            $n += self::clubResults($race, $mine);
         }
         Config::set('notif_res', array_intersect_key($st, $keep));
+        return $n;
+    }
+
+    /** Souhrn výsledků klubu jeho trenérům (počet závodníků, umístění na stupních) – po konečných výsledcích. */
+    private static function clubResults(array $race, array $mine): int
+    {
+        if (!$mine || !self::coaches()) return 0;
+        $by = [];
+        $rows = array_column(Db::all('SELECT e.id, p.first_name, p.last_name, p.club_id, c.name AS club FROM entries e JOIN persons p ON p.id = e.person_id LEFT JOIN clubs c ON c.id = p.club_id WHERE e.race_id = ?', [$race['id']]), null, 'id');
+        foreach ($mine as $eid => $lines) {
+            $e = $rows[$eid] ?? null;
+            if (!$e || !$e['club_id']) continue;
+            $g = &$by[$e['club_id']];
+            $g ??= ['club' => (string)$e['club'], 'n' => 0, 'pod' => []];
+            $g['n']++;
+            foreach ($lines as $l) if (in_array($l[1], ['1.', '2.', '3.'], true)) $g['pod'][] = $e['last_name'] . ' ' . $e['first_name'] . ' ' . $l[0] . ' ' . $l[1];
+            unset($g);
+        }
+        $n = 0;
+        foreach ($by as $cid => $g) {
+            if (!self::coaches((string)$cid)) continue;
+            $pod = $g['pod'] ? implode(', ', array_slice($g['pod'], 0, 8)) . (count($g['pod']) > 8 ? ' …' : '') : '';
+            $n += self::toCoaches((string)$cid, ["Výsledky klubu {$g['club']}: {$race['name']}", "{$g['n']} závodníků" . ($pod ? " · na stupních: $pod" : '')],
+                ["Club results {$g['club']}: " . ($race['name_en'] ?: $race['name']), "{$g['n']} racers" . ($pod ? " · podium: $pod" : '')], self::raceUrl($race, 'res'), 'cres:' . $race['id']);
+        }
+        return $n;
+    }
+
+    /** Klub má v závodě zaplacené všechny přihlášky se startovným → jeho trenérům (po zaplacení poslední). */
+    public static function clubPaid(array $race, array $entryIds): void
+    {
+        try {
+            if (!$entryIds || !self::coaches()) return;
+            $in = implode(',', array_fill(0, count($entryIds), '?'));
+            $clubs = array_unique(array_filter(array_column(Db::all("SELECT p.club_id FROM entries e JOIN persons p ON p.id = e.person_id WHERE e.id IN ($in)", array_values($entryIds)), 'club_id')));
+            if (!$clubs) return;
+            $all = Rows::entries($race['id']);
+            $pc = array_column(Db::all('SELECT p.id, p.club_id, c.name FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id IN (SELECT person_id FROM entries WHERE race_id = ?)', [$race['id']]), null, 'id');
+            foreach ($clubs as $cid) {
+                if (!self::coaches((string)$cid)) continue;
+                $sum = 0.0; $cnt = 0; $cur = 'CZK'; $club = '';
+                foreach ($all as $e) {
+                    if ($e['status'] === 'cancelled' || ($pc[$e['person_id']]['club_id'] ?? null) !== $cid || ($e['fee']['amount'] ?? 0) <= 0) continue;
+                    if (!$e['paid']) continue 2;   // ještě někdo nezaplatil
+                    $sum += (float)$e['fee']['amount']; $cnt++; $cur = $e['fee']['cur']; $club = (string)$pc[$e['person_id']]['name'];
+                }
+                if (!$cnt) continue;
+                $m = Fees::money($sum, $cur);
+                self::toCoaches((string)$cid, ["Klub zaplacen: {$race['name']}", "Startovné klubu $club je celé zaplacené – přihlášek: $cnt, celkem $m."],
+                    ['Club paid: ' . ($race['name_en'] ?: $race['name']), "All entry fees of $club are paid – $cnt entries, $m."], self::base() . 'ucet.php#/klub', 'cpay:' . $race['id'] . ':' . $cid . ':' . $cnt);
+            }
+        } catch (\Throwable $ex) { self::log('clubPaid', $ex); }
+    }
+
+    /** Uzávěrka online přihlášek proběhla (posledních 48 h) → pořadatelům jednou (stav přihlášek). */
+    public static function deadlinePassed(): int
+    {
+        $n = 0;
+        foreach (Db::all("SELECT * FROM races WHERE external = 0 AND status IN ('prep', 'reg', 'live') AND date_from >= ?", [date('Y-m-d')]) as $race) {
+            $s = json_decode((string)$race['settings'], true) ?: [];
+            if (empty($s['reg_online']) || (string)($s['reg_until'] ?? '') === '') continue;
+            $dl = self::deadline($race);
+            if ($dl > time() || time() - $dl > 2 * 86400) continue;
+            $c = NotifyDaily::counts($race);
+            foreach (self::orgs($race['id']) as $uid => $l) {
+                $l = $l ?: 'cs';
+                if (self::add('user', (string)$uid, 'deadline', self::tr($l, 'Přihlášky uzavřeny: ', 'Entries closed: ') . $race['name'],
+                    self::tr($l, 'Uzávěrka ' . date('j. n. Y H:i', $dl) . " · přihlášeno {$c['n']} (online {$c['web']}) · nezaplaceno {$c['unpaid']}",
+                        'Deadline ' . date('j. n. Y H:i', $dl) . " · entries {$c['n']} (online {$c['web']}) · unpaid {$c['unpaid']}"),
+                    self::adminUrl('race/' . $race['id'] . '/entries'), 'dlp:' . $race['id'] . ':' . $dl)) $n++;
+            }
+        }
         return $n;
     }
 

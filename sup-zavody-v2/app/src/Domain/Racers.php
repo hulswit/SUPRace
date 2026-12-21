@@ -361,6 +361,9 @@ final class Racers
             Db::insert('person_changes', ['id' => Ulid::new(), 'person_id' => $pid, 'account_id' => $a['id'], 'field' => 'claim', 'old_value' => '', 'new_value' => $a['email'],
                 'status' => 'open', 'note' => '', 'created_at' => time()]);
             Audit::log('racer.claim', $pid, ['account' => $a['email']]);
+            $who = trim($d['first_name'] . ' ' . $d['last_name']);
+            Notify::admins('admin_req', ['Žádost o propojení účtu: ' . $who, $a['email'] . ' – závodník v registru má jiný e-mail.'],
+                ['Account link request: ' . $who, $a['email'] . ' – the athlete in the register has a different e-mail.'], Notify::adminUrl('accounts'));   // 2.9.7
             return true;
         }
         $pid = Persons::save(null, ['first_name' => $d['first_name'], 'last_name' => $d['last_name'], 'gender' => $d['gender'] ?? 'X', 'birth_year' => $d['birth_year'] ?? null,

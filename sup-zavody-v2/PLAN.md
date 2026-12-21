@@ -52,6 +52,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.4 Harmonogram jako v 0.21** ✅ | Barevná tečka kategorie, sloupec Kontrola s odpočinkem, hlídání pauzy mezi koly a závodníka ve dvou kategoriích, kola pro každé finále | Jako 0.21 |
 | **2.9.5 Oprava tabule** ✅ | Právě dojeto = poslední zapsaná rozjížďka (i zapsaná v administraci) | Oprava |
 | **2.9.6 Upozornění** ✅ | Zvoneček, push notifikace, e-maily, nastavení druhů, zpráva účastníkům (jako 0.21) | Nové |
+| **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **Nastavení po sekcích s jedním Uložit** | Nastavení závodu jako v 0.21 – sekce na jedné stránce, počet změn u sekce, jedno Uložit / Zahodit | Jako 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
 
