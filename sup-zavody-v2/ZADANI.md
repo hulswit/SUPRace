@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.23 ✅ štafeta – měření v administraci; harmonogram – nastavení po přepnutí S / T
 - 2.8.22 ✅ harmonogram – přetahování jízd (DnD) místo šipek
 - 2.8.21 ✅ para long v para závodě samostatně – vlastní start, cíl i ukončení
 - 2.8.20 ✅ long distance v administraci – start, cíl, úpravy (bez telefonu)
@@ -42,6 +43,14 @@ Přehled verzí:
 
 
 
+
+## 2.8.23 (21. 12. 2026) – štafeta v administraci, oprava harmonogramu
+
+- Pokyn 1: „V harmonogramu se v rozbaleném nastavení hodnoty nemění když přepínám sprint a technical“ – ScheduleView držel stav formuláře z první
+  disciplíny; ScheduleTab ho teď vykresluje s key = disciplína (S / T), takže se formulář, kola okruhu i přetahování načtou znovu.
+- Pokyn 2: „Stejně jako long i štafetu je potřeba mít možnost odstartovat a zaznamenat dojezdy v administraci“ – relay.tsx RelayTiming: karta Měření
+  s LdControl (2.8.20) nad událostí štafety z timingState (obnovení po 5 s); řádky = týmy (číslo týmu = člen posledního úseku). Server beze změny.
+- Databáze se nemění. Testy e2e f-harmonogram: přepnutí S / T, štafeta v administraci (start, cíl číslem, ukončení s DNF).
 
 ## 2.8.22 (21. 12. 2026) – harmonogram s přetahováním
 

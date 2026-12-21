@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.22**:
+Verze **2.8.23**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -477,6 +477,9 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
 - **Zaplaceno** zaškrtnutím; nahoře součet startovného a nezaplaceno. Tým se zápisem v měření smazat nejde (dejte mu DNS).
 - **Měření** v časomíře: štafeta je mezi disciplínami nahoře a měří se jako long distance (Start, Cíl číslem nebo klepnutím, stavy,
   penalizace, ukončení). Pořadí a časy jsou v záložce Štafeta.
+- **Měření v administraci** (od 2.8.23, jako long distance od 2.8.20 – závod obsloužíte i bez telefonu): karta **⏱ Měření** pod týmy –
+  ▶ Start (stopky, ✎ čas startu, ✕ zrušit start), cíl číslem týmu + Enter (nebo 🏁 Cíl), Jen čas a Přiřadit, poslední dojezd ↶ ⇄ ⚠,
+  výsledky s 🏁 / Upravit (čas, DNF / DNS / DSQ, penalizace, prohození), Ukončit závod / Znovu otevřít. Telefony mohou měřit souběžně.
 
 **V časomíře** (stejná aplikace a PIN jako u long distance; od 2.7.3 jako v 0.21, jedna obrazovka bez záložek) – pohled **Rozjížďky**,
 disciplíny (Sprint, Technical, Prone) v čipech nahoře:
@@ -652,6 +655,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.22 na 2.8.23:** **Štafeta se měří i v administraci** (start, cíl číslem týmu, úpravy, ukončení – bez telefonu, jako long distance).
+**Harmonogram:** při přepnutí Sprint / Technical se v rozbaleném nastavení ukážou hodnoty vybrané disciplíny (dřív zůstávaly předchozí). **Databáze se nemění.**
 
 **Z verze 2.8.21 na 2.8.22:** **Harmonogram – přetahování jízd** za úchyt ⠿ místo šipek (jako 0.21), i pořadí kategorií. **Databáze se nemění.**
 
