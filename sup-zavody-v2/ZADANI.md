@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.20 ✅ long distance v administraci – start, cíl, úpravy (bez telefonu)
 - 2.8.19 ✅ startovní listina jako v 0.21; aktuální rozjížďka orámovaná, odjeté tmavší
 - 2.8.18 ✅ platby jako v 0.21 (QR platba, společná platba, potvrzení o zaplacení, přehled plateb)
 - 2.8.17 ✅ jednotný zápis výsledků (Výsledky → Zápis), potvrzování výsledků z časomíry
@@ -39,6 +40,16 @@ Přehled verzí:
 
 
 
+
+## 2.8.20 (21. 12. 2026) – long distance v administraci
+
+- Pokyn: „Long distance v administraci mít možnost odstartovat i zapsat dojezdy jako ve staré verzi (aby se závod dal obsloužit i bez telefonu)“.
+- Podle 0.21 ld.js: web/admin/ldcontrol.tsx (LdControl) v záložce Long distance místo dosavadní tabulky výsledků; vlny sbalené (⚙ Vlny, otevřené do startu).
+  Karty vln (▶ Start s potvrzením, stopky do posledního dojezdu, ✎ čas startu = start_edit, ✕ zrušení = start_cancel), cíl číslem (finish no, sets []),
+  Jen čas (finish bez čísla), volba při víc stejných číslech (assign), poslední dojezd ↶ (time ms null) ⇄ (swap) ⚠, časy bez čísla (assign / free_delete),
+  výsledky po kategoriích s 🏁 (finish entrant) a Upravit (time / status / penalty add|set / swap), Ukončit / Znovu otevřít (close / reopen).
+- Stejné události jako mobilní časomíra (TimingApi::timingPush, zařízení „admin“ → potvrzené); obnovení stavu po 5 s. Server beze změny.
+- Databáze se nemění. Test: e2e – start, cíl číslem, jen čas a přiřazení, 🏁 v řádku, penalizace, DNF, ukončení, veřejně hned.
 
 ## 2.8.19 (21. 12. 2026) – startovní listina, zvýraznění rozjížděk
 

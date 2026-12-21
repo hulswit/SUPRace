@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.19**:
+Verze **2.8.20**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -383,6 +383,16 @@ V závodě s long distance je záložka **Long distance**:
   vlnu za ostatními (v časomíře v pohledu Para), takže se s normálním longem nemíchá; v **běžném závodě** jede ve vlně **Sportu**
   téhož pohlaví. Vlna, ve které už para závodníci mají výsledky, se zpětně nemění (proběhlé závody zůstávají beze změny).
 - **Výsledky:** průběžně podle kategorií (obnovují se samy).
+- **Obsluha bez telefonu** (od 2.8.20, jako v 0.21) – celý long distance jde odjet jen v administraci:
+  - **Startovní vlny:** karta každé vlny (kategorie, počty na trati / v cíli, běžící čas); **▶ Start** odstartuje vlnu hned,
+    **✎ Čas startu** opraví čas (dojezdy zůstanou, časy se přepočítají), **✕ Zrušit start**. Nastavení vln je nad tím ve sbaleném ⚙ Vlny.
+  - **Cíl:** napište číslo a Enter (nebo **🏁 Cíl**); **Jen čas** zapíše čas bez čísla. Má-li číslo na trati víc závodníků (různé sady),
+    aplikace se zeptá, kdo dojel. U posledního dojezdu ↶ (zrušit dojezd), ⇄ (prohodit čas) a ⚠ (penalizace).
+  - **Časy bez čísla:** **Přiřadit** (číslem nebo klepnutím na závodníka na trati), ✕ smazat.
+  - **Výsledky** s filtrem Všichni / Jen na trati / Jen dojeto a hledáním; u závodníka na trati **🏁** (dojel teď), **Upravit**: čas na trati
+    (prázdné = zrušit dojezd), stav DNF / DNS / DSQ, penalizace (+10 s … +2 min, vlastní s důvodem, s náhledem pořadí), prohození času.
+  - **Ukončit závod** (na trati DNF, neodstartovaní DNS) a **Znovu otevřít**.
+  - Telefony a administrace mohou měřit souběžně; zápisy z administrace jsou potvrzené (na veřejném webu hned).
 
 V časomíře (od 2.7.3 rozvržení jako v 0.21): nahoře ikona a název pohledu – klepnutím nabídka **Long / Štafeta / Rozjížďky / Para**,
 obnovení dat, změna závodu a jazyk. Long, štafeta a para long mají záložky **Start – Cíl – Výsledky**; po startu poslední vlny se časomíra
@@ -636,6 +646,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.19 na 2.8.20:** **Long distance obsloužíte i bez telefonu** – v záložce Long distance start vln, cíl číslem, časy bez čísla,
+úpravy, penalizace a ukončení jako v 0.21. **Databáze se nemění.**
 
 **Z verze 2.8.18 na 2.8.19:** **Startovní listina jako v 0.21** (pro kluby s platbou / po disciplínách a kategoriích, long distance po vlnách);
 aktuální rozjížďka orámovaná, odjeté tmavší (rozjížďky, harmonogram, zápis). **Databáze se nemění.**
