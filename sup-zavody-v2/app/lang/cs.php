@@ -133,6 +133,7 @@ return [
     'timing.bad_data' => 'Neplatný zápis.',
     'timing.bad_entrant' => 'Závodník nejede tuto disciplínu.',
     'ld.voided' => 'Vráceno.',
+    'pay.shared' => 'Společná platba', 'pay.why_paid' => 'zaplaceno', 'pay.why_free' => 'bez startovného', 'pay.why_mixed' => 'platí v Kč i v € – jedním převodem nejde',
     'res.confirmed' => 'Výsledky potvrzeny.', 'res.confirm_pin' => 'Výsledky potvrzuje pořadatel v administraci.',
     'ld.start_dup' => 'Vlna {w} už odstartovala.',
     'ld.started' => 'Vlna {w} odstartovala v {t}.',

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.18 ✅ platby jako v 0.21 (QR platba, společná platba, potvrzení o zaplacení, přehled plateb)
 - 2.8.17 ✅ jednotný zápis výsledků (Výsledky → Zápis), potvrzování výsledků z časomíry
 - 2.8.16 ✅ tisk rozjížděk jako v 0.21 (každá na A4; všechny / nedojeté / jedna)
 - 2.8.15 ✅ průvodce nastavením nového závodu
@@ -37,6 +38,19 @@ Přehled verzí:
 
 
 
+
+## 2.8.18 (21. 12. 2026) – platby jako 0.21
+
+- Pokyn: „Platby - QR kódy, společné platby a vše okolo jako stará verze“.
+- Podle 0.21 (race.js tabPayments / payDialog / payBulk / payMany / printReceipts, tools.js paymentsHtml): QR okno se sdílením (PNG z canvasu,
+  schránka, Web Share), volba jedním převodem / každý zvlášť, společný VS (EntryToolsApi::clubVs – předčíslí + 9 + pořadí), zrušení společné,
+  hromadně zaplaceno s úhradou a datem, potvrzení o zaplacení (A4 na výšku, jedno na platbu), přehled plateb, okno po přidání závodníka (0.21.18.16).
+- Společná platba ve v2 = víc aktivních přihlášek se stejným VS (vs_eff); ukládá se do entries.vs (jako převedené z 0.21), bez nového sloupce.
+- Server: Api/PayApi.php – payInfo (skupiny podle VS, nezaplacená částka, Fees::payInfo; vynechané s důvodem: zaplaceno, bez startovného, Kč i €),
+  paySharedSet (on: společný VS, kontrola jedné měny; off: vlastní VS pryč u sdílených). entriesBulk paid + at (datum platby).
+- Web: web/admin/payments.tsx (PaySheet, QrSvg, printReceipts, printPayments), printheats.tsx printJsx (společná tisková oblast).
+- Neděláme: e-mail s platebními údaji (e-maily ve v2 zatím nejsou), skutečný VS příchozí platby (paid_vs z 0.21 se při převodu propsal do VS).
+- Databáze se nemění. Testy: PHP prihlasovani (payInfo, společná platba, datum, zrušení), e2e – QR, jedním převodem, zaplaceno, potvrzení, přehled, okno po přidání.
 
 ## 2.8.17 (21. 12. 2026) – jednotný zápis výsledků a potvrzení
 

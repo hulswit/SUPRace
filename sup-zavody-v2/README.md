@@ -65,6 +65,7 @@ app/
   src/Domain/Para.php    para závod (0.21 Race\Para): nastavení (settings.para před v1), disciplíny, faktory PD, celkové pořadí para; Api/ParaApi.php paraCfg / paraCfgSave
   src/Api/CupApi.php    cupState, cupCfgSave, cupCandidates, cupTeamSave; RacesApi::raceOverview (přihlášky, seriály, soutěž, para, poslední změny);
                         ResultsApi::resultsView (výsledky pro administraci, medailisté)
+  src/Api/PayApi.php    platby (2.8.18): payInfo (QR podle skupin VS – společná platba = stejný VS), paySharedSet (společný VS / zrušení)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
 public/                 kořen webu: index.php (2.8.4: veřejný web = zavod.php; před instalací → administrace), administrace.php (/administrace přes .htaccess, router.php pro php -S), cron.php (?key= plánované úlohy), zaloha.php (?f= stažení zálohy, správce), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
                         zavod.php (veřejný web ?z=slug, &embed=1, &print=results|start|medals&d=…; bez z = seznam), tabule.php (?z=&d=&s=),
@@ -74,7 +75,7 @@ public/                 kořen webu: index.php (2.8.4: veřejný web = zavod.php
 web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, color, ulid, ui, search.ts hledání bez diakritiky, tokens.css), admin/, reg/ (veřejná přihláška, QR přes qrcode-generator),
                         web/ (veřejný web, fed.tsx = kalendář federace, seriál, ranking, výsledky mimo aplikaci; common.ts sdílí s tabulí: useRace, fmt, heatQueue, medals), board/ (tabule),
                         admin/ (shell.tsx kostra – hlavička, lišta, Ctrl K, PageHead, Stat, statusBadge; kit.tsx jednotné prvky – Seg, Racer, ResFlag, ResStatus, EntryStatus; icons.tsx; race.tsx stránka závodu – přehled, nastavení s menu;
-                        entries.tsx Registrace + Platby; heats.tsx Sprint/Technical + Harmonogram s časovou osou; cup.tsx soutěž klubů; para.tsx; printheats.tsx tisk rozjížděk (2.8.16); resentry.tsx jednotný zápis výsledků (2.8.17); wizard.tsx průvodce nastavením závodu (2.8.15); ld.tsx Long distance + WavesEditor;
+                        entries.tsx Registrace + Platby; heats.tsx Sprint/Technical + Harmonogram s časovou osou; cup.tsx soutěž klubů; para.tsx; printheats.tsx tisk rozjížděk (2.8.16); resentry.tsx jednotný zápis výsledků (2.8.17); payments.tsx QR platba, společná platba, potvrzení, přehled plateb (2.8.18); wizard.tsx průvodce nastavením závodu (2.8.15); ld.tsx Long distance + WavesEditor;
                         results.tsx výsledky a výstupy; fonts.css písma z @fontsource), admin/fed.tsx (federace), timing/ (časomíra: idb.ts fronta + stav v IndexedDB, sync.ts odesílání/posun času/obnova, common.tsx siréna/start/VRÁTIT, main.tsx LD, heats.tsx rozjížďky), static/ (zvuky, ikony → assets/)
 tests/                  php/ (vlastní spouštěč), ts/ (Vitest), e2e/ (Playwright, *.spec.cjs)
 tools/                  gen-api.php (api.gen.ts), package.php (zip)

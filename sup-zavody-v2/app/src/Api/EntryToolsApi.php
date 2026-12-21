@@ -197,7 +197,7 @@ final class EntryToolsApi
     }
 
     /** Společný variabilní symbol klubu: předčíslí + 9 + pořadí (jako 0.21). */
-    private static function clubVs(array $race): string
+    public static function clubVs(array $race): string
     {
         $s = json_decode((string)$race['settings'], true) ?: [];
         $n = (int)($s['bulk_vs_seq'] ?? 0) + 1;

@@ -84,11 +84,12 @@ final class EntriesApi
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000],
                     'action' => ['type' => 'enum', 'values' => ['paid', 'unpaid', 'cancel', 'restore', 'check', 'ok']],
-                    'how' => ['type' => 'enum', 'values' => ['', 'transfer', 'cash', 'card'], 'opt' => true, 'def' => '']],
+                    'how' => ['type' => 'enum', 'values' => ['', 'transfer', 'cash', 'card'], 'opt' => true, 'def' => ''],
+                    'at' => ['type' => 'string', 'max' => 10, 'opt' => true, 'def' => '']],
                 'ret' => '{ count: number; message: string }',
                 'run' => function (array $a) {
                     $set = match ($a['action']) {
-                        'paid' => ['paid' => 1, 'paid_at' => date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => '', 'paid_how' => ''],
+                        'paid' => ['paid' => 1, 'paid_at' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['at']) ? $a['at'] : date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => '', 'paid_how' => ''],
                         'cancel' => ['status' => 'cancelled'], 'restore', 'ok' => ['status' => 'ok'], 'check' => ['status' => 'check'],
                     };
                     $n = 0;

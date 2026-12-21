@@ -132,6 +132,7 @@ return [
     'timing.bad_event' => 'Unknown event.',
     'timing.bad_data' => 'Invalid record.',
     'timing.bad_entrant' => 'The competitor is not in this event.',
+    'pay.shared' => 'Joint payment', 'pay.why_paid' => 'paid', 'pay.why_free' => 'no fee', 'pay.why_mixed' => 'pays in CZK and EUR – not possible in one transfer',
     'res.confirmed' => 'Results confirmed.', 'res.confirm_pin' => 'Results are confirmed by the organiser in the administration.',
     'ld.voided' => 'Undone.',
     'ld.start_dup' => 'Wave {w} has already started.',

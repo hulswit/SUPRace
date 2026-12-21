@@ -42,7 +42,7 @@ final class RegApi
         'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
     ];
     private const FEE = '{ amount: number | null; cur: "CZK" | "EUR"; text: string; missing: boolean }';
-    private const PAY = '{ cur: "CZK" | "EUR"; kind: "spd" | "epc"; account: string; iban: string; swift: string; recipient: string; amount: number; vs: string; msg: string; due: string; qr: string }';
+    public const PAY = '{ cur: "CZK" | "EUR"; kind: "spd" | "epc"; account: string; iban: string; swift: string; recipient: string; amount: number; vs: string; msg: string; due: string; qr: string }';
 
     public static function fns(): array
     {

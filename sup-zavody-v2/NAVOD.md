@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.17**:
+Verze **2.8.18**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -246,6 +246,22 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Platby** (přepínač vpravo nahoře): předepsáno, zaplaceno (převodem / hotově / kartou podle skutečné úhrady), nezaplaceno, osvobozeno;
     filtr klubu, stavu a úhrady; u řádku **Převodem** / **Hotově** (od 2.7.3 se zapíše, jak bylo zaplaceno; v kartě přihlášky i kartou);
     u řádku **Zaplaceno** jedním klepnutím (a **zrušit**), hromadně po zaškrtnutí, **Tisk přehledu plateb**.
+    Od 2.8.18 jako v 0.21:
+    - **QR platba** (tlačítko **QR** u nezaplaceného, v kartě přihlášky, nebo hromadně): okno s QR kódem (QR Platba, v € QR SEPA), částkou,
+      účtem, VS, zprávou, příjemcem a splatností; **Kopírovat obrázek** (vložit do zprávy Ctrl+V), **Stáhnout PNG**, **Kopírovat údaje**,
+      na telefonu **Sdílet…**; **✓ Zaplaceno převodem**; **Tisk**. (Posílání e-mailem přijde s e-maily.)
+    - **QR pro víc vybraných:** *Jedním převodem (společná platba)* – vybraní dostanou společný VS (předčíslí + 9 + pořadí, jako u hromadné
+      přihlášky klubu) a jeden QR na celou nezaplacenou částku; nebo *Každý zvlášť* – mřížka QR kódů k tisku nebo rozeslání.
+      Kdo platí v Kč a kdo v €, jedním převodem zaplatit nejde.
+    - **Společná platba / Zrušit společnou** po zaškrtnutí; u VS značka *spol.* QR kterékoli přihlášky ze společné platby je vždy na celou
+      nezaplacenou částku všech, kdo VS sdílejí.
+    - Hromadně **✓ Zaplaceno** s volbou úhrady (podle zvoleného způsobu / převodem / hotově / kartou) a **datem platby**.
+    - **🖨 Potvrzení o zaplacení** (u zaplaceného řádku nebo hromadně): A4, jedno na platbu – jednotlivec nebo celá společná platba
+      (plátce = klub), závod, příjemce, způsob a datum úhrady, závodníci s částkami, místo pro podpis a razítko.
+    - **Tisk přehledu plateb**: souhrn (předepsáno, převodem, hotově, kartou, nezaplaceno, osvobozeno), převody podle VS (společná platba
+      jedním řádkem), hotově, kartou, nezaplaceno.
+    - Filtr stavu i *Osvobozeno* a *Cena neurčena*.
+    - **Nový závodník se startovným:** po uložení okno *Zaplaceno hotově / QR platba / Později*.
 - **Přidat přihlášku (+ Nový závodník):**
   - **Osoba:** při psaní jména nabídne osoby z registru (bez kontaktů). Výběrem se údaje doplní, jinak se založí nová osoba.
     Stejné jméno, příjmení a ročník se považují za stejnou osobu.
@@ -611,6 +627,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.17 na 2.8.18:** **Platby jako v 0.21** – QR platba (sdílení obrázku a údajů), společná platba za víc závodníků (jeden VS, jeden QR),
+QR každý zvlášť, potvrzení o zaplacení, tiskový přehled plateb, datum platby hromadně, okno platby po přidání závodníka. **Databáze se nemění.**
 
 **Z verze 2.8.16 na 2.8.17:** **Zápis výsledků** ve Výsledky → Zápis (fronta jízd dne, čísla z listu, long distance z papíru) a
 **potvrzování výsledků z časomíry** – na veřejném webu jsou až po potvrzení (u závodů v přípravě, přihláškách a probíhajících; vypnout

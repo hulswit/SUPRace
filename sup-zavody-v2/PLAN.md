@@ -36,7 +36,8 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.8.15 Průvodce nastavením závodu** ✅ | Kroky Závod → Rozjížďky → Long distance → Startovné → Přihlášky → Hotovo, sám po založení závodu | Nový závod nastavený za pár minut |
 | **2.8.16 Tisk rozjížděk** ✅ | Každá rozjížďka na A4 jako 0.21; všechny / nedojeté / jedna | Startovky pro rozhodčí |
 | **2.8.17 Jednotný zápis výsledků** ✅ | Výsledky → Zápis: fronta jízd dne, čísla z listu, long distance z papíru; potvrzování výsledků z časomíry před zveřejněním | Zapisovatel u stolu zvládne celý den |
-| **2.8.18 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
+| **2.8.18 Platby jako v 0.21** ✅ | QR platba se sdílením, společná platba, každý zvlášť, potvrzení o zaplacení, přehled plateb | Platby jako v 0.21 |
+| **2.8.19 Výsledky a nastavení jako v 0.21** | Tisk a export výsledků jako 0.21, nastavení po sekcích s jedním Uložit | Výsledky jako v 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), účty závodníků a žádosti o započítání závodu, trenéři a kluby (odkaz pro klub k soupisce), upozornění (e-mail, push), profily závodníků, žádosti, přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).
