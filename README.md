@@ -13,7 +13,12 @@ app/
                         a audit INSERT OR IGNORE; upsert ON CONFLICT – ne REPLACE kvůli kaskádám), lanIps
   src/Api/OfflineApi.php offlineInfo / Checkout / Cancel / Upload / Import / Return, localUpload + localInstall (před instalací), localInfo
   notebook/             skripty pro notebook: Pripravit-PHP.bat (+ ps1), Spustit-zavod.bat, spustit-zavod.sh (php -S 0.0.0.0:8090 -t public)
-  src/Ops/              DataDir (umístění dat: kontrola cíle, přesun z data/ mimo web s ověřením kopie, data-stara-RRRRMMDD)
+  src/Ops/              DataDir (umístění dat: kontrola cíle, přesun z data/ mimo web s ověřením kopie, data-stara-RRRRMMDD),
+                        Backup (2.8.2: zálohy DATA_DIR/backups – VACUUM INTO, gzip, rotace, obnova přes ATTACH tabulku po tabulce, sessions zůstávají),
+                        Cron (plánované úlohy: cleanup každý běh, denně series / seeding / archive / backup / logs / optimize; cron_runs; náhradně po odpovědi
+                        přes fastcgi_finish_request); Api/OpsApi.php opsState / opsSave / cronRun / backup* / maint* / logClear / auditExport
+  cli.php               php app/cli.php cron [daily] | backup | maintenance off
+  Core/Maintenance      maintenance.json {on, since, eta, until, backup, from_version, log_size}; automatický konec; finish() = migrace + kontroly
   migrations/NNN_*.php  migrace (vrací fn(PDO)); 001_zaklad = celé schéma jádra
   lang/cs.php, en.php   texty serveru (chyby)
   src/Core/             Db (SQLite WAL, tx, migrate), Ulid, Config (data/config.json + tabulka settings), Auth (relace, role, CSRF),
@@ -59,7 +64,7 @@ app/
   src/Api/CupApi.php    cupState, cupCfgSave, cupCandidates, cupTeamSave; RacesApi::raceOverview (přihlášky, seriály, soutěž, para, poslední změny);
                         ResultsApi::resultsView (výsledky pro administraci, medailisté)
   src/Api/RegApi.php    raceRegSave (nastavení přihlašování a ceníku), regInfo / regQuote / regSubmit (veřejná přihláška)
-public/                 kořen webu: index.php (administrace), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
+public/                 kořen webu: index.php (administrace), cron.php (?key= plánované úlohy), zaloha.php (?f= stažení zálohy, správce), prihlaska.php (veřejná přihláška ?z=slug), casomira.php (PWA časomíra),
                         zavod.php (veřejný web ?z=slug, &embed=1, &print=results|start|medals&d=…; bez z = seznam), tabule.php (?z=&d=&s=),
                         ics.php (kalendář, ?z=slug),
                         manifest.webmanifest, sw.js (mezipaměť stránky a assets, API nikdy), api.php, .htaccess,
@@ -91,6 +96,7 @@ Každá funkce je popsaná v modulu (`fns()`):
 | `rate` | `[počet, s, 'ip' / 'ip+pole']` |
 | `pre` | Funguje i před instalací |
 | `maint` | Smí i při údržbě |
+| `tx` | `false` = funkce si transakci řídí sama (zálohy, obnova, úlohy – VACUUM a ATTACH v transakci nejdou) |
 
 Pořadí kontrol:
 1. instalace,

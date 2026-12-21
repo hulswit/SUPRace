@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.8.1**:
+Verze **2.8.2**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -100,8 +100,7 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
     U Registrace je počet přihlášených, tečka upozorňuje na přihlášky ke kontrole.
 
 **Stránky federace:**
-- **Provoz** (jen správce): **Údržba** (zapínáte před nahráním nové verze; během ní nejdou zápisy, čtení a přihlášení správce fungují),
-  **Převod dat z 0.21**, **Umístění dat**, verze.
+- **Provoz** (jen správce; od 2.8.2 jako v 0.21) – viz kapitola Provoz.
 - **Uživatelé** (jen správce): přidání a úprava účtů.
   - **Role:** *Správce* (federace: závody, seriály, ranking, osoby, kluby, uživatelé), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (svůj klub, později).
   - **Závod upravuje jen jeho pořadatel** (od 2.8.1, jako 0.21): správce, který není pořadatelem závodu, v něm vidí jen *Registraci* a *Výsledky*,
@@ -119,6 +118,37 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 - Hesla a přihlašovací tokeny se ukládají jen jako hash.
 - Přihlášení má limit 8 pokusů za 10 minut (podle IP a e-mailu).
 - Všechny zápisy jsou chráněné proti podvrženým požadavkům (CSRF).
+
+## Provoz (od 2.8.2, jako v 0.21)
+
+**Provoz** (jen správce) má nahoře dlaždice: verze aplikace a databáze, velikost databáze, kdy naposledy běžely plánované úlohy, počet záloh.
+
+- **Aktualizace verze** ve třech krocích:
+  1. **Zapnout údržbu** – zvolíte předpokládanou dobu; nejdřív se udělá **záloha databáze**. Když dnes probíhá závod nebo časomíra
+     zapisovala v posledních 15 minutách, aplikace se zeptá, jestli zapnout i tak. Během údržby nejdou zápisy (přihlášky, úpravy,
+     časomíra drží zápisy v telefonu a odešle je po skončení), čtení a veřejný web fungují. **Automatický konec** po 2 hodinách (pojistka),
+     tlačítkem **+ Prodloužit o 30 min**.
+  2. **Nahrát soubory přes FTP** – obsah složky `sup-zavody-v2/` ze zipu přes stávající soubory.
+  3. **Zkontrolovat a ukončit** – provede migraci databáze, zkontroluje verzi, soubory administrace a nové chyby v logu; když je vše
+     v pořádku, údržba se vypne. Jinak ukáže, co neprošlo (**Ukončit i tak**). **Vypnout bez kontroly** jen v nouzi.
+  - Nouzově: smažte přes FTP soubor `maintenance.json` ve složce dat, nebo `php app/cli.php maintenance off`.
+- **Umístění dat** – viz níže.
+- **Stav:** PHP, OPcache, režim databáze (WAL), rozšíření PHP, zápis do složky dat a volné místo, počty závodů, přihlášek, osob…
+- **Plánované úlohy:**
+  - Každý běh: úklid přihlášení a dočasných souborů. **1× denně** navíc: **záloha databáze** (s rotací), přepočet seriálů, nasazení
+    přihlášek z rankingu, archivace proběhlých závodů (je-li zapnutá), zkrácení logu, optimalizace databáze. Během údržby se nespouští.
+  - **Cron hostingu** (doporučeno 1× za hodinu) – příkaz `php …/app/cli.php cron`, nebo adresa `…/cron.php?key=…` (pro hosting, který umí
+    jen „otevřít URL“, např. Wedos). Obojí je na kartě s tlačítkem Kopírovat. Adresu nikomu nedávejte, obsahuje klíč.
+  - **Náhradní spouštění bez cronu** (zapnuté): po akci přihlášeného uživatele, nejvýš 1× za hodinu, v den závodu bez denních úloh.
+    Funguje jen na hostingu s PHP-FPM nebo LiteSpeed (jinak karta upozorní – nastavte cron).
+  - Nastavení: denní automatická záloha, kolik automatických záloh ponechat (výchozí 14), archivace proběhlých závodů po N dnech (0 = ne).
+  - **▶ Spustit teď** / **▶ Včetně denních**, tabulka **Posledních běhů** (najetím na úlohu se ukáže výsledek).
+- **Zálohy databáze:** **+ Vytvořit zálohu**, seznam (automatická, ruční, před aktualizací, před údržbou, před obnovou), **Stáhnout**,
+  **Obnovit** (potvrzení slovem OBNOVIT; současný stav se předtím uloží jako záloha „před obnovou“, starší záloha se převede na aktuální
+  databázi, přihlášení zůstanou), **✕** smazat. Zálohy jsou ve složce dat v `backups/` (komprimované .sqlite.gz). Před každou změnou
+  databáze při aktualizaci verze se záloha udělá sama. Pro obnovu na jiném serveru je potřeba i `config.json`.
+- **Převod dat z 0.21**, **Exporty** (záznam změn CSV / Excel za období a závod; kompletní export závodu), **Chybový log** (posledních
+  40 řádků, Vymazat).
 
 ## Převod dat z dosavadní aplikace (0.21)
 
@@ -506,6 +536,12 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.8.1 na 2.8.2:** **Provoz jako v 0.21**: aktualizace verze ve třech krocích (údržba se zálohou, automatickým koncem
+a kontrolou), stav serveru, **plánované úlohy** (cron hostingu přes příkaz nebo adresu, náhradní spouštění, denní záloha, přepočet
+seriálů, archivace), **zálohy databáze** (vytvoření, stažení, obnova, rotace; automaticky před aktualizací databáze), export záznamu změn,
+chybový log. **Databáze se mění** (migrace 010: běhy plánovaných úloh) – migrace se provede sama a předtím se udělá záloha. Po nasazení
+nastavte v administraci hostingu **cron** (Provoz → Plánované úlohy, adresa nebo příkaz), aby se zálohy dělaly i bez přihlášených uživatelů.
 
 **Z verze 2.8.0 na 2.8.1:** **Závod upravuje jen jeho pořadatel** (jako 0.21). Správce bez přiřazení k závodu vidí jen Registraci a Výsledky
 jen ke čtení, bez kontaktů a startovného, a v Nastavení může přiřadit pořadatele nebo se tlačítkem *Stát se pořadatelem* přiřadit sám.

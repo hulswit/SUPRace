@@ -91,6 +91,12 @@ final class Db
         $files = glob(APP_DIR . '/migrations/*.php') ?: [];
         sort($files);
         $ran = [];
+        $pending = array_filter($files, fn($f) => !isset($done[basename($f, '.php')]));
+        // před aktualizací databáze záloha (jen živé databáze s daty, ne čerstvé instalace ani obnovované zálohy)
+        if ($pending && $done && self::path() === DATA_DIR . '/sup.sqlite' && !self::$inTx) {
+            try { \Sup\Ops\Backup::create('pred-migraci'); }
+            catch (\Throwable $e) { @file_put_contents(DATA_DIR . '/error.log', date('c') . ' záloha před migrací: ' . $e->getMessage() . "\n", FILE_APPEND | LOCK_EX); }
+        }
         foreach ($files as $f) {
             $name = basename($f, '.php');
             if (isset($done[$name])) continue;

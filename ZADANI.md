@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.8.2 ✅ Provoz jako 0.21: cron, zálohy databáze, aktualizace verze se zálohou a kontrolou, stav, export záznamu změn, chybový log
 - 2.8.1 ✅ závod upravuje jen pořadatel; správce bez přiřazení jen ke čtení (registrace bez kontaktů a startovného, výsledky) jako 0.21
 - 2.8.0 ✅ vzhled 0.21 se světlým / tmavým motivem a vlaječkami, hromadná přihláška, Ranking a hromadná úprava v Registraci
 - 2.7.3 ✅ časomíra jako 0.21 (Long / Štafeta / Rozjížďky / Para), zápis rozjížďky klepáním, způsob úhrady, redukované pořadí, para celkově
@@ -19,6 +20,17 @@ Přehled verzí:
 - 2.2.0 ✅ časomíra long distance (mobilní, i bez signálu), PINy, vlny, výsledky LD, převod LD z 0.21
 
 
+
+## 2.8.2 (21. 12. 2026) – provoz
+
+- Pokyn: „cron a zálohy databáze, detailnější stránka provozu jako ve staré verzi“.
+- Převzato z 0.21 (Ops\Backup, Ops\Cron, OpsApi, ops.js): dlaždice, karta Aktualizace verze (3 kroky, záloha při zapnutí, varování
+  při závodu / aktivní časomíře, automatický konec 2 h, prodloužení, Zkontrolovat a ukončit), Stav, Plánované úlohy (cron.php?key,
+  app/cli.php cron, náhradní spouštění 1× za hodinu, v den závodu bez denních úloh), Zálohy (druhy, rotace 14, obnova s potvrzením),
+  Exporty, Chybový log.
+- Rozdíly proti 0.21: údržba ve v2 dál jen zastaví zápisy (veřejný web běží), nemá ohlášení předem na webu; plánované úlohy nemají
+  e-maily a upozornění (v2 je zatím nemá), úklid fotek ani přenos závodníků do jiné instalace. Obnova ponechá přihlášení. Záloha se
+  dělá sama i před každou migrací databáze (živá databáze s daty). Chyby serveru API se zapisují do DATA_DIR/error.log.
 ## 2.8.1 (21. 12. 2026) – přístup správce do závodu
 
 - Pokyn: „V administraci závodu bude všechno jen pořadatel. Admin, pokud není zároveň pořadatel, vidí jen ke čtení registraci bez startovného

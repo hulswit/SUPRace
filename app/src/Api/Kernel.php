@@ -20,9 +20,10 @@ use Sup\Core\Throttle;
  */
 final class Kernel
 {
-    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class];
+    public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class];
 
     private static ?array $fns = null;
+    private static bool $lazy = false;
 
     /** @return array<string,array> */
     public static function fns(): array
@@ -53,14 +54,19 @@ final class Kernel
             if (!is_array($body) || !is_string($body['fn'] ?? null)) throw new ApiError('UNKNOWN_FN');
             $res = self::call($body['fn'], $body['args'] ?? []);
             echo json_encode(['ok' => true, 'res' => $res], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            // plánované úlohy náhradně (bez cronu hostingu): po odpovědi přihlášenému uživateli, nejvýš 1× za hodinu
+            if (Config::installed() && Auth::user() !== null) { self::$lazy = true; }
         } catch (ApiError $e) {
             http_response_code($e->http());
             echo json_encode(['ok' => false, 'code' => $e->errCode, 'error' => $e->getMessage(), 'fields' => (object)$e->fields] + $e->extra, JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $e) {
             error_log('[sup2] ' . $e);
+            if (defined('DATA_DIR') && is_dir(DATA_DIR)) @file_put_contents(DATA_DIR . '/error.log', date('c') . ' ' . ($body['fn'] ?? '?') . ': ' . get_class($e) . ': ' . $e->getMessage()
+                . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n", FILE_APPEND | LOCK_EX);
             http_response_code(500);
             echo json_encode(['ok' => false, 'code' => 'SERVER', 'error' => I18n::t('err.SERVER')], JSON_UNESCAPED_UNICODE);
         }
+        if (self::$lazy) { self::$lazy = false; \Sup\Ops\Cron::lazy(); }
     }
 
     /** Volání funkce (i z testů a nástrojů). */

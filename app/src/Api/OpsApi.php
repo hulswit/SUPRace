@@ -1,0 +1,200 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Api;
+
+use Sup\Core\Audit;
+use Sup\Core\Auth;
+use Sup\Core\Config;
+use Sup\Core\Db;
+use Sup\Core\I18n;
+use Sup\Core\Maintenance;
+use Sup\Ops\Backup;
+use Sup\Ops\Cron;
+use Sup\Ops\Xlsx;
+
+/**
+ * Provoz (správce, 2.8.2 jako 0.21): stav serveru a databáze, aktualizace verze (údržba se zálohou, kontrolou a automatickým koncem),
+ * plánované úlohy (nastavení, spuštění, běhy, adresa a příkaz pro cron hostingu), zálohy databáze (vytvoření, stažení, obnova,
+ * smazání), export záznamu změn, chybový log.
+ */
+final class OpsApi
+{
+    private const BACKUP = '{ name: string; at: number; size: number; kind: string }';
+    private const MAINT = '{ active: boolean; expired: boolean; since: number | null; by: string; eta: number | null; until: number | null; backup: string; from_version: string; version: string; schema: string; schema_latest: string; warnings: string[]; now: number }';
+    private const CHECK = '{ label: string; ok: boolean; msg: string }';
+    private const SETTINGS = '{ backup_auto: boolean; backup_keep: number; auto_archive_days: number; cron_lazy: boolean }';
+
+    /** Adresa aplikace podle požadavku (kořen webu = public/). */
+    public static function baseUrl(): string
+    {
+        $https = ($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off';
+        $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $dir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/api.php'))), '/');
+        return ($https ? 'https' : 'http') . '://' . $host . $dir . '/';
+    }
+
+    private static function tail(string $file, int $n): array
+    {
+        $fh = @fopen($file, 'rb');
+        if (!$fh) return [];
+        $size = (int)filesize($file);
+        fseek($fh, max(0, $size - 32768));
+        $txt = (string)stream_get_contents($fh);
+        fclose($fh);
+        $lines = array_values(array_filter(explode("\n", $txt), fn($l) => trim($l) !== ''));
+        return array_map(fn($l) => mb_substr($l, 0, 400), array_slice($lines, -$n));
+    }
+
+    public static function state(): array
+    {
+        $db = Db::path();
+        $ext = [];
+        foreach (['pdo_sqlite' => 'ops.e_sqlite', 'mbstring' => 'ops.e_mb', 'zip' => 'ops.e_zip', 'zlib' => 'ops.e_zlib', 'openssl' => 'ops.e_ssl'] as $e => $why)
+            $ext[] = ['name' => $e, 'ok' => extension_loaded($e), 'why' => $why];
+        $count = fn(string $sql) => (int)Db::val($sql);
+        $err = DATA_DIR . '/error.log';
+        $runs = array_map(fn($r) => ['id' => (int)$r['id'], 'at' => (int)$r['started_at'], 'took' => $r['finished_at'] === null ? null : (int)$r['finished_at'] - (int)$r['started_at'],
+            'source' => (string)$r['source'], 'daily' => (bool)$r['daily'], 'ok' => (bool)$r['ok'], 'done' => $r['finished_at'] !== null,
+            'report' => (object)(json_decode((string)$r['report'], true) ?: [])], Db::all('SELECT * FROM cron_runs ORDER BY id DESC LIMIT 15'));
+        $oc = function_exists('opcache_get_status') ? @opcache_get_status(false) : false;
+        return [
+            'app' => ['version' => APP_VERSION, 'schema' => Maintenance::schema(), 'schema_latest' => Backup::latest(), 'php' => PHP_VERSION, 'sapi' => PHP_SAPI,
+                'opcache' => is_array($oc) && !empty($oc['opcache_enabled']), 'sqlite' => (string)Db::val('SELECT sqlite_version()'), 'journal' => strtolower((string)Db::val('PRAGMA journal_mode')),
+                'db_size' => (int)@filesize($db), 'wal_size' => is_file("$db-wal") ? (int)filesize("$db-wal") : 0, 'disk_free' => ($f = @disk_free_space(DATA_DIR)) === false ? null : (int)$f,
+                'data_writable' => is_writable(DATA_DIR), 'ext' => $ext, 'timezone' => date_default_timezone_get(), 'time' => time(),
+                'finish' => function_exists('fastcgi_finish_request') ? 'fastcgi' : (function_exists('litespeed_finish_request') ? 'litespeed' : '')],
+            'counts' => ['races' => $count('SELECT COUNT(*) FROM races WHERE external = 0'), 'ext' => $count('SELECT COUNT(*) FROM races WHERE external = 1'),
+                'entries' => $count("SELECT COUNT(*) FROM entries WHERE status <> 'cancelled'"), 'persons' => $count('SELECT COUNT(*) FROM persons'),
+                'clubs' => $count('SELECT COUNT(*) FROM clubs'), 'series' => $count('SELECT COUNT(*) FROM series'), 'users' => $count('SELECT COUNT(*) FROM users'),
+                'sessions' => $count('SELECT COUNT(*) FROM sessions WHERE expires_at > ' . time()), 'audit' => $count('SELECT COUNT(*) FROM audit'), 'events' => $count('SELECT COUNT(*) FROM events')],
+            'cron' => ['last' => (int)Config::get('cron_last', 0) ?: null, 'last_source' => (string)Config::get('cron_last_source', ''), 'last_daily' => (int)Config::get('cron_last_daily', 0) ?: null,
+                'url' => self::baseUrl() . 'cron.php?key=' . Cron::key(), 'cli' => 'php ' . APP_DIR . '/cli.php cron', 'runs' => $runs, 'settings' => Cron::settings()],
+            'backups' => Backup::list(),
+            'maint' => Maintenance::state(),
+            'errors' => ['size' => is_file($err) ? (int)filesize($err) : 0, 'tail' => is_file($err) ? self::tail($err, 40) : []],
+        ];
+    }
+
+    public static function fns(): array
+    {
+        return [
+            'opsState' => [
+                'auth' => 'admin',
+                'ret' => '{ app: { version: string; schema: string; schema_latest: string; php: string; sapi: string; opcache: boolean; sqlite: string; journal: string; db_size: number; wal_size: number; disk_free: number | null; '
+                    . 'data_writable: boolean; ext: { name: string; ok: boolean; why: string }[]; timezone: string; time: number; finish: string }; '
+                    . 'counts: { races: number; ext: number; entries: number; persons: number; clubs: number; series: number; users: number; sessions: number; audit: number; events: number }; '
+                    . 'cron: { last: number | null; last_source: string; last_daily: number | null; url: string; cli: string; runs: { id: number; at: number; took: number | null; source: string; daily: boolean; ok: boolean; done: boolean; report: Record<string, { ok: boolean; msg: string }> }[]; settings: ' . self::SETTINGS . ' }; '
+                    . 'backups: ' . self::BACKUP . '[]; maint: ' . self::MAINT . '; errors: { size: number; tail: string[] } }',
+                'run' => fn() => self::state(),
+            ],
+            'opsSave' => [
+                'auth' => 'admin', 'write' => true, 'maint' => true,
+                'args' => ['backup_auto' => 'bool', 'cron_lazy' => 'bool', 'backup_keep' => ['type' => 'int', 'min' => 1, 'max' => 90], 'auto_archive_days' => ['type' => 'int', 'min' => 0, 'max' => 365]],
+                'ret' => self::SETTINGS,
+                'run' => function (array $a) {
+                    $old = Cron::settings();
+                    $new = array_intersect_key($a, Cron::SETTINGS);
+                    $new = array_merge(Cron::SETTINGS, $new);
+                    $diff = array_filter($new, fn($v, $k) => $old[$k] !== $v, ARRAY_FILTER_USE_BOTH);
+                    if ($diff) { Config::set('ops', $new); Audit::log('ops.settings', null, $diff); }
+                    return Cron::settings();
+                },
+            ],
+            'cronRun' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false,
+                'args' => ['daily' => ['type' => 'bool', 'opt' => true, 'def' => false]],
+                'ret' => '{ ok: boolean; skipped: string; daily: boolean; report: Record<string, { ok: boolean; msg: string }> }',
+                'run' => function (array $a) {
+                    $r = Cron::run('manual', $a['daily'] ? true : null);
+                    if ($r['skipped'] === 'running') throw new ApiError('CONFLICT', I18n::t('ops.cron_running'));
+                    $r['report'] = (object)$r['report'];
+                    return $r;
+                },
+            ],
+            'backupCreate' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false, 'maint' => true,
+                'ret' => self::BACKUP,
+                'run' => function () {
+                    $b = Backup::create('rucni');
+                    Audit::log('backup.create', $b['name'], ['size' => $b['size']]);
+                    return $b;
+                },
+            ],
+            'backupDelete' => [
+                'auth' => 'admin', 'write' => true, 'maint' => true,
+                'args' => ['name' => ['type' => 'string', 'max' => 80]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    Backup::delete($a['name']);
+                    Audit::log('backup.delete', $a['name']);
+                    return null;
+                },
+            ],
+            'backupRestore' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false, 'maint' => true,
+                'args' => ['name' => ['type' => 'string', 'max' => 80], 'confirm' => ['type' => 'string', 'max' => 20]],
+                'ret' => '{ restored: string; schema: string; migrated: string[]; tables: number; before: string; relogin: boolean }',
+                'run' => function (array $a) {
+                    if (trim($a['confirm']) !== 'OBNOVIT') throw new ApiError('VALIDATION', I18n::t('ops.restore_confirm'), ['confirm' => I18n::t('ops.restore_confirm')]);
+                    $me = Auth::user();
+                    $r = Backup::restore($a['name']);
+                    Auth::reset();
+                    $still = Auth::user() !== null;
+                    // zápis do záznamu změn obnovené databáze (kdo obnovil, i když jeho účet v záloze není)
+                    Db::insert('audit', ['id' => \Sup\Core\Ulid::new(), 'at' => time(), 'actor' => 'u:' . $me['id'], 'race_id' => null, 'action' => 'backup.restore', 'target' => $a['name'],
+                        'data' => json_encode(['before' => $r['before'], 'by' => $me['email'], 'schema' => $r['schema']], JSON_UNESCAPED_UNICODE)]);
+                    return $r + ['relogin' => !$still];
+                },
+            ],
+            'maintStart' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false, 'maint' => true,
+                'args' => ['eta' => ['type' => 'int', 'min' => 5, 'max' => 240, 'opt' => true, 'def' => 30], 'force' => ['type' => 'bool', 'opt' => true, 'def' => false]],
+                'ret' => self::MAINT,
+                'run' => fn(array $a) => Maintenance::start($a['eta'], $a['force'], (string)Auth::user()['name']),
+            ],
+            'maintExtend' => [
+                'auth' => 'admin', 'write' => true, 'maint' => true,
+                'args' => ['min' => ['type' => 'int', 'min' => 5, 'max' => 240, 'opt' => true, 'def' => 30]],
+                'ret' => self::MAINT,
+                'run' => fn(array $a) => Maintenance::extend($a['min']),
+            ],
+            'maintFinish' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false, 'maint' => true,
+                'args' => ['force' => ['type' => 'bool', 'opt' => true, 'def' => false]],
+                'ret' => '{ ok: boolean; off: boolean; checks: ' . self::CHECK . '[]; state: ' . self::MAINT . ' }',
+                'run' => fn(array $a) => Maintenance::finish($a['force']),
+            ],
+            'logClear' => [
+                'auth' => 'admin', 'write' => true, 'maint' => true,
+                'ret' => 'null',
+                'run' => function () {
+                    $p = DATA_DIR . '/error.log';
+                    if (is_file($p)) { $size = (int)filesize($p); @file_put_contents($p, ''); Audit::log('log.clear', null, ['size' => $size]); }
+                    return null;
+                },
+            ],
+            'auditExport' => [
+                'auth' => 'admin',
+                'args' => ['from' => ['type' => 'string', 'max' => 10, 'opt' => true, 'def' => ''], 'to' => ['type' => 'string', 'max' => 10, 'opt' => true, 'def' => ''],
+                    'race_id' => ['type' => 'string', 'max' => 26, 'opt' => true, 'def' => ''], 'format' => ['type' => 'enum', 'values' => ['xlsx', 'csv'], 'opt' => true, 'def' => 'csv']],
+                'ret' => '{ name: string; data: string }',
+                'run' => function (array $a) {
+                    $w = ['1 = 1']; $p = [];
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['from'])) { $w[] = 'a.at >= ?'; $p[] = strtotime($a['from'] . ' 00:00:00'); }
+                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['to'])) { $w[] = 'a.at < ?'; $p[] = strtotime($a['to'] . ' 00:00:00') + 86400; }
+                    if ($a['race_id'] !== '') { $w[] = 'a.race_id = ?'; $p[] = $a['race_id']; }
+                    $rows = [[I18n::t('ax.at'), I18n::t('ax.who'), I18n::t('ax.race'), I18n::t('ax.action'), I18n::t('ax.target'), I18n::t('ax.data')]];
+                    foreach (Db::all('SELECT a.*, u.name AS uname, u.email, r.name AS rname, pn.label AS pin FROM audit a LEFT JOIN users u ON a.actor = \'u:\' || u.id
+                        LEFT JOIN pins pn ON a.actor = \'p:\' || pn.id LEFT JOIN races r ON r.id = a.race_id WHERE ' . implode(' AND ', $w) . ' ORDER BY a.at, a.id LIMIT 100000', $p) as $r)
+                        $rows[] = [date('Y-m-d H:i:s', (int)$r['at']), $r['uname'] !== null ? $r['uname'] . ' <' . $r['email'] . '>' : ($r['pin'] !== null ? 'PIN ' . $r['pin'] : $r['actor']),
+                            (string)$r['rname'], $r['action'], (string)$r['target'], (string)$r['data']];
+                    Audit::log('audit.export', null, ['rows' => count($rows) - 1, 'format' => $a['format']]);
+                    $name = 'zaznam-zmen-' . date('Y-m-d');
+                    return $a['format'] === 'xlsx' ? ['name' => "$name.xlsx", 'data' => base64_encode(Xlsx::build([I18n::t('ax.sheet') => $rows]))]
+                        : ['name' => "$name.csv", 'data' => base64_encode(Xlsx::csv($rows))];
+                },
+            ],
+        ];
+    }
+}
