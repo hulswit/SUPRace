@@ -50,7 +50,9 @@ final class AuditText
         'series.recalc' => ['Přepočet seriálu', 'Series recalculated'], 'series.export' => ['Export seriálu', 'Series export'], 'series.ranking' => ['Seriál v rankingu', 'Series in ranking'],
         'points.create' => ['Nový bodovací systém', 'New point system'], 'points.update' => ['Úprava bodovacího systému', 'Point system edited'], 'points.delete' => ['Smazání bodovacího systému', 'Point system deleted'],
         'points.default' => ['Výchozí bodovací systém', 'Default point system'], 'fed.ranking' => ['Nastavení rankingu', 'Ranking settings'], 'fed.link' => ['Spojení závodníků v seriálech', 'Athletes linked in series'],
-        'ranking.export' => ['Export rankingu', 'Ranking export'], 'ext.import' => ['Import výsledků', 'Results import'], 'ext.delete' => ['Smazání importovaných výsledků', 'Imported results deleted'],
+        'ranking.export' => ['Export rankingu', 'Ranking export'],
+        'rank_request.create' => ['Žádost o započítání do rankingu', 'Ranking request'], 'rank_request.approve' => ['Schválena žádost o ranking', 'Ranking request approved'],
+        'rank_request.reject' => ['Zamítnuta žádost o ranking', 'Ranking request rejected'], 'rank_request.cancel' => ['Zrušena žádost o ranking', 'Ranking request cancelled'], 'ext.import' => ['Import výsledků', 'Results import'], 'ext.delete' => ['Smazání importovaných výsledků', 'Imported results deleted'],
         'racer.login' => ['Přihlášení závodníka', 'Athlete signed in'], 'racer.create' => ['Nový účet závodníka', 'New athlete account'], 'racer.offer' => ['Nabídka účtu po přihlášce', 'Account offered after entry'],
         'racer.link' => ['Propojení účtu se závodníkem', 'Account linked to athlete'], 'racer.link_admin' => ['Propojení účtu správcem', 'Account linked by admin'], 'racer.claim' => ['Žádost o propojení účtu', 'Account link request'],
         'racer.save' => ['Úprava údajů závodníkem', 'Details edited by athlete'], 'racer.consent' => ['Změna souhlasu závodníkem', 'Consent changed by athlete'], 'racer.photo' => ['Fotka z účtu závodníka', 'Photo from athlete account'],
@@ -70,7 +72,7 @@ final class AuditText
         'entry' => ['Přihlášky', 'Entries', ['entry.', 'pay.', 'relay.']],
         'heats' => ['Rozjížďky a harmonogram', 'Heats and schedule', ['heats.', 'schedule.', 'ld.']],
         'persons' => ['Závodníci a kluby', 'Athletes and clubs', ['person.', 'club.', 'racer.', 'coach.', 'club_link.']],
-        'fed' => ['Federace', 'Federation', ['series.', 'points.', 'fed.', 'ranking.', 'ext.']],
+        'fed' => ['Federace', 'Federation', ['series.', 'points.', 'fed.', 'ranking.', 'ext.', 'rank_request.']],
         'admin' => ['Uživatelé a nastavení', 'Users and settings', ['user.', 'org.', 'mail.', 'install', 'import.']],
         'ops' => ['Provoz a zálohy', 'Operations and backups', ['maint.', 'backup.', 'ops.', 'log.', 'audit.']],
     ];
@@ -102,7 +104,7 @@ final class AuditText
         'date_from' => ['Od', 'From'], 'date_to' => ['Do', 'To'], 'country' => ['Země', 'Country'], 'name_en' => ['Název anglicky', 'English name'], 'web' => ['Web', 'Website'],
         'hidden' => ['Skrytý', 'Hidden'], 'short' => ['Zkratka', 'Short name'], 'main' => ['Hlavní seriál', 'Main series'], 'backup_auto' => ['Denní záloha', 'Daily backup'],
         'backup_keep' => ['Počet záloh', 'Backups kept'], 'auto_archive_days' => ['Archivace po dnech', 'Archive after days'], 'cron_lazy' => ['Náhradní spouštění úloh', 'Fallback task runs'],
-        'description' => ['Popis', 'Description'], 'public_url' => ['Web závodu', 'Race website'], 'nation' => ['Stát', 'Country'], 'para_class' => ['Para třída', 'Para class'], 'notif_daily_hour' => ['Hodina denních souhrnů', 'Daily summary hour'], 'stats' => ['Počty', 'Counts'], 'entries' => ['Přihlášek', 'Entries'], 'events_n' => ['Zápisů měření', 'Timing records'],
+        'description' => ['Popis', 'Description'], 'public_url' => ['Web závodu', 'Race website'], 'nation' => ['Stát', 'Country'], 'para_class' => ['Para třída', 'Para class'], 'notif_daily_hour' => ['Hodina denních souhrnů', 'Daily summary hour'], 'place_no' => ['Umístění', 'Place'], 'race' => ['Závod', 'Race'], 'date' => ['Datum', 'Date'], 'stats' => ['Počty', 'Counts'], 'entries' => ['Přihlášek', 'Entries'], 'events_n' => ['Zápisů měření', 'Timing records'],
     ];
 
     /** hodnoty => [cs, en] */

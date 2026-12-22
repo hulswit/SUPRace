@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.13**:
+Verze **2.9.14**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -806,7 +806,18 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   s body vítěze, přihláška, výsledky, odběr kalendáře), **Seriály** (`?serial=…`) a **Ranking** (`?ranking=1`, k datu, stát).
   Výsledky závodu mimo aplikaci: `zavod.php?z=<zkratka>`. Veřejně bez ročníků a členských čísel; v seriálech a rankingu bez souhlasu
   se zveřejněním „Jméno nezveřejněno“. Skryté závody a seriály se nezobrazují.
-- **Žádosti závodníků** o započítání závodu mimo federaci jsou převedené z 0.21 (vidí se na stránce Ranking); formulář přijde s účty závodníků.
+- **Žádosti závodníků o započítání závodu mimo federaci do rankingu (od 2.9.14, jako 0.21):**
+  - **Závodník** v účtu → záložka **Ranking** → **+ Nová žádost**: název závodu, datum (jen v období rankingu, ne v budoucnu), místo, disciplína,
+    kategorie, umístění v kategorii, počet startujících, **výsledková listina** (PDF, JPG nebo PNG do 2,5 MB) nebo **odkaz na výsledky**, poznámka.
+    Stejný závod a disciplínu jde podat jen jednou. V přehledu vidí stav (čeká / schváleno s hodnotou závodu a body / zamítnuto s důvodem)
+    a otevřenou žádost může **zrušit**.
+  - **Správci** přijde upozornění (*nové žádosti*) a úkol na **Přehledu**. **Ranking → Žádosti závodníků**: kdo (ročník, klub, členství, e-mail
+    účtu), závod, disciplína, umístění, **Stáhnout doklad**, odkaz. **Schválit…** – vyberte **závod mimo aplikaci** (navrhne se závod ve stejném
+    termínu s nejpodobnějším názvem) nebo **nový** (název, datum, místo, země, skrytý), **hodnotu závodu** (body vítěze Open / Sport), případně opravte
+    umístění a kategorii a připište poznámku. Výsledek se zapíše do závodu mimo aplikaci, závod se zařadí do rankingu se zadanou hodnotou a závodník
+    dostane upozornění i e-mail s body. **Zamítnout…** vyžaduje důvod (pošle se závodníkovi).
+  - Doklad je ve složce dat `requests/` (z webu nedostupný) a vidí ho jen správce; při zrušení žádosti nebo účtu se smaže. Žádosti převedené z 0.21
+    jsou v seznamu také (jejich doklady zůstaly v datech 0.21).
 
 ## Osoby a kluby (správce)
 
@@ -830,6 +841,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.13 na 2.9.14:** **Žádosti o započítání závodu do rankingu jako v 0.21** – formulář v účtu závodníka (záložka Ranking)
+s výsledkovou listinou nebo odkazem, vyřízení správcem na stránce Ranking (schválení do závodu mimo aplikaci s hodnotou závodu, zamítnutí s důvodem),
+úkol na Přehledu a upozornění. **Databáze se nemění** (údaje žádostí se ukládají do dosavadní tabulky žádostí).
 
 **Z verze 2.9.12 na 2.9.13:** **Upozornění v den závodu jako v 0.21** – závodníkům s účtem nasazení do rozjížďky, „za chvíli startujete“,
 výsledek jízdy s postupem a dojezd v long distance (vždy z potvrzených výsledků); pořadatelům výsledky čekající na potvrzení a kolize zápisů z telefonů.

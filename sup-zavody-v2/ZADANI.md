@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.14 ✅ žádosti o započítání do rankingu jako 0.21
 - 2.9.13 ✅ upozornění v den závodu jako 0.21
 - 2.9.12 ✅ veřejný web: kalendář a logo jako 0.21
 - 2.9.11 ✅ tabule jako 0.21
@@ -60,6 +61,20 @@ Přehled verzí:
 
 
 
+
+## 2.9.14 (22. 12. 2026) – žádosti o započítání do rankingu jako 0.21
+
+- Nový `app/src/Fed/RankRequests.php` (podle 0.21 Race\RankRequests): create (kontroly: období rankingu, ne budoucí, disciplína, kategorie Open / Sport / Děti /
+  ParaSup, pohlaví osoby, umístění ≤ startujících, soubor nebo odkaz http(s), duplicita datum + disciplína), storeFile (PDF / JPG / PNG podle obsahu, ≤ 2,5 MB,
+  `DATA_DIR/requests/` s .htaccess), view / ofPerson / admin (návrh závodu ± 1 den a similar_text), file, approve (závod mimo aplikaci vybraný nebo nový – skrytý,
+  stav proběhl; ext_results + ext_imports „žádost závodníka“, rank_on + rank_open / rank_sport + rank_mode fixed, Series::recalcRace, Seeding::upcoming),
+  reject (důvod povinný), cancel, forgetAccount (Racers::delete).
+- Údaje v `rank_requests.data` (JSON; account_id, file…) – bez migrace. Stav open / approved / rejected / cancelled / dropped (převedené `new` = otevřená).
+- Nový `app/src/Api/RankReqApi.php`: racerRankReqs, racerRankReqCreate (limit 20 / h), racerRankReqCancel, rankReqs, rankReqFile, rankReqApprove, rankReqReject (správce).
+- Upozornění: správcům admin_req (`rr:<id>`), závodníkovi account + e-mail (`rrd:<id>`). Úkol `rank_requests` na přehledu federace. Záznam změn rank_request.*.
+- Sloučení osob přesune i žádosti a výsledky mimo aplikaci.
+- Frontend: `web/web/rankreq.tsx` (účet → Ranking, `#/ranking`), `web/admin/rankreq.tsx` (Ranking → Žádosti závodníků).
+- Testy: `zz_zadosti_test.php`; e2e k-ucty (formulář, doklad ke stažení, schválení).
 
 ## 2.9.13 (22. 12. 2026) – upozornění v den závodu jako 0.21
 

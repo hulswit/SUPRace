@@ -76,6 +76,11 @@ final class Calendar
         $today = date('Y-m-d');
         $T = [];
         $add = function (string $kind, string $level, string $title, array $items) use (&$T) { if ($items) $T[] = ['kind' => $kind, 'level' => $level, 'title' => $title, 'items' => $items]; };
+        // 2.9.14: žádosti závodníků o započítání závodu do rankingu
+        $add('rank_requests', 'warn', 'Žádosti o započítání do rankingu', array_map(function ($q) {
+            $o = json_decode((string)$q['data'], true) ?: [];
+            return ['id' => $q['id'], 'text' => trim(($q['last_name'] ?? '') . ' ' . ($q['first_name'] ?? '')) . ' – ' . ($o['race_name'] ?? '') . ' (' . ($o['date_from'] ?? '') . ', ' . ($o['disc'] ?? '') . ')', 'link' => 'fed/ranking'];
+        }, Db::all("SELECT q.id, q.data, p.first_name, p.last_name FROM rank_requests q LEFT JOIN persons p ON p.id = q.person_id WHERE q.status IN ('open', 'new') ORDER BY q.created_at")));
         // závody mimo aplikaci po termínu bez výsledků
         $add('ext_results', 'warn', 'Závody mimo aplikaci čekají na výsledky', array_map(fn($r) => ['id' => $r['id'], 'text' => $r['name'] . ' (' . $r['date_from'] . ')', 'link' => 'race/' . $r['id']],
             Db::all("SELECT r.id, r.name, r.date_from FROM races r WHERE r.external = 1 AND r.status <> 'archive' AND COALESCE(r.date_to, r.date_from) < ?

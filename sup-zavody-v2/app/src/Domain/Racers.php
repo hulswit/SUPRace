@@ -450,6 +450,7 @@ final class Racers
         }
         Db::exec("UPDATE person_changes SET status = 'dropped', resolved_at = ? WHERE account_id = ? AND status = 'open'", [time(), $acc['id']]);
         Audit::log('racer.delete', $acc['id'], ['email' => $acc['email'], 'person' => $pid, 'by' => $by]);
+        \Sup\Fed\RankRequests::forgetAccount((string)$acc['id']);   // 2.9.14: doklady žádostí o ranking
         Notify::forget('racer', (string)$acc['id']);   // 2.9.6: zařízení, volby a zvoneček
         Db::exec('DELETE FROM racer_accounts WHERE id = ?', [$acc['id']]);
     }
