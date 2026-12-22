@@ -38,7 +38,7 @@ ol{padding-left:1.2em}li{margin:.35em 0}.muted{color:#64748b;font-size:14px}
 <p><b>Foto finiš přímo v telefonu.</b> Telefon na stativu natočí dojezd zpomaleně (až 480 snímků/s), sám složí pás foto finiše
 a hned ho pošle k rozjížďce do administrace – bez nošení videa k počítači. Video zůstává v telefonu. Přihlašuje se PINem časomíry.</p>
 <?php if ($size): ?>
-<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.6, <?= $size ?>)</a>
+<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.7, <?= $size ?>)</a>
 <?php else: ?>
 <p class="warn">Aplikace na serveru chybí.</p>
 <?php endif; ?>
@@ -50,7 +50,8 @@ a hned ho pošle k rozjížďce do administrace – bez nošení videa k počít
 <li>Stáhněte aplikaci a otevřete stažený soubor. Telefon se zeptá, jestli smí prohlížeč instalovat aplikace – povolte
 (aplikace není z Obchodu Play; Play Protect může upozornit na neznámou aplikaci → <i>Přesto nainstalovat</i>).</li>
 <li>Vraťte se sem a klepněte na <b>Propojit aplikaci s tímto webem</b> – aplikace si uloží adresu a ověří hodiny.</li>
-<li>V aplikaci <b>Přihlásit PINem</b> (PIN časomíry závodu), vyberte rozjížďku a <b>Zapnout kameru</b>.</li>
+<li>V aplikaci <b>Přihlásit PINem</b> (PIN časomíry závodu) a <b>📷 Otevřít kameru</b> – obraz přes celou obrazovku, otáčí se s telefonem;
+rozjížďku vyberete nahoře.</li>
 <li>Body <b>A</b> a <b>B</b> čáry přetáhněte na cílové bóje. Před dojezdem <b>⏺ Natáčet</b>, po dojezdu <b>⏹ Zastavit</b> – za pár sekund je pás
 v administraci u rozjížďky (📷 Foto finiš).</li>
 <li><b>🔧 Test telefonu</b> v aplikaci ověří, co telefon umí (snímky/s, hodiny).</li>

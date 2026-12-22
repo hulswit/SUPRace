@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.31**:
+Verze **2.9.32**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -631,8 +631,9 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   Změna zpomalení zruší srovnání času – čas srovnejte až po ní. Nová čára smaže dosavadní pás foto finiše.
 - **📱 Foto finiš v aplikaci pro Android** (od 2.9.31): telefon na stativu natočí dojezd zpomaleně (např. 1280×720 · 480 snímků/s), sám složí
   pás foto finiše z každého snímku a pošle ho k rozjížďce – bez nošení videa k počítači. Postup: v aplikaci **Přihlásit PINem** (PIN časomíry),
-  vybrat rozjížďku, **Zapnout kameru**, v náhledu přetáhnout body **A** a **B** na cílové bóje (│ ─ předvolby, ↻ otočí obraz, když telefon leží
-  jinak), před dojezdem **⏺ Natáčet**, po dojezdu **⏹ Zastavit** (nejvýš 20 s). Telefon pás složí (asi 1,6× déle, než trval záznam) a pošle;
+  zvolit kameru a **📷 Otevřít kameru** – obraz přes celou obrazovku, otáčí se s telefonem (od 2.9.32). Nahoře rozjížďka (⟳ obnoví seznam)
+  a přesnost hodin, v obraze přetáhnout body **A** a **B** na cílové bóje, dole │ ─ (čára přes střed), ↻ (pootočí obraz, kdyby ho telefon
+  otočil špatně) a velké tlačítko **⏺** před dojezdem / **⏹** po dojezdu (nejvýš 20 s). Telefon pás složí (asi 1,6× déle, než trval záznam) a pošle;
   v administraci je pak u rozjížďky v **📷 Foto finiš** (a v 📹 Videa z cíle jako *📱 foto finiš z aplikace*) – značky, návrh pořadí, Použít jako jindy.
   Časy sloupců jsou serverové (aplikace srovná hodiny proti serveru). Bez rozjížďky (nebo bez přihlášení) se pás spáruje v administraci,
   resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů) – nahrání na vyžádání přijde později.
@@ -963,6 +964,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.31 na 2.9.32:** Aplikace SUP Fotofiniš 0.7: kamera přes celou obrazovku s ovládáním nad obrazem, obraz se otáčí s telefonem.
+Aplikaci v telefonu stáhněte znovu. **Databáze se nemění.**
 
 **Z verze 2.9.30 na 2.9.31:** **Foto finiš v aplikaci pro Android** (aplikace 0.6): přihlášení PINem časomíry, výběr rozjížďky, čára v náhledu,
 ⏺ / ⏹ ručně, pás z každého snímku (až 480 snímků/s) se sám odešle k rozjížďce. V administraci se pás bez videa zobrazí s krokováním po

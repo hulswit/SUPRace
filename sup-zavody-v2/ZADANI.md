@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.32 ✅ aplikace 0.7 – kamera přes celou obrazovku, otáčení s telefonem
 - 2.9.31 ✅ foto finiš v aplikaci pro Android (krok 2) – pás z telefonu rovnou k rozjížďce
 - 2.9.30 ✅ aplikace pro Android 0.5 – pás z dekódovaného videa, pokus o přímé čtení snímků
 - 2.9.29 ✅ aplikace pro Android 0.4 – snímky přes OpenGL, pás foto finiše v telefonu
@@ -78,6 +79,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.32 (22. 12. 2026) – aplikace pro Android 0.7: kamera přes celou obrazovku
+
+- Zadání: „Aplikace neragule na otáčení telefonu, aby i video otočila správně. Ovládání je těžkopádné. Video přes celé a ovládací prvky nad ním.“
+- `CamActivity` (fullSensor, configChanges – kamera se při otočení nerestartuje; celá obrazovka, immersive): `LineView` přes celou plochu
+  (`fill`), nahoře poloprůhledná lišta ✕ / rozjížďka (bílý text) / ⟳ / hodiny, dole stav, Odeslat znovu, hotový pás (klepnutím skrýt)
+  a │ ─ ↻ + kulaté ⏺ / ⏹ s časem. Otočení obrazu = (360 − otočení displeje + ruční ↻) % 360, `DisplayListener` hlídá i otočení o 180°.
+  Kamera se zavře v onPause, otevře v onResume.
+- `Finish` = úvodní část (PIN, volba kamery, 📷 Otevřít kameru, upozornění na neodeslaný pás); `Finish.Store` sdílí spojení a neodeslaný
+  pás; `CamActivity.sendPending` odešle i po přihlášení na úvodní obrazovce.
 
 ## 2.9.31 (22. 12. 2026) – foto finiš v aplikaci pro Android (krok 2)
 

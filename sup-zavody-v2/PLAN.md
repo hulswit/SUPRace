@@ -63,6 +63,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.29 Android aplikace 0.4** ✅ | Snímky přes OpenGL a z kodéru, pás foto finiše v telefonu | Podle testu 0.3 |
 | **2.9.30 Android aplikace 0.5** ✅ | Pás z dekódovaného videa (každý snímek), pokus o přímé čtení | Podle testu 0.4 |
 | **2.9.31 Android aplikace – krok 2: foto finiš v telefonu** ✅ | PIN, rozjížďka, čára, ⏺ / ⏹, pás z každého snímku → rozjížďka | Nové |
+| **2.9.32 Android aplikace 0.7** ✅ | Kamera přes celou obrazovku, ovládání nad obrazem, otáčení s telefonem | Úprava |
 | **Android aplikace – další** | Video na vyžádání, automatické spouštění, zoom | Podle zkušeností z 2.9.31 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |
