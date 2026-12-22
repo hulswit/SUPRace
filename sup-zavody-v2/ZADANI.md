@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.42 ✅ dojetá rozjížďka čekající na potvrzení není veřejně „Na vodě“
 - 2.9.41 ✅ seriál na veřejném webu – jedna tabulka, přepínač kategorií jako v administraci
 - 2.9.40 ✅ oprava oseknuté grafiky za názvem organizace na veřejném webu
 - 2.9.39 ✅ seriál v administraci – jedna tabulka, přepínač kategorií i s podkategoriemi
@@ -88,6 +89,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.42 (22. 12. 2026) – rozjížďka čekající na potvrzení
+
+Požadavek: „Pokud má sprint nebo technical nastavené měření času a rozjížďka se odstartuje a všem se zapíší časy, je v administraci označena jako
+dojetá (zapsáno). Na veřejném webu zůstává jako na vodě.“
+
+Příčina: výsledky z mobilní časomíry se veřejně ukazují až po potvrzení (2.8.17); start potvrzení nepotřebuje, takže rozjížďka veřejně visela „na vodě“.
+
+- veřejná data rozjížďky mají `wait` = v časomíře dojetá, výsledek čeká na potvrzení (bez výsledků); částečně dojetá zůstává „Na vodě“
+- veřejný web a tabule: „Dojeto – čeká na potvrzení“, rozjížďka se nepočítá jako na vodě ani na řadě
+- administrace → Rozjížďky: u dojeté rozjížďky čekající na potvrzení „⚠ potvrdit“ místo ✓
+- test `potvrzeni` 2.9.42
 
 ## 2.9.41 (22. 12. 2026) – seriál na veřejném webu jako v administraci
 

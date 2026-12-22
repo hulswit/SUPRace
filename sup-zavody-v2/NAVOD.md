@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.41**:
+Verze **2.9.42**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,11 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.41 na 2.9.42:** Měřená rozjížďka (sprint, technical), kterou časomíra odstartovala a zapsala všem dojezdy, se na veřejném webu
+a na tabuli už neukazuje jako „Na vodě“, ale „Dojeto – čeká na potvrzení“ (výsledky se zveřejní po potvrzení v Zápisu výsledků) a na řadě je další
+rozjížďka. V administraci v Rozjížďkách má taková rozjížďka místo ✓ značku „⚠ potvrdit“. Potvrzování lze vypnout ve Výsledcích → Nastavení.
+**Databáze se nemění.**
 
 **Z verze 2.9.40 na 2.9.41:** Veřejný web → Seriály: stejně jako v administraci jedna tabulka a přepínač kategorií (i podkategorie, kurzívou,
 s počtem lidí); Celkově / disciplína zůstává. **Databáze se nemění.**
