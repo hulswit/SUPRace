@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.22 ✅ přiblížení kamery v cíli (širokoúhlý / teleobjektiv přes zoom)
 - 2.9.21 ✅ úloha telefonu u rozjížděk (start / cíl / obojí), Velké / Malé u Dojezdu i bez startu
 - 2.9.20 ✅ přesné hodiny časomíry (start a cíl na dvou telefonech)
 - 2.9.19 ✅ otáčení telefonu v nainstalované časomíře jako 0.21
@@ -68,6 +69,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.22 (22. 12. 2026) – přiblížení kamery
+
+- Zadání: vybrat zadní objektiv (hlavní / tele / širokoúhlý); zvolena varianta přes přiblížení (zoom), ne výběr zařízení.
+- `camera.tsx`: `cfg.zoom` (0 = nenastavovat), po `getUserMedia` `initZoom()` – `track.getCapabilities().zoom` → `C.zoomCap`, uložený zoom se použije;
+  `setZoom(z)` = `applyConstraints({ advanced: [{ zoom }] })`, zaokrouhlení na krok, uložení skutečné hodnoty z `getSettings()`, po změně objektivu
+  přepočet plátna (mimo nahrávání). Změna přední / zadní kamery zoom vynuluje.
+- ⚙ Kamera: `ZoomField` – posuvník (do 10×), rychlé volby 0,5 / 1 / 2 / 3 / 5× v rozsahu telefonu, nápověda; bez kamery / bez podpory jen text.
+- e2e l-kamera: pole Přiblížení v nastavení (falešná kamera zoom nemá → hláška).
 
 ## 2.9.21 (22. 12. 2026) – úloha telefonu u rozjížděk
 

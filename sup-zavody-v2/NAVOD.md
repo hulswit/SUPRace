@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.21**:
+Verze **2.9.22**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -576,6 +576,11 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
 - **Kde videa leží:** ve složce s daty mimo web (`video/<závod>/`, zakázaná pro web). Přehraje je jen pořadatel a rozhodčí závodu a PIN časomíry
   toho závodu (`video.php` s kontrolou přihlášení). Do záloh, exportů ani offline balíčku se nedostanou. Jedno video nejvýš 300 MB a 10 minut.
 - **Telefony:** Android (Chrome) i iPhone (Safari, iOS 15 a novější).
+- **Přiblížení a objektiv** (od 2.9.22): v ⚙ Kamera po zapnutí kamery posuvník **Přiblížení** a rychlé volby (0,5× / 1× / 2× / 3× / 5× – jen ty,
+  které telefon umí). Na telefonech s více zadními objektivy se pod 1× přepne na **širokoúhlý**, nad 2–3× na **teleobjektiv** (jako v aplikaci
+  Fotoaparát). Volba se pamatuje v telefonu. Pro cíl je nejlepší **1×** (hlavní kamera – nejvíc světla, nejvíc snímků/s); širokoúhlý ohýbá okraje
+  obrazu, cílovou čáru pak mějte uprostřed; teleobjektiv se hodí jen při dobrém světle, když telefon stojí daleko od bójí. Přiblížení umí hlavně
+  Chrome na Androidu; kde ho telefon nebo prohlížeč nenabízí (často iPhone), ukáže se *přiblížení nenabízí*.
 - **Otáčení telefonu** (od 2.9.19 i v nainstalované časomíře, jako 0.21.34): časomíra se otáčí s telefonem – na šířku má kamera obraz přes
   celou výšku a ovládání vpravo, ostatní pohledy se roztáhnou do šířky. Má-li telefon zamčené otáčení obrazovky, pohled Kamera se podle
   naklonění otočí sám (i s okny nastavení). Kdo má časomíru nainstalovanou z dřívější verze, musí ji **odinstalovat a nainstalovat znovu**
@@ -937,6 +942,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.21 na 2.9.22:** **Přiblížení kamery v cíli** (⚙ Kamera) – posuvník a rychlé volby, přepnutí na širokoúhlý objektiv
+nebo teleobjektiv, kde to telefon umí. Časomíru v telefonech obnovte. **Databáze se nemění.**
 
 **Z verze 2.9.20 na 2.9.21:** **Úloha telefonu u rozjížděk** – Start i cíl / Jen start / Jen cíl; přepínač **Velké / Malé** u tlačítka Dojezd
 i před startem (dřív chyběl, když startoval jiný telefon). Časomíru v telefonech obnovte. **Databáze se nemění.**
