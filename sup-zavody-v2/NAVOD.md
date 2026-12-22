@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.11**:
+Verze **2.9.12**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -652,6 +652,10 @@ Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, M
 - **Podkategorie a celkové pořadí:** nejmenší počet závodníků pro vyhlášení podkategorie (0 = nevyhlašovat), vnořené podkategorie,
   celkové pořadí ze zvolených disciplín (body za místa, při shodě rozhoduje disciplína s vyšší vahou). Převzato z 0.21.
 - **Kalendář:** `ics.php` pro odběr všech zveřejněných závodů (Google / Apple kalendář), `ics.php?z=<zkratka>` jeden závod.
+  Ve veřejném kalendáři tlačítko **📅 Odebírat kalendář** (adresa ke zkopírování, Otevřít v kalendáři, návod pro Google, Apple a Outlook)
+  a u každého závodu 📅 **detail** s přidáním do Google kalendáře a stažením .ics (od 2.9.12).
+- **Logo** organizace: Nastavení → Organizace → Logo (PNG, JPG, WEBP, GIF nebo SVG do 1 MB). Zobrazí se v hlavičce administrace,
+  veřejného webu a na tabuli. SVG se skripty, obsluhou událostí nebo odkazy ven se odmítne; soubor je ve složce dat `uploads/`.
 
 Co je veřejně vidět: jméno, klub a stát jen se souhlasem se zveřejněním, jinak jen startovní číslo; ročník, kontakty a poznámky nikdy.
 Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by věk), jeho umístění se ale počítá.
@@ -787,7 +791,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   kategorie a pohlaví v jednom sloupci, pořadí dopočte z celkového pořadí nebo času), **Náhled** s napojením na osoby (✓ v evidenci,
   ⚠ podobné jméno – vyberte osobu, nová osoba) a body v seriálech, **Uložit výsledky** nahradí jen disciplíny ze souboru.
   Dále uložené výsledky po disciplínách (*Smazat* disciplínu), export (Excel ve formátu importu), historie importů, *Smazat závod*.
-- **Veřejně:** `zavod.php` = kalendář federace se záložkami **Závody** (nadcházející / proběhlé / vše, sezóna, seriál, hledání, štítky seriálů
+- **Veřejně:** `zavod.php` = kalendář federace se záložkami **Závody** (nadcházející / proběhlé / vše, sezóna, seriál, země, disciplíny, hledání,
+  závody po měsících, malý kalendář s tečkami ve dnech závodů – klepnutím se závod v seznamu zvýrazní, pruh **Živě** a **Právě dojeto**
+  u dnes probíhajícího závodu, štítky seriálů
   s body vítěze, přihláška, výsledky, odběr kalendáře), **Seriály** (`?serial=…`) a **Ranking** (`?ranking=1`, k datu, stát).
   Výsledky závodu mimo aplikaci: `zavod.php?z=<zkratka>`. Veřejně bez ročníků a členských čísel; v seriálech a rankingu bez souhlasu
   se zveřejněním „Jméno nezveřejněno“. Skryté závody a seriály se nezobrazují.
@@ -815,6 +821,12 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.11 na 2.9.12:** **Kalendář jako v 0.21** – závody po měsících, filtr země a disciplín, malý měsíční kalendář vedle seznamu,
+okno **Odebírat kalendář** (adresa ics, otevření v kalendáři, návod Google / Apple / Outlook), detail závodu s přidáním do Google kalendáře a .ics,
+pruh **Živě** a **Právě dojeto** pro dnes probíhající závod. **Logo organizace** (Nastavení → Organizace) v hlavičce administrace,
+veřejného webu a na tabuli – logo z 0.21 se nepřevádí (byl to soubor), nahrajte ho znovu. Nový soubor `public/logo.php`.
+**Databáze se nemění.**
 
 **Z verze 2.9.10 na 2.9.11:** **Tabule jako v 0.21** – rozjížďky ve třech sloupcích (připravuje se, na startu, právě dojeto s postupem),
 long distance s vlnami a čísly na trati, **jen výsledky** v rozložení A / B se střídáním a skokem na nové výsledky, ovládání myší, barvy organizace.

@@ -19,7 +19,7 @@ use Sup\Ops\Offline;
 final class SystemApi
 {
     public const ME = '{ kind: "user" | "pin" | null; csrf: string; user: { id: string; email: string; name: string; role: "admin" | "organizer" | "judge" | "coach"; lang: "cs" | "en" } | null; race: { id: string; slug: string; name: string } | null }';
-    private const ORG = '{ name: string; color: string; ink: string; accent: string; langs: ("cs" | "en")[] }';
+    private const ORG = '{ name: string; color: string; ink: string; accent: string; langs: ("cs" | "en")[]; logo: string }';
 
     public static function fns(): array
     {
@@ -97,10 +97,27 @@ final class SystemApi
                     if (!preg_match('/^#[0-9a-fA-F]{6}$/', $a['color'])) throw new ApiError('VALIDATION', '', ['color' => I18n::t('val.type', ['f' => 'color'])]);
                     if (!preg_match('/^#[0-9a-fA-F]{6}$/', $a['accent'])) throw new ApiError('VALIDATION', '', ['accent' => I18n::t('val.type', ['f' => 'accent'])]);
                     $langs = array_values(array_unique(['cs', ...$a['langs']]));
-                    Config::set('org', ['name' => $a['name'], 'color' => strtolower($a['color']), 'accent' => strtolower($a['accent']), 'langs' => $langs]);
+                    Config::set('org', ['name' => $a['name'], 'color' => strtolower($a['color']), 'accent' => strtolower($a['accent']), 'langs' => $langs] + array_intersect_key(Config::get('org', []), ['logo' => 1]));
                     Audit::log('org.save', null, ['name' => $a['name'], 'color' => $a['color'], 'accent' => $a['accent'], 'langs' => $langs]);
                     return Org::public();
                 },
+            ],
+            // 2.9.12: logo organizace (hlavička administrace, tabule, veřejné stránky)
+            'orgLogo' => [
+                'auth' => 'admin', 'write' => true,
+                'args' => ['data' => ['type' => 'string', 'max' => 1500000]],
+                'ret' => self::ORG,
+                'run' => function (array $a) {
+                    $err = Org::saveLogo($a['data']);
+                    if ($err !== '') throw new ApiError('VALIDATION', I18n::t($err), ['logo' => I18n::t($err)]);
+                    Audit::log('org.logo', null, ['logo' => 'nahráno', 'size' => (int)filesize(Org::logoPath())]);
+                    return Org::public();
+                },
+            ],
+            'orgLogoDelete' => [
+                'auth' => 'admin', 'write' => true,
+                'ret' => self::ORG,
+                'run' => function () { Org::deleteLogo(); Audit::log('org.logo', null, ['logo' => 'odebráno']); return Org::public(); },
             ],
             'maintenance' => [
                 'auth' => 'admin', 'write' => true, 'maint' => true,

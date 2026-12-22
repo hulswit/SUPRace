@@ -16,7 +16,7 @@ final class AuditText
         'login' => ['Přihlášení', 'Signed in'], 'login.pin' => ['Přihlášení PINem časomíry', 'Signed in with timing PIN'],
         'user.new' => ['Nový uživatel', 'New user'], 'user.save' => ['Úprava uživatele', 'User edited'], 'user.me' => ['Úprava vlastního účtu', 'Own account edited'],
         'user.password' => ['Změna hesla', 'Password changed'],
-        'org.save' => ['Nastavení organizace', 'Organisation settings'], 'mail.settings' => ['Nastavení e-mailů', 'E-mail settings'], 'mail.test' => ['Zkušební e-mail', 'Test e-mail'],
+        'org.save' => ['Nastavení organizace', 'Organisation settings'], 'org.logo' => ['Logo organizace', 'Organisation logo'], 'mail.settings' => ['Nastavení e-mailů', 'E-mail settings'], 'mail.test' => ['Zkušební e-mail', 'Test e-mail'],
         'fed.settings' => ['Nastavení federace', 'Federation settings'], 'ops.settings' => ['Nastavení plánovaných úloh', 'Scheduled task settings'],
         'maint.on' => ['Zapnutí údržby', 'Maintenance on'], 'maint.off' => ['Vypnutí údržby', 'Maintenance off'], 'maint.extend' => ['Prodloužení údržby', 'Maintenance extended'],
         'backup.create' => ['Záloha databáze', 'Database backup'], 'backup.delete' => ['Smazání zálohy', 'Backup deleted'], 'backup.restore' => ['Obnova databáze ze zálohy', 'Database restored from backup'],

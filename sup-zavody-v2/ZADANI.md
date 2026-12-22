@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.12 ✅ veřejný web: kalendář a logo jako 0.21
 - 2.9.11 ✅ tabule jako 0.21
 - 2.9.10 ✅ veřejný web: živě a rozjížďky jako 0.21
 - 2.9.9 ✅ veřejný web: výsledky jako 0.21
@@ -58,6 +59,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.12 (22. 12. 2026) – kalendář a logo jako 0.21
+
+- `web/web/fed.tsx` Races: hlavičky měsíců (u proběhlých sezóna), filtr země (`#cal-cn`) a disciplín (`#cal-disc`, více najednou),
+  MiniCal (`#calmini`, tečky ve dnech se závody podle filtrů kromě času, seriál = zvýrazněná tečka, klepnutí → posun a zvýraznění závodu),
+  okno Odebírat kalendář (`#cal-sub`, `#icsurl`, webcal:, návod Google / Apple / Outlook), detail závodu (📅, Google kalendář, `ics.php?z=`),
+  CalLive (pruh Živě a karta Právě dojeto pro dnešní závod; jména jen se souhlasem – jinak „Jméno nezveřejněno“), prázdný stav s odkazem na proběhlé a zrušením filtrů.
+- Logo: `Org::saveLogo/deleteLogo/logoUrl`, soubor `DATA_DIR/uploads/logo.<ext>`, Config org['logo']; API `orgLogo`, `orgLogoDelete` (správce, záznam `org.logo`),
+  `orgSave` logo zachová; `public/logo.php` s CSP `default-src 'none'`, nosniff. SVG s `<script`, `foreignObject`, `on…=`, `javascript:`, `ENTITY`
+  nebo odkazem ven se odmítne. Logo v hlavičce administrace, veřejného webu (`.plogo`) a tabule (`.bd-logo`).
+- Logo z 0.21 se nepřevádí (soubor mimo databázi) – nahraje se znovu.
+- Testy: `zz_logo_test.php`; e2e i-federace kontroluje malý kalendář a okno odběru.
 
 ## 2.9.11 (22. 12. 2026) – tabule jako 0.21
 

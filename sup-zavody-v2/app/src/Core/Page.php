@@ -40,7 +40,7 @@ final class Page
         // motiv zvolený v zařízení (cookie nastavuje přepínač motivu) – třída hned v HTML, aby stránka neproblikla
         $th = (string)($_COOKIE['sup2-theme'] ?? '');
         $cls = in_array($th, ['light', 'dark'], true) ? ' class="theme-' . $th . '"' : '';
-        $boot += ['version' => APP_VERSION, 'entry' => $entry, 'org' => array_intersect_key($org, array_flip(['name', 'color', 'accent']))];
+        $boot += ['version' => APP_VERSION, 'entry' => $entry, 'org' => array_intersect_key($org, array_flip(['name', 'color', 'accent', 'logo']))];
         $v = rawurlencode(APP_VERSION);
         $e = fn(string $s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $json = json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
