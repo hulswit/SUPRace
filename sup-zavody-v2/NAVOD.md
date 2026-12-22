@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.29**:
+Verze **2.9.30**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -956,6 +956,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.29 na 2.9.30:** Aplikace SUP Fotofiniš 0.5: kodér videa potvrdil plných 480 snímků/s (720p) a 240 (1080p), náhled do aplikace
+ale Xiaomi omezuje na 60. Pás foto finiše se proto skládá z natočeného videa – telefon ho po zkoušce dekóduje snímek po snímku (ukáže,
+jak dlouho to trvá). Pokus *Přímé čtení snímků* (Android 10+) zkusí snímky číst bez kódování. Aplikaci stáhněte znovu. **Databáze se nemění.**
 
 **Z verze 2.9.28 na 2.9.29:** Aplikace SUP Fotofiniš 0.4: snímky počítá tam, kde opravdu přicházejí (do aplikace a z kodéru videa) –
 telefon Xiaomi hlásil jen každý 4. snímek, i když snímal 240 snímků/s. Po zkoušce ukáže **pás foto finiše** ze středové čáry obrazu

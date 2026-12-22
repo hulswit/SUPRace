@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.30 ✅ aplikace pro Android 0.5 – pás z dekódovaného videa, pokus o přímé čtení snímků
 - 2.9.29 ✅ aplikace pro Android 0.4 – snímky přes OpenGL, pás foto finiše v telefonu
 - 2.9.28 ✅ aplikace pro Android 0.3 – zkouška se nezasekne, průběh a diagnostika
 - 2.9.27 ✅ aplikace pro Android 0.2 – zkouška s kodérem videa, kratší expozice
@@ -76,6 +77,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.30 (22. 12. 2026) – aplikace pro Android 0.5
+
+- Výsledky 0.4 (Xiaomi): 720p480 – z kodéru 480,9 snímků/s (po 2,08 ms, nic nevynecháno, 1930 snímků), náhled do aplikace (OpenGL) jen 60;
+  1080p240 – z kodéru 236,6 (12 vynecháno, mezera až 37,5 ms), náhled 58,4. Expozice 1/490 s při 480. → plnou rychlost dostává jen záznamový
+  výstup (kodér), náhled telefon omezuje na obnovovací frekvenci displeje. Nejlepší volba: 1280×720 · 480.
+- 0.5: kodér ukládá zakódované snímky (do 150 MB) a výstupní formát; po snímání (`afterCapture`, mimo vlákna kamery) se kamera zastaví
+  a video se dekóduje (MediaCodec → plocha GlStrip, další snímek až po zpracování předchozího – semafor `avail`) → pás z každého snímku,
+  výpis „po dekódování“ a doba dekódování (kolikrát pomaleji než skutečnost). Pojistka po snímání 120 s.
+- Pokus „Přímé čtení snímků“ (API 29+): `ImageReader.newInstance(w, h, YUV_420_888, 12, VIDEO_ENCODE | CPU_READ_OFTEN)` reflexí jako záznamový
+  výstup místo kodéru; středový sloupec z rovin Y/U/V → RGBA. Pokud ho telefon přijme a dá plnou rychlost, odpadne kódování i dekódování.
+- Pás: přednost přímé čtení → dekódované video → náhled.
 
 ## 2.9.29 (22. 12. 2026) – aplikace pro Android 0.4
 
