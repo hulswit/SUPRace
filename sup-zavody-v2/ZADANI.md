@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.41 ✅ seriál na veřejném webu – jedna tabulka, přepínač kategorií jako v administraci
 - 2.9.40 ✅ oprava oseknuté grafiky za názvem organizace na veřejném webu
 - 2.9.39 ✅ seriál v administraci – jedna tabulka, přepínač kategorií i s podkategoriemi
 - 2.9.38 ✅ aplikace 0.13 – upozornění na telefon s pomalým zpomaleným snímáním
@@ -87,6 +88,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.41 (22. 12. 2026) – seriál na veřejném webu jako v administraci
+
+- Zadání: „Na veřejném webu – Seriály stejné filtrování jako v administraci.“
+- `Tables` (web/web/fed.tsx): skupina a Celkově / disciplína beze změny, pod tím `#ser-cls` – tlačítka kategorií (i podkategorie `subs`
+  z publicSeries, kurzívou `.chip.segsub`, s počtem řádků), jedna tabulka `#ser-table`; prázdná kategorie „Zatím nikdo.“
+- e2e: veřejná záložka Seriály – jedna tabulka s vítězem.
 
 ## 2.9.40 (22. 12. 2026) – oprava hlavičky veřejného webu
 
