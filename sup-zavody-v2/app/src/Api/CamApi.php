@@ -123,7 +123,7 @@ final class CamApi
                     'started_at' => ['type' => 'int', 'min' => 0], 'ended_at' => ['type' => 'int', 'min' => 0], 'frames' => ['type' => 'any'],
                     'fps' => ['type' => 'int', 'min' => 0, 'max' => Camera::APP_MAX_FPS, 'opt' => true, 'def' => 0],
                     'width' => ['type' => 'int', 'min' => 0, 'max' => 8000, 'opt' => true, 'def' => 0], 'height' => ['type' => 'int', 'min' => 0, 'max' => 8000, 'opt' => true, 'def' => 0],
-                    'line' => ['type' => 'any', 'opt' => true, 'null' => true, 'def' => null]]],
+                    'line' => ['type' => 'any', 'opt' => true, 'null' => true, 'def' => null], 'events' => ['type' => 'any', 'opt' => true, 'def' => []]]],
                     'start_id' => ['type' => 'ulid', 'opt' => true, 'null' => true, 'def' => null],
                     'mime' => ['type' => 'string', 'max' => 40], 'b64' => ['type' => 'string', 'max' => 4_000_000]],
                 'ret' => '(' . self::CLIP . ' & { heat: string })',
@@ -148,12 +148,13 @@ final class CamApi
             'camHeats' => [
                 'auth' => 'race', 'pin' => true,
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ id: string; label: string; done: boolean; clips: number[]; man: boolean }[]',
+                'ret' => '{ id: string; label: string; done: boolean; clips: number[]; man: boolean; at: number | null }[]',
                 'run' => function (array $a) {
                     $p = Camera::program(self::race($a['race_id']))['starts'];
                     $out = [];
                     foreach (HeatsApi::states(self::race($a['race_id'])) as $H) foreach ($H['starts'] as $s)
-                        $out[] = ['id' => $s['id'], 'label' => $p[$s['id']]['label'] ?? $s['name'], 'done' => (bool)$s['done'], 'clips' => $p[$s['id']]['clips'] ?? [], 'man' => (bool)($p[$s['id']]['man'] ?? false)];
+                        $out[] = ['id' => $s['id'], 'label' => $p[$s['id']]['label'] ?? $s['name'], 'done' => (bool)$s['done'], 'clips' => $p[$s['id']]['clips'] ?? [], 'man' => (bool)($p[$s['id']]['man'] ?? false),
+                            'at' => $s['at'] !== null ? (int)$s['at'] : null];   // 2.9.34: start rozjížďky – automatické natáčení v aplikaci
                     return $out;
                 },
             ],

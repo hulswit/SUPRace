@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.34 ✅ aplikace 0.9 – zoom, automatické natáčení podle startu, průjezdy jako značky
 - 2.9.33 ✅ aplikace 0.8 – náhled přes TextureView (zaseknutá kamera LG G8)
 - 2.9.32 ✅ aplikace 0.7 – kamera přes celou obrazovku, otáčení s telefonem
 - 2.9.31 ✅ foto finiš v aplikaci pro Android (krok 2) – pás z telefonu rovnou k rozjížďce
@@ -80,6 +81,22 @@ Přehled verzí:
 
 
 
+
+## 2.9.34 (22. 12. 2026) – aplikace pro Android 0.9: zoom, automatické natáčení, značky průjezdů
+
+- Zadání: „Dále přidej zoom jako v časomíře, automatické spuštění a značky průjezdů.“
+- Zoom: `LiveCam.setZoom` – výřez snímače `SCALER_CROP_REGION` (v zpomaleném snímání povolený) do `SCALER_AVAILABLE_MAX_DIGITAL_ZOOM`
+  (nejvýš 8×), nový opakovaný požadavek; tlačítka 1 / 1,5 / 2 / 3 / 4 / 6 / 8× podle možností a dva prsty (`LineView.pinch`,
+  ScaleGestureDetector – dva prsty čáru nehýbou); zapamatuje se (`ff_zoom`); při natáčení a skládání zamčeno.
+- Automatika (⏱, `ff_auto`, `ff_delay` výchozí 40 s, `ff_dur` výchozí 25 s, nejvýš 19000 / snímky/s ≤ 60 s): každé 2 s `timingPoll` (rev),
+  při změně `camHeats` – nově vrací `at` (start rozjížďky, ms serveru). Nejnovější odstartovaná nedokončená rozjížďka (≤ 15 min) se vybere,
+  odpočet do start + zpoždění, natáčení start + zpoždění … + délka (čas serveru = hodiny telefonu + posun). Každá rozjížďka jen jednou
+  (i po ručním ⏺). Ruční ⏺ / ⏹ dál funguje.
+- Průjezdy: `Crossings.find` = přepis `stripCrossings` (medián řádků, popředí, souvislé oblasti, sloučení částí; první sloupec = čas) →
+  `events` (ms serveru) do `camAppStrip`; server je uloží (mimo záznam ±1 s zahodí), `trig_at` = první. Administrace: u pásu z aplikace bere
+  ⚡ Automaticky průjezdy z telefonu; bez značek se doplní samy (s klepnutími časoměřiče spárované s čísly). V telefonu červené čáry v pásu.
+- Paměť: pás nejvýš ~6 Mpx (dlouhý záznam = nižší pás), `largeHeap`.
+- Testy: PHP (events, trig_at, camHeats at), e2e (značka z telefonu hned v seznamu).
 
 ## 2.9.33 (22. 12. 2026) – aplikace pro Android 0.8: zaseknutá kamera
 

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.33**:
+Verze **2.9.34**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -634,7 +634,12 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   zvolit kameru a **📷 Otevřít kameru** – obraz přes celou obrazovku, otáčí se s telefonem (od 2.9.32). Nahoře rozjížďka (⟳ obnoví seznam)
   a přesnost hodin, v obraze přetáhnout body **A** a **B** na cílové bóje, dole │ ─ (čára přes střed), ↻ (pootočí obraz, kdyby ho telefon
   otočil špatně) a velké tlačítko **⏺** před dojezdem / **⏹** po dojezdu (nejvýš 20 s). Když se obraz po spuštění zasekne
-  (některé telefony, např. LG G8), aplikace sama přepne na jiný způsob náhledu; ručně ho přepíná 👁 nahoře (od 2.9.33). Telefon pás složí (asi 1,6× déle, než trval záznam) a pošle;
+  (některé telefony, např. LG G8), aplikace sama přepne na jiný způsob náhledu; ručně ho přepíná 👁 nahoře (od 2.9.33).
+  Od 2.9.34: **zoom** tlačítky 1× 1,5× 2× … nad ⏺ nebo dvěma prsty v obraze (při natáčení ne; čáru zakreslete až po zoomu).
+  **⏱ Automaticky:** zapnout, nastavit *začít … s po startu* (např. 40 s u sprintu – dojezd prvních) a *natáčet … s* (nejvýš 39 s při 480
+  snímcích/s, 60 s při 240). Když časomíra zapíše start rozjížďky, aplikace ji sama vybere, odpočítává a natáčení spustí i zastaví; ⏺ / ⏹ jde dál
+  i ručně. **Průjezdy:** telefon v pásu najde průjezdy čárou (červené čáry v náhledu pásu, počet v popisu) a pošle je s pásem – v administraci
+  jsou značky foto finiše hned připravené (a s klepnutími časoměřiče se spárují s čísly), stačí je zkontrolovat a doplnit závodníky. Telefon pás složí (asi 1,6× déle, než trval záznam) a pošle;
   v administraci je pak u rozjížďky v **📷 Foto finiš** (a v 📹 Videa z cíle jako *📱 foto finiš z aplikace*) – značky, návrh pořadí, Použít jako jindy.
   Časy sloupců jsou serverové (aplikace srovná hodiny proti serveru). Bez rozjížďky (nebo bez přihlášení) se pás spáruje v administraci,
   resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů) – nahrání na vyžádání přijde později.
@@ -965,6 +970,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.33 na 2.9.34:** Aplikace SUP Fotofiniš 0.9: zoom (tlačítka a dvěma prsty), automatické natáčení podle startu rozjížďky,
+průjezdy nalezené v telefonu = značky foto finiše v administraci hned připravené. Aplikaci stáhněte znovu. **Databáze se nemění.**
 
 **Z verze 2.9.32 na 2.9.33:** Aplikace SUP Fotofiniš 0.8: oprava zaseknuté kamery na některých telefonech (LG G8) – druhý způsob náhledu,
 přepne se sám nebo 👁; v testu telefonu volba *Náhled přes TextureView*. Aplikaci stáhněte znovu. **Databáze se nemění.**

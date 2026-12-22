@@ -290,7 +290,8 @@ final class Camera
     /**
      * 2.9.31: foto finiš z aplikace SUP Fotofiniš pro Android – jen pás (sloupec = snímek 120–480 snímků/s) a časy sloupců, bez videa.
      * Telefon pás složí sám z natočeného zpomaleného videa (video zůstane v telefonu). Stejné uid = nový pás ke stejnému záznamu.
-     * $in: uid, device, started_at, ended_at (serverový čas ms), frames (s od začátku, jeden na sloupec), fps, width, height, line.
+     * $in: uid, device, started_at, ended_at (serverový čas ms), frames (s od začátku, jeden na sloupec), fps, width, height, line,
+     * events (2.9.34: průjezdy čárou nalezené v telefonu, ms).
      */
     public static function appStrip(string $raceId, array $in, string $mime, string $b64, string $by): array
     {
@@ -303,13 +304,16 @@ final class Camera
         if (count($frames) < 2) throw new ApiError('VALIDATION', 'Záznam nemá časy snímků.');
         $cur = Db::one('SELECT * FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid]);
         if ($cur && (string)$cur['reason'] !== 'app') throw new ApiError('VALIDATION', 'Označení záznamu už patří videu.');
+        // 2.9.34: průjezdy čárou nalezené v telefonu (ms) – značky foto finiše
+        $events = array_values(array_filter(self::nums($in['events'] ?? [], 200, 0), fn($t) => $t >= $st - 1000 && $t <= $en + 1000));
+        sort($events);
         $row = [
-            'started_at' => $st, 'ended_at' => $en, 'frames' => json_encode($frames),
+            'started_at' => $st, 'ended_at' => $en, 'frames' => json_encode($frames), 'events' => json_encode($events), 'trig_at' => $events[0] ?? null,
             'fps' => max(0, min(self::APP_MAX_FPS, round((float)($in['fps'] ?? 0), 2))), 'width' => max(0, min(8000, (int)($in['width'] ?? 0))), 'height' => max(0, min(8000, (int)($in['height'] ?? 0))),
         ];
         if ($cur) Db::update('cam_clips', $row, 'id = ?', [(int)$cur['id']]);
         else Db::insert('cam_clips', $row + [
-            'race_id' => $raceId, 'uid' => $uid, 'device' => mb_substr(trim((string)($in['device'] ?? '')), 0, 60), 'trig_at' => null, 'events' => '[]',
+            'race_id' => $raceId, 'uid' => $uid, 'device' => mb_substr(trim((string)($in['device'] ?? '')), 0, 60),
             'mime' => '', 'size' => 0, 'received' => 0, 'file' => '', 'reason' => 'app', 'status' => 'ok',
             'meta' => json_encode(['vt' => [], 'line' => self::normLine($in['line'] ?? null), 'app' => true], JSON_UNESCAPED_UNICODE), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
         ]);
