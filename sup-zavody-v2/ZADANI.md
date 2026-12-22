@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.26 ✅ oprava stažení aplikace pro Android (Žádná oprávnění)
 - 2.9.25 ✅ aplikace pro Android – krok 1 test telefonu; oprava kroku vpřed v přehrávači
 - 2.9.24 ✅ foto finiš ze zpomaleného videa (externí kamera, cílová čára, zpomalení)
 - 2.9.23 ✅ přiblížení v obraze kamery, oprava vypnuté kamery
@@ -72,6 +73,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.26 (22. 12. 2026) – oprava stažení aplikace pro Android
+
+- Chyba: „aplikace nejde stáhnout (Žádná oprávnění)“. Příčina: kořen webu míří na celou složku aplikace a kořenový `.htaccess` vrací 403 pro
+  cesty `app/…` (zdrojové kódy PHP) – i pro `public/app/sup-fotofinis.apk`. Testy běží s kořenem `public/`, proto to nezachytily.
+- APK v `public/stahnout/`; `aplikace.php?apk=1` ho posílá s `application/vnd.android.package-archive` a `Content-Disposition: attachment`.
+- Test `zz_web_slozky`: žádná položka v `public/` nesmí odpovídat zakázaným jménům z kořenového `.htaccess`.
 
 ## 2.9.25 (22. 12. 2026) – aplikace pro Android, krok 1: test telefonu
 

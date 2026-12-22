@@ -4,7 +4,18 @@
  * Veřejná stránka bez dat závodů; aplikace jen měří telefon a hodiny proti cas.php.
  */
 declare(strict_types=1);
-$apk = __DIR__ . '/app/sup-fotofinis.apk';
+// 2.9.26: složka stahnout/ (app/ je v kořenovém .htaccess zakázaná – kořen webu na celé složce aplikace → 403); stažení přes PHP se správným typem
+$apk = __DIR__ . '/stahnout/sup-fotofinis.apk';
+if (isset($_GET['apk'])) {
+    if (!is_file($apk)) { http_response_code(404); exit; }
+    header('Content-Type: application/vnd.android.package-archive');
+    header('Content-Disposition: attachment; filename="sup-fotofinis.apk"');
+    header('Content-Length: ' . filesize($apk));
+    header('Cache-Control: no-cache');
+    header('X-Content-Type-Options: nosniff');
+    readfile($apk);
+    exit;
+}
 $size = is_file($apk) ? number_format(filesize($apk) / 1024 / 1024, 1, ',', ' ') . ' MB' : '';
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache');
@@ -27,7 +38,7 @@ ol{padding-left:1.2em}li{margin:.35em 0}.muted{color:#64748b;font-size:14px}
 <p><b>Krok 1 – test telefonu.</b> Aplikace zjistí, jestli telefon umí zpomalené snímání (120 / 240 snímků/s) pro foto finiš přímo v telefonu,
 naměří skutečné snímky/s a ověří hodiny proti tomuto serveru. Nic neukládá ani neodesílá – výsledek jde sdílet jako text.</p>
 <?php if ($size): ?>
-<a class="btn" id="ap-dl" href="app/sup-fotofinis.apk" download>⬇ Stáhnout aplikaci (verze 0.1, <?= $size ?>)</a>
+<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.1, <?= $size ?>)</a>
 <?php else: ?>
 <p class="warn">Aplikace na serveru chybí.</p>
 <?php endif; ?>
