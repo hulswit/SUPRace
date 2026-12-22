@@ -697,6 +697,24 @@ final class Heats
      * Stav disciplíny: rozjížďky s řádky a výsledky (z událostí), postupové značky, lucky losers, pořadí skupin.
      * @return array{groups: list<array>, starts: list<array>, entrants: array, outcome: array<string, array>, rows: array<string, list<object>>, cfg: array<string, array>}
      */
+    /** 2.9.19: odhad přesnosti hodin telefonu v události (data.ce, ms) – null = neznámá (starší časomíra, neověřené hodiny). */
+    private static function ce(array $d): ?int
+    {
+        return isset($d['ce']) && is_numeric($d['ce']) && $d['ce'] >= 0 ? (int)$d['ce'] : null;
+    }
+
+    /**
+     * 2.9.19: nejistota časů rozjížďky (ms) = přesnost hodin telefonu se startem + telefonu s dojezdy; null = časy nejsou z telefonů
+     * (start nebo výsledek bez údaje o hodinách – nedá se posoudit), -1 = bez startu z časomíry.
+     */
+    private static function ceOf(array $x): ?int
+    {
+        if ($x['at'] === null || $x['ces'] === -1) return null;
+        if ($x['ces'] === null || $x['cer'] === null) return null;
+        if ($x['cer'] === -1) return $x['ces'];
+        return $x['cer'] === 0 ? 0 : $x['ces'] + $x['cer'];   // jeden telefon: chyba hodin se odečte
+    }
+
     public static function project(array $race, array $ev, ?array $settings = null): array
     {
         $settings ??= json_decode((string)$race['settings'], true) ?: [];
@@ -707,8 +725,8 @@ final class Heats
         $byId = array_column($starts, null, 'id');
         // výsledky jednotlivých rozjížděk z událostí
         $st = [];
-        foreach ($starts as $s) $st[$s['id']] = ['at' => null, 'order' => [], 'time' => [], 'status' => [], 'last' => null];
-        $events = Db::all('SELECT id, type, at_ms, start_id, entrant_id, data, cursor FROM events WHERE race_id = ? AND event_id = ? ORDER BY at_ms, cursor', [$race['id'], $ev['id']]);
+        foreach ($starts as $s) $st[$s['id']] = ['at' => null, 'order' => [], 'time' => [], 'status' => [], 'last' => null, 'ces' => -1, 'cer' => -1];
+        $events = Db::all('SELECT id, type, at_ms, start_id, entrant_id, data, cursor, device_id FROM events WHERE race_id = ? AND event_id = ? ORDER BY at_ms, cursor', [$race['id'], $ev['id']]);
         // 2.8.17: veřejný pohled jen s potvrzenými výsledky (změny z časomíry po posledním potvrzení se vynechají)
         if ($skip = Confirm::skip($race, $ev, $settings)) $events = array_values(array_filter($events, fn($e) => !isset($skip[$e['id']])));
         $voided = [];
@@ -734,16 +752,19 @@ final class Heats
                 case 'hstart':
                     if ($x['at'] !== null) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('heats.start_dup'), 'check' => true]; break; }
                     $x['at'] = (int)$e['at_ms'];
+                    $x['ces'] = self::ce($d);   // 2.9.19: přesnost hodin telefonu se startem (ms, null = neznámá)
+                    $x['dev'] = (string)$e['device_id'];
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('heats.started', ['t' => Ld::clock((int)$e['at_ms'])])];
                     break;
                 case 'hcancel':
-                    $x = ['at' => null, 'order' => [], 'time' => [], 'status' => [], 'last' => null];
+                    $x = ['at' => null, 'order' => [], 'time' => [], 'status' => [], 'last' => null, 'ces' => -1, 'cer' => -1];
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('heats.start_cancelled')];
                     break;
                 case 'tap':
                     if (in_array($ent, $x['order'], true)) { $outcome[$id] = ['kind' => 'ignored', 'msg' => I18n::t('heats.tap_dup', ['n' => $label($ent)]), 'check' => true]; break; }
                     unset($x['status'][$ent]);
                     $x['order'][] = $ent;
+                    if ($x['cer'] !== null) { $c = ($x['dev'] ?? '') !== '' && $x['dev'] === (string)$e['device_id'] && self::ce($d) !== null ? 0 : self::ce($d); $x['cer'] = $c === null ? null : max($x['cer'], $c); }
                     if ($timed && $x['at'] !== null) $x['time'][$ent] = max(0, (int)$e['at_ms'] - $x['at']);
                     $outcome[$id] = ['kind' => 'tap', 'msg' => I18n::t('heats.tapped', ['p' => count($x['order']), 'n' => $label($ent)]), 'entrant' => $ent];
                     break;
@@ -757,11 +778,16 @@ final class Heats
                     $rr = (array)($d['rows'] ?? []);
                     usort($rr, fn($a, $b) => [$a['place'] ?? 999, $a['time'] ?? PHP_INT_MAX] <=> [$b['place'] ?? 999, $b['time'] ?? PHP_INT_MAX]);
                     $x['order'] = []; $x['time'] = []; $x['status'] = [];
+                    // 2.9.19: přesnost hodin telefonu s dojezdy (výsledek z administrace = null); start i dojezdy z jednoho telefonu = jedny hodiny
+                    $x['cer'] = ($x['dev'] ?? '') !== '' && $x['dev'] === (string)$e['device_id'] && self::ce($d) !== null ? 0 : self::ce($d);
                     foreach ($rr as $r) {
                         $eid = (string)($r['id'] ?? '');
                         if (($r['status'] ?? '') !== '') $x['status'][$eid] = $r['status'];
                         elseif (($r['place'] ?? null) !== null) $x['order'][] = $eid;
                         if (isset($r['time']) && $r['time'] !== null && ($r['status'] ?? '') === '') $x['time'][$eid] = (int)$r['time'];
+                        // 2.9.19: telefon s dojezdy start neznal (start z jiného telefonu) – čas = klepnutí − start (oba serverovým časem)
+                        elseif ($timed && $x['at'] !== null && isset($r['tap']) && is_numeric($r['tap']) && ($r['status'] ?? '') === '' && ($r['place'] ?? null) !== null)
+                            $x['time'][$eid] = max(0, (int)$r['tap'] - $x['at']);
                     }
                     $outcome[$id] = ['kind' => 'ok', 'msg' => I18n::t('heats.result_saved')];
                     break;
@@ -839,7 +865,7 @@ final class Heats
             usort($hs, fn($a, $b) => $a->pos <=> $b->pos);
             $outStarts[] = ['id' => $s['id'], 'grp' => $g, 'grp_name' => $groups[$g]['name'], 'gsort' => $groups[$g]['sort'], 'type' => $s['type'], 'round' => (int)$s['round'], 'heat' => (int)$s['heat'],
                 'name' => self::heatName((object)['type' => $s['type'], 'round' => (int)$s['round'], 'heat' => (int)$s['heat']]),
-                'at' => $st[$s['id']]['at'], 'last' => $st[$s['id']]['last'], 'timed' => $cfgs[$g]['timed'] ?? true,
+                'at' => $st[$s['id']]['at'], 'last' => $st[$s['id']]['last'], 'timed' => $cfgs[$g]['timed'] ?? true, 'ce' => self::ceOf($st[$s['id']]),
                 'done' => $hs && !array_filter($hs, fn($h) => !self::isDone($h)), 'touched' => (bool)array_filter($hs, fn($h) => self::hasResult($h)) || $st[$s['id']]['at'] !== null,
                 'rows' => array_map(fn($h) => ['id' => $h->entry_id, 'pos' => $h->pos, 'place' => $h->place, 'time' => $h->time, 'status' => $h->status,
                     'mk' => $h->mk ?? ($h->adv === 'Y' ? 'Y' : ''), 'll' => $h->ll], $hs)];

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.19**:
+Verze **2.9.20**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -522,6 +522,13 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
   když už ho mají všichni, aplikace se zeptá a nepřiřazené časy zahodí. U para jízdy dostane závodník jen čas (pořadí se dopočte).
   V administraci (Závod → Para) je stejné tlačítko u měření: štítek vyberte a stiskněte **Cíl** u závodníka (v tabulce, na dlaždici
   nebo číslem) – zapíše se okamžik původního klepnutí. Nepřiřazené časy si administrace pamatuje i po obnovení stránky.
+- **Start a cíl na dvou telefonech** (od 2.9.20): čas jízdy = dojezd − start, oba okamžiky v čase serveru. Časomíra si proto hodiny
+  telefonu ověřuje sérií malých dotazů na server (po spuštění, každou minutu a těsně před startem rozjížďky) a u rozjížďky s měřením času
+  ukazuje **⏱ hodiny ±X ms** – zeleně do ±50 ms, oranžově víc (slabý signál), červeně *neověřené* (bez spojení). Klepnutím se hodiny ověří znovu.
+  Telefon v cíli **nemusí start znát**: klepejte dojezdy (i ⚑ Dojezd) hned – zapíše se okamžik klepnutí a čas jízdy se dopočte, jakmile
+  start z druhého telefonu dorazí na server (i když výsledky v cíli uložíte dřív). Když start i dojezdy měří jeden telefon, přesnost hodin nehraje roli.
+  Pokud součet nejistot obou telefonů přesáhne 50 ms, ukáže to časomíra (*⚠ časy rozjížďky ±X ms*) i **Výsledky → Zápis** – postup časem
+  s menším rozdílem ověřte (foto finiš).
 - **Dojezd – velké tlačítko** (od 2.8.13): tlačítko času bez čísla se jmenuje **⚑ Dojezd**. Přepínač **⇱ Velké / ⇲ Malé** vedle stopek
   ho zvětší **přes celé okno** (od 2.8.14) – časoměřič nemusí koukat, kam klepe, a sleduje dojezdy; tlačítko ukazuje, kolikáté místo
   příští klepnutí zapíše, poslední čas a stopky. Zpět na malé (přiřazení čísel, seznam) přepne **⇲ Malé** v rohu. Výchozí je malé,
@@ -926,6 +933,11 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.19 na 2.9.20:** **Přesné hodiny časomíry** pro rozjížďky se startem na jednom a dojezdy na druhém telefonu (dřív mohla
+chyba hodin dosáhnout i desetin sekundy): ověřování hodin proti serveru, ukazatel přesnosti, dojezdy i bez startu na telefonu v cíli
+(čas se dopočte na serveru), upozornění na nepřesné časy v zápisu výsledků. Nový soubor `public/cas.php`. Časomíru v telefonech obnovte.
+**Databáze se nemění.**
 
 **Z verze 2.9.18 na 2.9.19:** **Otáčení telefonu v nainstalované časomíře** jako v 0.21 (dřív zůstávala zamčená na výšku); v otočeném
 pohledu Kamera se otáčí i okna nastavení. Časomíru nainstalovanou na plochu **odinstalujte a nainstalujte znovu** (v prohlížeči stačí obnovit).

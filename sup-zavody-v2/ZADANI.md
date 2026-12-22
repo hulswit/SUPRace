@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.20 ✅ přesné hodiny časomíry (start a cíl na dvou telefonech)
 - 2.9.19 ✅ otáčení telefonu v nainstalované časomíře jako 0.21
 - 2.9.18 ✅ videa z cíle pro závodníky (účet, veřejné výsledky), video z externí kamery se srovnáním času
 - 2.9.17 ✅ foto finiš, štítky videí podle programu, spárování s rozjížďkou
@@ -66,6 +67,19 @@ Přehled verzí:
 
 
 
+
+## 2.9.20 (22. 12. 2026) – přesné hodiny časomíry
+
+- Zadání: sprint do 15 s, start měří jeden telefon, dojezdy druhý – chyba hodin telefonů nesmí zkreslit čas (postup časem).
+- `public/cas.php` → `{"t": ms}` bez bootstrapu a databáze. `sync.ts syncClock(n=12)`: dotazy po sobě, posun = t − (d0 + odezva/2), třetina
+  nejrychlejších (aspoň 3) → medián posunu; přesnost `clockErr` = polovina nejkratší odezvy. Po init, online, viditelnosti, každou minutu,
+  6 dotazů při ▶ Start rozjížďky; platí 10 min. Hrubý posun z `timingState` jen bez přesné synchronizace.
+- `emit`: `hstart`, `tap`, `result` nesou `data.ce` (ms). `Heats::project`: start `ces` + zařízení, výsledek/klepnutí `cer` (stejné zařízení = 0);
+  `starts[].ce` = ces + cer (0 = jeden telefon, null = neznámé – zápis z administrace nebo starší časomíra). Typ `heatsState` / `timingState` rozšířen.
+- `result` řádek s `tap` bez `time` u měřené rozjížďky: čas = tap − start (telefon v cíli start nemusí znát; události jdou podle `at_ms`).
+- Časomíra: ⚑ Dojezd a klepání i bez startu na tomto telefonu (nápověda, okamžitý dotaz na stav), odznak ⏱ hodiny ±X ms (klepnutím
+  ověřit), ⚠ časy rozjížďky ±X ms nad 50 ms; administrace Výsledky → Zápis banner `#ze-ce`.
+- Testy `rz_hodiny_test.php`, e2e e-rozjizdky (odznak hodin, nápověda).
 
 ## 2.9.19 (22. 12. 2026) – otáčení telefonu v časomíře
 

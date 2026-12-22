@@ -65,6 +65,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.17 Foto finiš** ✅ | Pás z cílové čáry, značky ručně i z průjezdů, návrh pořadí v zápisu výsledků, štítky videí podle programu, spárování s rozjížďkou, kamera + časoměřič | Jako 0.21.55–0.21.60 |
 | **2.9.18 Videa pro závodníky** ✅ | 🎬 video z cíle v účtu a ve veřejných výsledcích (podepsaný odkaz, souhlas), štítek se jménem a časem, stažení; video z externí kamery se srovnáním času | Jako 0.21.43–0.21.44, 0.21.66 |
 | **2.9.19 Otáčení časomíry** ✅ | Nainstalovaná časomíra se otáčí s telefonem, okna kamery se otáčejí s pohledem | Jako 0.21.34–0.21.36 |
+| **2.9.20 Přesné hodiny časomíry** ✅ | Synchronizace hodin telefonů se serverem (±ms), dojezdy bez startu na telefonu v cíli, upozornění na nepřesné časy rozjížďky | Nové |
 | ~~Nastavení po sekcích s jedním Uložit~~ – nebude (22. 12. 2026) | Nastavení závodu zůstává s vnitřním menu a ukládáním po sekcích | Rozhodnutí uživatele |
 | **Doplňky (pořadí dohodneme)** | přenos dat (upřesnit) | Dle dohody |
 
