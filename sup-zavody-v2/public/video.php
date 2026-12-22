@@ -12,13 +12,21 @@ use Sup\Core\Config;
 use Sup\Core\Db;
 use Sup\Domain\Camera;
 
-$rid = (string)($_GET['race'] ?? '');
-$id = (int)($_GET['id'] ?? 0);
-if (!Config::installed() || !\Sup\Core\Ulid::valid($rid) || $id < 1) { http_response_code(404); exit; }
+if (!Config::installed()) { http_response_code(404); exit; }
 Db::migrate();
-$s = Auth::session();
-$ok = $s && ($s['kind'] === 'pin' ? ($s['race_id'] ?? '') === $rid : Auth::canRace($rid));
-if (!$ok) { http_response_code(403); exit; }
+if (isset($_GET['k'])) {
+    // 2.9.18: video závodníka přes podepsaný odkaz (zaznam.php) – bez přihlášení, jen pás foto finiše ne
+    $rc = Camera::racerCheck($_GET);
+    if (!$rc || isset($_GET['pf'])) { http_response_code(404); exit; }
+    $rid = (string)$rc[2]['id']; $id = (int)$rc[0]['id'];
+} else {
+    $rid = (string)($_GET['race'] ?? '');
+    $id = (int)($_GET['id'] ?? 0);
+    if (!\Sup\Core\Ulid::valid($rid) || $id < 1) { http_response_code(404); exit; }
+    $s = Auth::session();
+    $ok = $s && ($s['kind'] === 'pin' ? ($s['race_id'] ?? '') === $rid : Auth::canRace($rid));
+    if (!$ok) { http_response_code(403); exit; }
+}
 if (($_GET['pf'] ?? '') === '1') {   // 2.9.17: pás foto finiše
     $pf = Camera::stripFile($rid, $id);
     if (!$pf) { http_response_code(404); exit; }
@@ -33,12 +41,13 @@ $f = Camera::file($rid, $id);
 if (!$f) { http_response_code(404); exit; }
 [$row, $path] = $f;
 $size = filesize($path);
-$mime = Camera::ext((string)$row['mime']) === 'webm' ? 'video/webm' : 'video/mp4';
+$fx = Camera::ext((string)$row['mime']) ?? 'mp4';
+$mime = (string)array_search($fx, Camera::MIMES, true);
 header('Content-Type: ' . $mime);
 header('X-Content-Type-Options: nosniff');
 header('Accept-Ranges: bytes');
 header('Cache-Control: private, max-age=3600');
-if (($_GET['dl'] ?? '') === '1') header('Content-Disposition: attachment; filename="video-' . date('His', intdiv((int)($row['trig_at'] ?? $row['started_at']), 1000)) . '-' . $id . '.' . Camera::ext($mime) . '"');
+if (($_GET['dl'] ?? '') === '1') header('Content-Disposition: attachment; filename="video-' . date('His', intdiv((int)($row['trig_at'] ?? $row['started_at']), 1000)) . '-' . $id . '.' . $fx . '"');
 $start = 0; $end = $size - 1;
 if (preg_match('/^bytes=(\d*)-(\d*)$/', (string)($_SERVER['HTTP_RANGE'] ?? ''), $m)) {
     if ($m[1] === '' && $m[2] !== '') { $start = max(0, $size - (int)$m[2]); }

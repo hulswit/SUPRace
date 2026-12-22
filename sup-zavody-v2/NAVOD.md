@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.17**:
+Verze **2.9.18**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -594,7 +594,21 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   z průjezdů** spojí průjezdy kamery se závodníky podle pořadí klepnutí: zpoždění klepnutí se dopočte samo, falešné průjezdy (vlna) se přeskočí.
   Značka *odhad* = kamera průjezd nenašla, značka je podle klepnutí – posuňte ji na špičku prkna. U **těsného dojezdu** (klepnutí do 1 s po sobě)
   rozhodne pohled do pásu – u značky vyberte správného závodníka. Pak *Navrhnout pořadí* a schválit jako obvykle.
-- Videa pro závodníky a nahrání videa z externí kamery přijdou v další verzi.
+- **📷 Video z externí kamery** (od 2.9.18, jako 0.21.66): když telefon s časomírou u cíle nebyl, nahrajte video z jiného telefonu nebo akční kamery
+  (GoPro, DJI Osmo…). **Long distance → 📷 Video z kamery** (nebo **Videa z cíle**) → **⬆ Nahrát video z kamery**, vyberte soubor MP4 / MOV / WebM
+  (nejvýš 10 minut a 300 MB – delší video zkraťte v aplikaci kamery na úsek s dojezdy). Video musí být v kodeku **H.264**: HEVC (H.265) prohlížeč
+  většinou nepřehraje – iPhone: *Nastavení → Fotoaparát → Formáty → Nejkompatibilnější*, GoPro / DJI: kodek H.264. Nahrává se po částech
+  a při výpadku spojení stačí soubor vybrat znovu. Z okna rozjížďky (🎬 / 📷) se nahrané video rovnou spáruje s rozjížďkou.
+- **Srovnání času externího videa**: hodiny kamery nejdou přesně, proto se čas videa jen **odhadne** z času souboru (štítek *čas odhadnutý*). Najděte
+  ve videu snímek, kde dojíždí závodník s dojezdem v long distance, napište jeho **číslo** a klepněte **dojíždí ✓** – čas celého videa se posune
+  podle jeho dojezdu. Bez měření stačí do *čas snímku* napsat čas zobrazeného snímku (např. z hodin v záběru) jako `hh:mm:ss.d` a **Nastavit**.
+  Po srovnání se video zařadí k dojezdům a do programu jako video z časomíry; srovnání jde kdykoli zopakovat.
+- **🎬 Video z cíle pro závodníky** (od 2.9.18, jako 0.21.43–0.21.44): k dojezdu v long distance, který má ve videu záběr (video do 3 s od času
+  dojezdu), dostane závodník odkaz **🎬 Video z cíle** v účtu (*Moje závody*) a ve **veřejných výsledcích** long distance (🎬 u výsledku – jen se
+  souhlasem se zveřejněním jména). Stránka videa ukáže přes video štítek: číslo, jméno, klub a stát a žlutý **čas na trati** od startu vlny (bez
+  penalizací – oficiální je výsledková listina). Video jde stáhnout čisté, nebo **se jménem a časem** (přepočet v prohlížeči). Odkaz je podepsaný –
+  nejde upravit na cizí video; po odvolání souhlasu veřejný odkaz přestane platit, po zrušení přihlášky nebo smazání videa také. Video se ukáže, až
+  jsou výsledky zveřejněné (potvrzené).
 
 ## Zařízení a víc telefonů (od 2.4.0)
 
@@ -909,6 +923,11 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.17 na 2.9.18:** **Videa z cíle pro závodníky** – odkaz 🎬 v účtu závodníka a ve veřejných výsledcích long distance (jen se
+souhlasem se zveřejněním), stránka videa se štítkem (číslo, jméno, klub, čas na trati) a stažením se jménem a časem; **nahrání videa z externí
+kamery** (GoPro, telefon – MP4 / MOV) se srovnáním času podle dojezdu nebo času snímku. Nové soubory `public/zaznam.php` a `assets/` (nahrajte celou
+složku). **Databáze se nemění.**
 
 **Z verze 2.9.16 na 2.9.17:** **Foto finiš jako 0.21** – pás z cílové čáry (z telefonu, nebo vytvořený z videa), značky ručně i z průjezdů,
 **návrh pořadí a časů** v zápisu výsledků rozjížďky; **štítky videí podle programu** (rozjížďka, long distance, štafeta) s filtrem, **spárování videa

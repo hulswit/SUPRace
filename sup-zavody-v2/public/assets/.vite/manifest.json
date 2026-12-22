@@ -5,8 +5,8 @@
     "src": "../node_modules/mp4-muxer/build/mp4-muxer.mjs",
     "isDynamicEntry": true
   },
-  "_c-common-BgTgtao5.js": {
-    "file": "c-common-BgTgtao5.js",
+  "_c-common-DWVTwKWG.js": {
+    "file": "c-common-DWVTwKWG.js",
     "name": "common",
     "imports": [
       "_c-index-B3UL-PzB.js"
@@ -50,13 +50,13 @@
     "file": "c-qrcode-CWKHzRGU.js",
     "name": "qrcode"
   },
-  "_c-search-2gplcvmV.js": {
-    "file": "c-search-2gplcvmV.js",
-    "name": "search"
+  "_c-sound-BT-M_tMi.js": {
+    "file": "c-sound-BT-M_tMi.js",
+    "name": "sound"
   },
-  "_c-sound-BzcWxxHX.js": {
-    "file": "c-sound-BzcWxxHX.js",
-    "name": "sound",
+  "_c-videnc-DfUK1HTZ.js": {
+    "file": "c-videnc-DfUK1HTZ.js",
+    "name": "videnc",
     "dynamicImports": [
       "../node_modules/mp4-muxer/build/mp4-muxer.mjs"
     ]
@@ -77,9 +77,9 @@
     "imports": [
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-sound-BzcWxxHX.js",
+      "_c-sound-BT-M_tMi.js",
       "_c-fq-DrittPbp.js",
-      "_c-search-2gplcvmV.js",
+      "_c-videnc-DfUK1HTZ.js",
       "_c-flag-DFFnZEBN.js"
     ],
     "css": [
@@ -95,7 +95,7 @@
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-flag-DFFnZEBN.js",
-      "_c-common-BgTgtao5.js"
+      "_c-common-DWVTwKWG.js"
     ],
     "css": [
       "board.css"
@@ -153,8 +153,8 @@
     "isEntry": true,
     "imports": [
       "_c-index-B3UL-PzB.js",
-      "_c-sound-BzcWxxHX.js",
-      "_c-search-2gplcvmV.js"
+      "_c-sound-BT-M_tMi.js",
+      "_c-videnc-DfUK1HTZ.js"
     ],
     "css": [
       "timing.css"
@@ -168,10 +168,10 @@
     "imports": [
       "_c-index-B3UL-PzB.js",
       "_c-flag-DFFnZEBN.js",
-      "_c-common-BgTgtao5.js",
+      "_c-common-DWVTwKWG.js",
       "_c-fq-DrittPbp.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-search-2gplcvmV.js"
+      "_c-videnc-DfUK1HTZ.js"
     ],
     "css": [
       "web.css"

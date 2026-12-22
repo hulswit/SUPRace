@@ -26,7 +26,7 @@ use Sup\Fed\Profiles;
 final class RacerApi
 {
     private const PERSON = '{ first_name: string; last_name: string; gender: "M" | "F" | "X"; birth_year: number | null; nation: string; club: string; member: boolean; member_no: string; phone: string; para_class: string; consent_publish: boolean; consent_photo: boolean; consent_gdpr: boolean; photo: string }';
-    private const ENTRY = '{ id: string; race: string; race_en: string | null; slug: string; date_from: string; date_to: string | null; place: string | null; upcoming: boolean; status: "ok" | "check" | "cancelled"; category: string; events: string[]; race_events: { code: string; name: string; name_en: string | null }[]; bib: number | null; fee: ' . RegApi::FEE . '; paid: boolean; pay: ' . RegApi::PAY . ' | null; can_edit: boolean; until: string }';
+    private const ENTRY = '{ id: string; race: string; race_en: string | null; slug: string; date_from: string; date_to: string | null; place: string | null; upcoming: boolean; status: "ok" | "check" | "cancelled"; category: string; events: string[]; race_events: { code: string; name: string; name_en: string | null }[]; bib: number | null; fee: ' . RegApi::FEE . '; paid: boolean; pay: ' . RegApi::PAY . ' | null; can_edit: boolean; until: string; videos: { disc: string; url: string }[] }';
     private const HOME = '{ account: { email: string; pending_email: string; created_at: number; sessions: number }; person: ' . self::PERSON . ' | null; claim: boolean; profile: string; '
         . 'entries: ' . self::ENTRY . '[]; open: { race: string; race_en: string | null; slug: string; date_from: string; date_to: string | null; place: string | null; until: string }[]; '
         . 'changes: { field: string; old: string; new: string; status: string; at: number }[]; consents: { kind: string; value: boolean; source: string; at: number }[] }';
@@ -484,7 +484,10 @@ final class RacerApi
                 'status' => $e['status'], 'category' => (string)((I18n::lang() === 'en' && $e['cat_en']) ? $e['cat_en'] : $e['cat']), 'events' => $codes,
                 'race_events' => array_map(fn($x) => ['code' => $x['code'], 'name' => $x['name'], 'name_en' => $x['name_en']], $evs),
                 'bib' => $e['bib'] === null ? null : (int)$e['bib'], 'fee' => ['amount' => $fee['amount'], 'cur' => $fee['cur'], 'text' => Fees::explain($fee), 'missing' => $fee['missing']],
-                'paid' => (bool)$e['paid'], 'pay' => $pay, 'can_edit' => $st['open'], 'until' => (string)($s['reg_until'] ?? '')];
+                'paid' => (bool)$e['paid'], 'pay' => $pay, 'can_edit' => $st['open'], 'until' => (string)($s['reg_until'] ?? ''),
+                // 2.9.18: 🎬 video z cíle k dojezdu long distance (podepsaný odkaz)
+                'videos' => $e['status'] !== 'cancelled' && Db::val("SELECT 1 FROM cam_clips WHERE race_id = ? AND status = 'ok' LIMIT 1", [$e['race_id']])
+                    ? \Sup\Domain\Camera::racerVideos(Db::one('SELECT * FROM races WHERE id = ?', [$e['race_id']]), $e['id']) : []];
         }
         foreach (Db::all("SELECT * FROM races WHERE status = 'reg' AND external = 0 AND hidden = 0 AND COALESCE(date_to, date_from) >= ? ORDER BY date_from, name", [$today]) as $race) {
             if (isset($mine[$race['id']])) continue;

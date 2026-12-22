@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.18 ✅ videa z cíle pro závodníky (účet, veřejné výsledky), video z externí kamery se srovnáním času
 - 2.9.17 ✅ foto finiš, štítky videí podle programu, spárování s rozjížďkou
 - 2.9.16 ✅ kamera v cíli jako 0.21 (záznam z časomíry, videa z cíle v administraci)
 - 2.9.15 ✅ platební údaje e-mailem, hromadná přihláška trenéra ze souboru
@@ -64,6 +65,24 @@ Přehled verzí:
 
 
 
+
+## 2.9.18 (22. 12. 2026) – kamera v cíli (3. část: videa pro závodníky, externí kamera)
+
+- Bez migrace. Externí video: `camBegin` s `clip.ext {src, est: file|guess}` – začátek až 400 dní zpět (nahrává se i po závodě), `reason` = `ext`,
+  MIME navíc `video/quicktime` (.mov, jen externí), kontrola hlavičky ftyp/wide/free/mdat/moov/skip. `meta.ext {src, est, synced}`.
+- `camSync` (PIN smí, write, audit `cam.sync`): `pos_ms` = pozice zobrazeného snímku; `no` = startovní číslo – nejbližší dojezd čísla v long distance
+  (pohled pořadatele), nebo `clock` hh:mm:ss[.d] místního času (přes půlnoc ±12 h). Posune started/ended/trig, `meta.ext.synced {by, no|clock, at}`.
+  Jen pro externí video (video z časomíry má přesný čas).
+- `Camera::racerClips(race)`: z **veřejných (potvrzených) dat** (`Confirm::$public`) pro každý dojezd long distance (vlny) nejbližší video
+  (dojezd v klipu ±3 s, přednost má klip, ve kterém dojezd je) → {clip, fin, start}; cache podle závodu, rev a seznamu klipů.
+- Odkaz `zaznam.php?v&e&d&t&k`: `t=a` z účtu (racerHome `entries[].videos`), `t=p` z veřejných výsledků (`publicRace.videos[entry][disc]`, jen
+  `consent_publish`). `k` = prvních 24 znaků `Config::sign("camv|t|clip|entry|disc")`. `racerCheck`: podpis, přihláška ze závodu klipu a nezrušená,
+  závod mimo přípravu, u `p` souhlas, klip pořád patří k dojezdu. `video.php?…&k=` stejnou kontrolou (bez pásu foto finiše), jinak 404.
+- `web/clip.tsx`: přehrávač se štítkem v canvasu (číslo jméno, klub · stát, žlutý čas na trati od startu vlny), stažení čisté / se štítkem
+  (`videnc.burn`). Na stránce není ročník ani kontakty.
+- Administrace: ⬆ Nahrát video z kamery (sonda délky, rozměrů a snímků/s přes requestVideoFrameCallback; HEVC = hláška o H.264; čas konce =
+  lastModified souboru, jinak teď a `est=guess`; části po 1,5 MB), řádek srovnání u externího videa v přehrávači, 📷 Video z kamery v hlavičce
+  Long distance, dokud závod nemá videa.
 
 ## 2.9.17 (22. 12. 2026) – kamera v cíli (2. část: foto finiš a rozjížďky)
 

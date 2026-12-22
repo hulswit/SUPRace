@@ -63,7 +63,8 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.15 Platba e-mailem, přihláška klubu ze souboru** ✅ | QR platba e-mailem (jednotlivě i hromadně), trenér a odkaz pro klub nahrají šablonu ČFSAS | Jako 0.21 |
 | **2.9.16 Kamera v cíli (1. část)** ✅ | Pohled 📹 Kamera v časomíře (detekce průjezdu, ruční záznam, odeslání po částech), Videa z cíle v administraci, 🎬 u dojezdů long distance | Jako 0.21.30–0.21.45 |
 | **2.9.17 Foto finiš** ✅ | Pás z cílové čáry, značky ručně i z průjezdů, návrh pořadí v zápisu výsledků, štítky videí podle programu, spárování s rozjížďkou, kamera + časoměřič | Jako 0.21.55–0.21.60 |
+| **2.9.18 Videa pro závodníky** ✅ | 🎬 video z cíle v účtu a ve veřejných výsledcích (podepsaný odkaz, souhlas), štítek se jménem a časem, stažení; video z externí kamery se srovnáním času | Jako 0.21.43–0.21.44, 0.21.66 |
 | **Nastavení po sekcích s jedním Uložit** | Nastavení závodu jako v 0.21 – sekce na jedné stránce, počet změn u sekce, jedno Uložit / Zahodit | Jako 0.21 |
-| **Doplňky (pořadí dohodneme)** | Kamera: videa pro závodníky, externí kamera (2.9.18), žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
+| **Doplňky (pořadí dohodneme)** | žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
 
 Po etapě 2.5 lze v2 použít na ostrý závod místo 0.21.x (pokud nejsou potřeba doplňky).

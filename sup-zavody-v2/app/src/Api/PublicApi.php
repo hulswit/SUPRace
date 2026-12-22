@@ -25,7 +25,7 @@ final class PublicApi
         . 'org: { name: string; color: string; ink: string; accent: string; logo: string }; rev: number; now: number; reg_open: boolean; cups_fq: { name: string; short: string; main: boolean; est: boolean; tables: { table: string; n: number; v: number }[] }[]; '
         . 'people: Record<string, ' . self::PERSON . '>; entries: { id: string; events: string[] }[]; '
         . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; series: number[]; weights: Record<string, number>; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
-        . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; series: number[]; weights: Record<string, number>; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; '
+        . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; series: number[]; weights: Record<string, number>; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; videos: Record<string, Record<string, string>>; '
         . 'heats: { code: string; name: string; base: string; starts: { id: string; seq: number; time: string; grp_name: string; name: string; type: string; round: number; heat: number; done: boolean; at: number | null; last: number | null; '
         . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: string; mk: string; ll: boolean }[] }[]; planned: { seq: number; time: string; grp_name: string; name: string }[] }[]; '
         . 'ld: { code: string; name: string; kind: string; closed: boolean; waves: { wave: number; start: number | null; count: number; course: number; cats: string[] }[]; '
@@ -44,6 +44,14 @@ final class PublicApi
         $was = \Sup\Domain\Confirm::$public;
         \Sup\Domain\Confirm::$public = true;
         try { return self::build($race); } finally { \Sup\Domain\Confirm::$public = $was; }
+    }
+
+    private static function videos(array $race, array $people): array
+    {
+        $out = [];
+        foreach (\Sup\Domain\Camera::racerClips($race) as $eid => $by)
+            if (!empty($people[$eid]['consent'])) foreach ($by as $code => $x) $out[$eid][$code] = \Sup\Domain\Camera::racerUrl('p', $x['clip'], (string)$eid, (string)$code);
+        return array_map(fn($x) => (object)$x, $out);
     }
 
     private static function build(array $race): array
@@ -107,6 +115,8 @@ final class PublicApi
             'cups_fq' => self::cupsFq($race['id']),
             'people' => (object)$pub, 'entries' => $entries, 'results' => self::hideSubs($res, $people), 'heats' => $heats, 'ld' => $ld, 'cup' => self::cup($race),
             'reduced' => (object)$red, 'nats' => $nats, 'nat_hint' => Results::cfg($settings)['reduced_nat'],
+            // 2.9.18: video z cíle k dojezdu long distance (jen se souhlasem se zveřejněním, podepsaný odkaz)
+            'videos' => (object)self::videos($race, $people),
         ];
     }
 

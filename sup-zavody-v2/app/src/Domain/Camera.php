@@ -20,7 +20,7 @@ final class Camera
     public const MAX_CHUNK = 2 * 1024 * 1024;    // jedna část nejvýš 2 MB
     public const MAX_LEN = 600_000;              // klip nejvýš 10 minut (ms)
     public const PAIR_MS = 3000;                 // dojezd v čase videa ±3 s = video k dojezdu
-    private const MIMES = ['video/webm' => 'webm', 'video/mp4' => 'mp4'];
+    public const MIMES = ['video/webm' => 'webm', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov'];   // mov = video z externí kamery (2.9.18)
 
     /** Pro testy: pevný „teď“ v ms. */
     public static ?int $now = null;
@@ -56,6 +56,8 @@ final class Camera
             'received' => (int)$r['received'], 'reason' => (string)$r['reason'], 'status' => (string)$r['status'], 'created_at' => (int)$r['created_at'], 'created_by' => (string)$r['created_by'],
             'url' => $r['status'] === 'ok' ? 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] : null,
             'line' => is_array($meta['line'] ?? null) ? $meta['line'] : null,
+            // 2.9.18: video z externí kamery (soubor) – čas odhadnutý ze souboru, srovná se podle dojezdu nebo času snímku
+            'ext' => is_array($meta['ext'] ?? null) ? ['src' => (string)($meta['ext']['src'] ?? ''), 'est' => (string)($meta['ext']['est'] ?? 'guess'), 'synced' => $meta['ext']['synced'] ?? null] : null,
             // 2.9.17: pás foto finiše (obraz čas × cílová čára), w = počet sloupců (snímků), h = délka čáry v bodech
             'pf' => is_array($meta['pf'] ?? null) ? ['url' => 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] . '&pf=1&v=' . (int)($meta['pf']['v'] ?? 0),
                 'w' => (int)$meta['pf']['w'], 'h' => (int)$meta['pf']['h']] : null,
@@ -72,12 +74,14 @@ final class Camera
         $cur = Db::one('SELECT * FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid]);
         if ($cur) return self::view($cur) + ['new' => false];
         $mime = mb_substr(trim((string)($in['mime'] ?? '')), 0, 60);
-        if (self::ext($mime) === null) throw new ApiError('VALIDATION', 'Nepodporovaný formát videa (jen WebM nebo MP4).');
+        $ext = is_array($in['ext'] ?? null) ? $in['ext'] : null;   // 2.9.18: video z externí kamery
+        if (self::ext($mime) === null || (self::ext($mime) === 'mov' && !$ext)) throw new ApiError('VALIDATION', 'Nepodporovaný formát videa (jen MP4, MOV nebo WebM).');
         $size = (int)($in['size'] ?? 0);
         if ($size < 100 || $size > self::MAX_SIZE) throw new ApiError('VALIDATION', 'Klip je prázdný nebo příliš velký (nejvýš ' . (self::MAX_SIZE >> 20) . ' MB).');
         $st = (int)($in['started_at'] ?? 0); $en = (int)($in['ended_at'] ?? 0);
         $now = self::$now ?? (int)floor(microtime(true) * 1000);
-        if ($st < $now - 7 * 86_400_000 || $st > $now + 60_000 || $en < $st || $en - $st > self::MAX_LEN) throw new ApiError('VALIDATION', 'Neplatný čas klipu.');
+        if ($st < $now - ($ext ? 400 : 7) * 86_400_000 || $st > $now + ($ext ? 86_400_000 : 60_000) || $en < $st || $en - $st > self::MAX_LEN)
+            throw new ApiError('VALIDATION', $ext ? 'Video je delší než ' . intdiv(self::MAX_LEN, 60000) . ' minut nebo má neplatný čas.' : 'Neplatný čas klipu.');
         $events = array_values(array_filter(self::nums($in['events'] ?? [], 200, 0), fn($t) => $t >= $st - 1000 && $t <= $en + 1000));
         $frames = array_values(array_filter(self::nums($in['frames'] ?? [], 40000, 3), fn($t) => $t >= 0 && $t <= ($en - $st) / 1000 + 1));
         $trig = isset($in['trig_at']) && is_numeric($in['trig_at']) ? (int)$in['trig_at'] : ($events[0] ?? null);
@@ -94,8 +98,9 @@ final class Camera
             'race_id' => $raceId, 'uid' => $uid, 'device' => mb_substr(trim((string)($in['device'] ?? '')), 0, 60),
             'started_at' => $st, 'ended_at' => $en, 'trig_at' => $trig, 'events' => json_encode($events), 'frames' => json_encode($frames),
             'fps' => max(0, min(240, round((float)($in['fps'] ?? 0), 2))), 'width' => max(0, min(8000, (int)($in['width'] ?? 0))), 'height' => max(0, min(8000, (int)($in['height'] ?? 0))),
-            'mime' => $mime, 'size' => $size, 'received' => 0, 'file' => '', 'reason' => in_array($in['reason'] ?? '', ['cross', 'manual'], true) ? $in['reason'] : 'manual',
-            'status' => 'part', 'meta' => json_encode(['vt' => $vt, 'line' => $line]), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
+            'mime' => $mime, 'size' => $size, 'received' => 0, 'file' => '', 'reason' => $ext ? 'ext' : (in_array($in['reason'] ?? '', ['cross', 'manual'], true) ? $in['reason'] : 'manual'),
+            'status' => 'part', 'meta' => json_encode(['vt' => $vt, 'line' => $line] + ($ext ? ['ext' => ['src' => mb_substr(trim((string)($ext['src'] ?? '')), 0, 80),
+                'est' => ($ext['est'] ?? '') === 'file' ? 'file' : 'guess', 'synced' => null]] : []), JSON_UNESCAPED_UNICODE), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
         ]);
         return self::view(Db::one('SELECT * FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid])) + ['new' => true];
     }
@@ -131,7 +136,7 @@ final class Camera
             $fh = fopen($part, 'rb');
             $head = $fh ? (string)fread($fh, 12) : '';
             if ($fh) fclose($fh);
-            $okHead = $ext === 'webm' ? str_starts_with($head, "\x1A\x45\xDF\xA3") : substr($head, 4, 4) === 'ftyp';
+            $okHead = $ext === 'webm' ? str_starts_with($head, "\x1A\x45\xDF\xA3") : in_array(substr($head, 4, 4), ['ftyp', 'wide', 'free', 'mdat', 'moov', 'skip'], true);
             if (!$okHead) {
                 @unlink($part);
                 Db::update('cam_clips', ['received' => 0], 'id = ?', [$id]);
@@ -377,11 +382,125 @@ final class Camera
         return $n;
     }
 
+    /**
+     * 2.9.18 (jako 0.21.66): srovnání času videa z externí kamery – snímek na pozici $posMs je dojezd závodníka s číslem $no (long distance),
+     * nebo má čas $clock (hh:mm:ss[.d], den podle dosavadního odhadu). Posune začátek a konec videa; vrací popis.
+     */
+    public static function sync(array $race, int $id, int $posMs, string $no, string $clock): string
+    {
+        $rid = (string)$race['id'];
+        $r = Db::one("SELECT * FROM cam_clips WHERE id = ? AND race_id = ? AND status = 'ok'", [$id, $rid]) ?? throw new ApiError('NOT_FOUND');
+        $meta = json_decode((string)($r['meta'] ?? ''), true) ?: [];
+        if (!is_array($meta['ext'] ?? null)) throw new ApiError('VALIDATION', 'Čas jde srovnat jen u videa z externí kamery – video z mobilní časomíry má přesný čas.');
+        $len = (int)$r['ended_at'] - (int)$r['started_at'];
+        if ($posMs < 0 || $posMs > $len + 1000) throw new ApiError('VALIDATION', 'Pozice ve videu je mimo video.');
+        $est = (int)$r['started_at'] + $posMs;
+        if (trim($no) !== '') {
+            if (!preg_match('/^\d{1,4}$/', trim($no))) throw new ApiError('VALIDATION', 'Zadejte startovní číslo.', ['no' => 'Zadejte startovní číslo.']);
+            $hits = [];
+            $settings = json_decode((string)$race['settings'], true) ?: [];
+            foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'wave'", [$rid]) as $ev)
+                foreach (Ld::project($race, $ev, $settings)['rows'] as $x) if ((string)$x['bib'] === trim($no) && $x['fin'] !== null) $hits[] = $x;
+            if (!$hits) throw new ApiError('VALIDATION', 'Číslo ' . trim($no) . ' nemá v long distance zapsaný dojezd.', ['no' => 'Bez dojezdu.']);
+            usort($hits, fn($a, $b) => abs((int)$a['fin'] - $est) <=> abs((int)$b['fin'] - $est));
+            $at = (int)$hits[0]['fin'];
+            $how = ['by' => 'no', 'no' => (int)$no, 'name' => trim($hits[0]['last'] . ' ' . $hits[0]['first'])];
+        } else {
+            if (!preg_match('/^(\d{1,2}):(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/', trim($clock), $m)) throw new ApiError('VALIDATION', 'Zadejte čas snímku jako hh:mm:ss nebo hh:mm:ss.d.', ['clock' => 'hh:mm:ss.d']);
+            $day = (int)strtotime(date('Y-m-d', intdiv($est, 1000)) . ' 00:00:00') * 1000;
+            $at = $day + ((int)$m[1] * 3600 + (int)$m[2] * 60 + (int)$m[3]) * 1000 + (isset($m[4]) ? (int)round((float)('0.' . $m[4]) * 1000) : 0);
+            if ($at - $est > 43_200_000) $at -= 86_400_000; elseif ($est - $at > 43_200_000) $at += 86_400_000;   // přes půlnoc
+            $how = ['by' => 'clock', 'clock' => trim($clock)];
+        }
+        $st = $at - $posMs;
+        $meta['ext']['synced'] = $how + ['at' => time()];
+        Db::update('cam_clips', ['started_at' => $st, 'ended_at' => $st + $len, 'trig_at' => $at, 'meta' => json_encode($meta, JSON_UNESCAPED_UNICODE)], 'id = ?', [$id]);
+        $d = ($st - (int)$r['started_at']) / 1000;
+        return 'Čas videa srovnán' . ($how['by'] === 'no' ? ' podle dojezdu č. ' . $how['no'] . ' (' . $how['name'] . ')' : ' podle času snímku ' . $how['clock'])
+            . ' – posun ' . ($d >= 0 ? '+' : '−') . number_format(abs($d), 1, ',', '') . ' s.';
+    }
+
+    // ---------------- 2.9.18: videa pro závodníky (jako 0.21.43) ----------------
+
+    private static array $rc = [];
+
+    /**
+     * Videa k dojezdům long distance: přihláška => [kód disciplíny => {clip, fin, start}] – hotový klip, v jehož čase (±3 s) je dojezd
+     * (vždy z potvrzených výsledků – stejně jako veřejný web). Ve víc klipech vyhraje ten, kde je dojezd nejblíž středu.
+     */
+    public static function racerClips(array $race): array
+    {
+        $rid = (string)$race['id'];
+        $clips = Db::all("SELECT id, started_at, ended_at FROM cam_clips WHERE race_id = ? AND status = 'ok' ORDER BY started_at", [$rid]);
+        $key = $rid . '|' . (int)Db::val('SELECT rev FROM races WHERE id = ?', [$rid]) . '|' . md5(json_encode($clips));
+        if (isset(self::$rc[$key])) return self::$rc[$key];
+        $out = [];
+        if ($clips) {
+            $was = Confirm::$public; Confirm::$public = true;
+            try {
+                $settings = json_decode((string)($race['settings'] ?? ''), true) ?: [];
+                foreach (Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'wave' ORDER BY sort", [$rid]) as $ev) {
+                    foreach (Ld::project($race, $ev, $settings)['rows'] as $r) {
+                        if ($r['fin'] === null || $r['start'] === null) continue;
+                        $fin = (int)$r['fin']; $best = null; $bd = PHP_INT_MAX;
+                        foreach ($clips as $c) {
+                            $cs = (int)$c['started_at']; $ce = (int)$c['ended_at'];
+                            if ($fin < $cs - self::PAIR_MS || $fin > $ce + self::PAIR_MS) continue;
+                            $d = abs($fin - intdiv($cs + $ce, 2)) + ($fin < $cs || $fin > $ce ? 100_000_000 : 0);
+                            if ($d < $bd) { $bd = $d; $best = (int)$c['id']; }
+                        }
+                        if ($best) $out[$r['id']][$ev['code']] = ['clip' => $best, 'fin' => $fin, 'start' => (int)$r['start']];
+                    }
+                }
+            } finally { Confirm::$public = $was; }
+        }
+        return self::$rc[$key] = $out;
+    }
+
+    /** Podpis odkazu: kind a = z účtu závodníka, p = z veřejných výsledků (ověří se souhlas se zveřejněním). */
+    public static function racerToken(string $kind, int $clip, string $entry, string $disc): string
+    {
+        return substr(\Sup\Core\Config::sign("camv|$kind|$clip|$entry|$disc"), 0, 24);
+    }
+
+    public static function racerUrl(string $kind, int $clip, string $entry, string $disc): string
+    {
+        return 'zaznam.php?' . http_build_query(['v' => $clip, 'e' => $entry, 'd' => $disc, 't' => $kind, 'k' => self::racerToken($kind, $clip, $entry, $disc)]);
+    }
+
+    /** Odkazy pro účet závodníka: [{disc, url}]. */
+    public static function racerVideos(array $race, string $entryId): array
+    {
+        $out = [];
+        foreach (self::racerClips($race)[$entryId] ?? [] as $code => $x) $out[] = ['disc' => (string)$code, 'url' => self::racerUrl('a', $x['clip'], $entryId, (string)$code)];
+        return $out;
+    }
+
+    /**
+     * Ověření odkazu na video závodníka (zaznam.php, video.php): podpis, přihláška v závodě, závod zveřejněný, u veřejného odkazu souhlas
+     * se zveřejněním, a video pořád patří k dojezdu. Vrací [klip, přihláška, závod, {fin, start}] nebo null.
+     */
+    public static function racerCheck(array $q): ?array
+    {
+        $clip = (int)($q['v'] ?? 0); $entry = (string)($q['e'] ?? ''); $disc = (string)($q['d'] ?? ''); $kind = (string)($q['t'] ?? '');
+        if (!in_array($kind, ['a', 'p'], true) || !preg_match('/^[A-Z]{1,3}$/', $disc) || $clip < 1 || !\Sup\Core\Ulid::valid($entry)) return null;
+        if (!hash_equals(self::racerToken($kind, $clip, $entry, $disc), (string)($q['k'] ?? ''))) return null;
+        $c = Db::one("SELECT * FROM cam_clips WHERE id = ? AND status = 'ok'", [$clip]);
+        $e = Db::one('SELECT * FROM entries WHERE id = ?', [$entry]);
+        if (!$c || !$e || $c['race_id'] !== $e['race_id'] || $e['status'] === 'cancelled') return null;
+        $race = Db::one('SELECT * FROM races WHERE id = ?', [$c['race_id']]);
+        if (!$race || $race['status'] === 'prep') return null;
+        if ($kind === 'p' && !(int)$e['consent_publish']) return null;
+        $link = self::racerClips($race)[$entry][$disc] ?? null;
+        if (!$link || $link['clip'] !== $clip) return null;
+        return [$c, $e, $race, $link];
+    }
+
     /** Hotový klip pro přehrání: [řádek, cesta] nebo null. */
     public static function file(string $raceId, int $id): ?array
     {
         $r = Db::one("SELECT * FROM cam_clips WHERE id = ? AND race_id = ? AND status = 'ok'", [$id, $raceId]);
-        if (!$r || !preg_match('/^\d+\.(webm|mp4)$/', (string)$r['file'])) return null;
+        if (!$r || !preg_match('/^\d+\.(webm|mp4|mov)$/', (string)$r['file'])) return null;
         $p = self::dir($raceId) . '/' . $r['file'];
         return is_file($p) ? [$r, $p] : null;
     }
