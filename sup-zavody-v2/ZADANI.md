@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.38 ✅ aplikace 0.13 – upozornění na telefon s pomalým zpomaleným snímáním
 - 2.9.37 ✅ aplikace 0.12 – test: záznam přes MediaRecorder
 - 2.9.36 ✅ aplikace 0.11 – zpomalené snímání se session parametry (LG G8 jen 15 dávek/s)
 - 2.9.35 ✅ aplikace 0.10 – náhled jen před natáčením (LG G8 se zasekává i s TextureView)
@@ -84,6 +85,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.38 (22. 12. 2026) – aplikace pro Android 0.13: upozornění na pomalé snímání
+
+- Test 0.12 LG G8 přes MediaRecorder: 720p240 → 60,6 snímků/s, 720p120 → 30,2 – stejně jako vlastní kodér, 15 dávek/s. Závěr: LG aplikacím
+  plné zpomalené snímání nedovolí (vlastní kodér s náhledem i bez, session parametry, ImageReader – odmítnut, MediaRecorder). Pro LG zůstává
+  zpomalené video z Fotoaparátu nahrané v administraci (2.9.24).
+- Zadání: „Doplň“ upozornění. 0.13: po natočení, když průměrné snímky/s < 60 % slíbených → „⚠ Telefon snímá jen … snímků/s (místo …) – pro
+  foto finiš použijte zpomalené video z Fotoaparátu…“ v popisu pásu a jako oznámení (pás se i tak odešle). Naměřené snímky/s se pamatují
+  k volbě kamery (`ff_meas_<volba>`, i z testu telefonu s kodérem / MediaRecorderem) a ukážou se na úvodní obrazovce pod volbou kamery
+  (zeleně ✓ / červeně ⚠).
 
 ## 2.9.37 (22. 12. 2026) – aplikace pro Android 0.12: test přes MediaRecorder
 

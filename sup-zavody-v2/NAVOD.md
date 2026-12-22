@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.37**:
+Verze **2.9.38**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -637,6 +637,9 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   (některé telefony, např. LG G8), aplikace sama přepne na jiný způsob náhledu; ručně ho přepíná 👁 nahoře (od 2.9.33). Způsoby: *OpenGL*,
   *systémový* a *jen před natáčením* (od 2.9.35 – náhled běží normálně, při ⏺ se kamera přepne na zpomalené snímání bez náhledu, obraz při
   natáčení stojí, natáčení začne asi o 1 s později). Když se aplikace zasekne úplně, zavřete ji – při dalším otevření kamery zkusí další způsob.
+  **Telefony, které aplikacím nedovolí plné zpomalené snímání** (LG G8: jen 30–60 snímků/s místo 120–240, i když ho nabízejí): aplikace po
+  natočení (i po testu telefonu) upozorní „⚠ Telefon snímá jen … snímků/s“ a na úvodní obrazovce u volby kamery ukáže naposledy naměřené
+  snímky/s. Pro takový telefon použijte zpomalené video z jeho Fotoaparátu a nahrajte ho v administraci (📹 Videa z cíle → ⬆ Nahrát video).
   Od 2.9.34: **zoom** tlačítky 1× 1,5× 2× … nad ⏺ nebo dvěma prsty v obraze (při natáčení ne; čáru zakreslete až po zoomu).
   **⏱ Automaticky:** zapnout, nastavit *začít … s po startu* (např. 40 s u sprintu – dojezd prvních) a *natáčet … s* (nejvýš 39 s při 480
   snímcích/s, 60 s při 240). Když časomíra zapíše start rozjížďky, aplikace ji sama vybere, odpočítává a natáčení spustí i zastaví; ⏺ / ⏹ jde dál
@@ -972,6 +975,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.37 na 2.9.38:** Aplikace SUP Fotofiniš 0.13: upozornění, když telefon snímá výrazně pomaleji, než slibuje (LG G8), a naposledy
+naměřené snímky/s u volby kamery. Aplikaci stáhněte znovu. **Databáze se nemění.**
 
 **Z verze 2.9.36 na 2.9.37:** Aplikace SUP Fotofiniš 0.12: v testu telefonu volba *Záznam přes MediaRecorder* (cesta, kterou používá
 Fotoaparát) – ověření pro telefony, kterým zpomalené snímání do kodéru nejde plnou rychlostí. Aplikaci stáhněte znovu. **Databáze se nemění.**
