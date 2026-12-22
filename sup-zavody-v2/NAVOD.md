@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.10**:
+Verze **2.9.11**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -634,9 +634,18 @@ Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, M
     a **🏅 Soutěž klubů** (pravidla, body po disciplínách, kluby mimo soutěž). Tabulky: pořadí, číslo, jméno s klubem a vlajkou,
     podkategorie, výsledek s penalizací, ztráta; pořadí podkategorií rozbalitelné s celkovým umístěním. **Státní příslušnost** – redukované
     pořadí státu (umístění přečíslovaná, v závorce původní). Adresa se mění podle pohledu (`&tab=res&d=L&nat=SVK`), jde poslat dál.
-- **Tabule** `tabule.php?z=<zkratka>&d=S` (disciplína S, T, L, PS…) pro televizi nebo projektor, celá obrazovka F11:
-  na vodě, na řadě, právě dojeto a střídání výsledků (po 10 s, `&s=15` mění interval); u long distance vlny s časem a poslední v cíli.
-  V rohu je QR kód na web závodu. Na notebooku bez internetu funguje stejně (adresa notebooku z karty Zařízení).
+- **Tabule** `tabule.php?z=<zkratka>&d=S` (disciplína S, T, L, PS…) pro televizi nebo projektor, celá obrazovka F11 (od 2.9.11 jako 0.21):
+  - **Rozjížďky:** vlevo **Připravuje se** (rozjížďka po té na startu, se závodníky a jejich výsledkem z předchozího kola) a **Na řadě** (další 4
+    s časem), uprostřed **Na startu** (dráhy, klub, předchozí kolo), vpravo **Právě dojeto** (pořadí, čas, postup Q / q / q? / → A / LL, *Vypadl*)
+    a **Předtím dojeto** (stupně vítězů). Po poslední rozjížďce střídání výsledků.
+  - **Long distance:** **Právě v cíli** (nejnovější nahoře, umístění v kategorii), **vlny** (čas, ukazatel v cíli, kdo vede / vítěz), **Ještě na trati**
+    a **Nedokončili** (čísla), střídání výsledků po kategoriích a podkategoriích; po ukončení pruh *Závod ukončen*.
+  - **Jen výsledky** (`&pohled=vysledky`, na webu závodu tlačítko **📺 Výsledky** u rozjížděk): rozložení **A** (jedna kategorie ve dvou sloupcích,
+    `&rozlozeni=a`) nebo **B** (tři kategorie najednou, prvních 8), střídání `&s=5`–`60` s; po nových výsledcích tabule skočí na tu kategorii
+    a krátce ji zvýrazní (*Nové výsledky*). Kategorie, podkategorie i celkové pořadí; průběžné se štítkem.
+  - **Ovládání** se ukáže při pohybu myši: disciplína, **Jen výsledky / Celá tabule**, **A / B**, **Střídání**, jazyk, **⛶** celá obrazovka, **✕**
+    (nebo Esc) zpět na web závodu. Volby se propisují do adresy – tu uložte jako záložku pro televizi.
+  - Seznamy, které se nevejdou, se samy zmenší. V rohu je QR kód na web závodu. Na notebooku bez internetu funguje stejně (adresa notebooku z karty Zařízení).
 - **Tisk** (A4, otevře se tiskový dialog): výsledky (vše nebo disciplína, Celkově), startovní listiny, medailisté
   (1.–3. v konečných skupinách a podkategoriích).
 - **Export** Excel (.xlsx) a CSV: list za každou disciplínu, celkové pořadí a přihlášky – s ročníkem a podkategorií, bez kontaktů.
@@ -806,6 +815,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.10 na 2.9.11:** **Tabule jako v 0.21** – rozjížďky ve třech sloupcích (připravuje se, na startu, právě dojeto s postupem),
+long distance s vlnami a čísly na trati, **jen výsledky** v rozložení A / B se střídáním a skokem na nové výsledky, ovládání myší, barvy organizace.
+**Databáze se nemění.**
 
 **Z verze 2.9.9 na 2.9.10:** **Živě a rozjížďky na veřejném webu jako v 0.21** – pruh Živě, rozjížďky po kategoriích i podle harmonogramu
 se značkami postupu, Sledovat aktuální, long distance s vlnami a filtry, mobilní verze, 🔍 u záložek při hledání. **Databáze se nemění.**

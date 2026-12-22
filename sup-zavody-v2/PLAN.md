@@ -56,6 +56,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |
 | **2.9.9 Veřejný web – výsledky** ✅ | Celkově s pravidly, Para, Štafeta, Soutěž klubů, redukované pořadí podle státu, podkategorie | Jako 0.21 |
 | **2.9.10 Veřejný web – živě a rozjížďky** ✅ | Pruh Živě, rozjížďky po kategoriích / podle harmonogramu, Sledovat aktuální, long distance s filtry, mobilní verze | Jako 0.21 |
+| **2.9.11 Tabule** ✅ | Rozjížďky ve třech sloupcích, long distance s vlnami, jen výsledky A / B se střídáním, ovládání | Jako 0.21 |
 | **Nastavení po sekcích s jedním Uložit** | Nastavení závodu jako v 0.21 – sekce na jedné stránce, počet změn u sekce, jedno Uložit / Zahodit | Jako 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
 

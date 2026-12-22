@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.11 ✅ tabule jako 0.21
 - 2.9.10 ✅ veřejný web: živě a rozjížďky jako 0.21
 - 2.9.9 ✅ veřejný web: výsledky jako 0.21
 - 2.9.8 ✅ čitelný záznam změn jako 0.21
@@ -57,6 +58,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.11 (22. 12. 2026) – tabule jako 0.21
+
+- `web/board/main.tsx` přepsaná podle 0.21 (web.js boardRender): HeatsBoard (prep, then 4, Na startu s předchozím kolem, Právě dojeto se značkami
+  a Vypadl, Předtím dojeto se stupni), LdBoard (Právě v cíli, vlny s ukazatelem a vede / vítěz, Ještě na trati, Nedokončili), Rotation (stránky 10 / 16),
+  ResOnly (A = 20 na stránku ve dvou sloupcích, B = 3 skupiny po 8; podpisy skupin → skok a zvýraznění nových výsledků), ovládání `.bd-tools`
+  (myš, Esc), adresa `d`, `pohled`, `rozlozeni`, `s`; volby rozložení a střídání v localStorage; hustota řádků data-d 1–4 (useLayoutEffect).
+- `board.css`: barvy organizace (--brand) jako 0.21. Na webu závodu u rozjížděk tlačítko 📺 Výsledky.
 
 ## 2.9.10 (22. 12. 2026) – veřejný web: živě a rozjížďky jako 0.21
 

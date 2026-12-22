@@ -1,13 +1,20 @@
 {
-  "_c-common-BWim6f39.js": {
-    "file": "c-common-BWim6f39.js",
+  "_c-common-BgTgtao5.js": {
+    "file": "c-common-BgTgtao5.js",
     "name": "common",
     "imports": [
       "_c-index-B3UL-PzB.js"
     ]
   },
-  "_c-fq-BO-TKp3G.js": {
-    "file": "c-fq-BO-TKp3G.js",
+  "_c-flag-DFFnZEBN.js": {
+    "file": "c-flag-DFFnZEBN.js",
+    "name": "flag",
+    "imports": [
+      "_c-index-B3UL-PzB.js"
+    ]
+  },
+  "_c-fq-DrittPbp.js": {
+    "file": "c-fq-DrittPbp.js",
     "name": "fq",
     "imports": [
       "_c-index-B3UL-PzB.js"
@@ -62,8 +69,9 @@
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-sound-BT-M_tMi.js",
-      "_c-fq-BO-TKp3G.js",
-      "_c-search-2gplcvmV.js"
+      "_c-fq-DrittPbp.js",
+      "_c-search-2gplcvmV.js",
+      "_c-flag-DFFnZEBN.js"
     ],
     "css": [
       "admin.css"
@@ -77,7 +85,8 @@
     "imports": [
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-common-BWim6f39.js"
+      "_c-flag-DFFnZEBN.js",
+      "_c-common-BgTgtao5.js"
     ],
     "css": [
       "board.css"
@@ -149,8 +158,9 @@
     "isEntry": true,
     "imports": [
       "_c-index-B3UL-PzB.js",
-      "_c-fq-BO-TKp3G.js",
-      "_c-common-BWim6f39.js",
+      "_c-flag-DFFnZEBN.js",
+      "_c-common-BgTgtao5.js",
+      "_c-fq-DrittPbp.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-search-2gplcvmV.js"
     ],
