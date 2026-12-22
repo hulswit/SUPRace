@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.42**:
+Verze **2.9.43**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.42 na 2.9.43:** Všechny stránky veřejného webu (kalendář, web závodu, přihláška, tabule, účet závodníka, klub, video z cíle,
+stažení aplikace) mají v prohlížeči stejnou ikonu jako administrace (pohár a pádlo); přibyl i `favicon.ico`. Časomíra má dál svou ikonu.
+**Databáze se nemění.**
 
 **Z verze 2.9.41 na 2.9.42:** Měřená rozjížďka (sprint, technical), kterou časomíra odstartovala a zapsala všem dojezdy, se na veřejném webu
 a na tabuli už neukazuje jako „Na vodě“, ale „Dojeto – čeká na potvrzení“ (výsledky se zveřejní po potvrzení v Zápisu výsledků) a na řadě je další

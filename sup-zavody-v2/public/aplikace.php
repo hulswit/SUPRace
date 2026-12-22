@@ -23,6 +23,7 @@ header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; 
 ?><!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SUP Fotofiniš – aplikace pro Android</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/admin-32.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/icons/admin-192.png"><link rel="apple-touch-icon" href="assets/icons/admin-apple-180.png">
 <style>
 body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
 main{max-width:560px;margin:0 auto;padding:20px 16px 40px}

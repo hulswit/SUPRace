@@ -27,6 +27,15 @@ final class Page
         return [$m[$key]['file'], array_keys($css), array_keys($pre)];
     }
 
+    /** Společná ikona veřejných stránek (jako administrace – pohár a pádlo). */
+    public static function icons(): string
+    {
+        $v = rawurlencode(APP_VERSION);
+        return '<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/admin-32.png?v=' . $v . '">'
+            . '<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/admin-192.png?v=' . $v . '">'
+            . '<link rel="apple-touch-icon" href="assets/icons/admin-apple-180.png?v=' . $v . '">';
+    }
+
     /** @param string $head další značky do <head> (manifest PWA…), už escapované */
     public static function render(string $entry, string $title, array $boot = [], string $head = ''): void
     {
@@ -52,6 +61,8 @@ final class Page
             . implode('', array_map(fn($c) => '<link rel="stylesheet" href="assets/' . $e($c) . '?v=' . $v . '">', $css))
             . implode('', array_map(fn($c) => '<link rel="modulepreload" href="assets/' . $e($c) . '">', $pre))
             . $head
+            // 2.9.43: stránky bez vlastní ikony (veřejný web, přihláška, tabule, účet, klub, video) mají jednu společnou ikonu SUP závodů
+            . (str_contains($head, 'rel="icon"') ? '' : self::icons())
             . '</head><body>'
             . '<div id="app"></div>'
             . '<script type="application/json" id="boot">' . $json . '</script>'

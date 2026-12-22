@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.43 ✅ stejná ikona všech veřejných stránek
 - 2.9.42 ✅ dojetá rozjížďka čekající na potvrzení není veřejně „Na vodě“
 - 2.9.41 ✅ seriál na veřejném webu – jedna tabulka, přepínač kategorií jako v administraci
 - 2.9.40 ✅ oprava oseknuté grafiky za názvem organizace na veřejném webu
@@ -89,6 +90,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.43 (22. 12. 2026) – ikona veřejného webu
+
+Požadavek: „všechny stránky veřejného webu by měli mít stejnou ikonu“
+
+- `Page::render` přidá stránkám bez vlastní ikony společnou sadu (`Page::icons()`: admin-32, admin-192, apple-touch admin-apple-180);
+  administrace a časomíra si nechávají svou
+- `aplikace.php` stejné odkazy, nový `public/favicon.ico` (16/32/48 z ikony administrace)
+- test `zz_web_slozky` 2.9.43
 
 ## 2.9.42 (22. 12. 2026) – rozjížďka čekající na potvrzení
 
