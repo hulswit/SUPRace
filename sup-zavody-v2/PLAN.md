@@ -81,6 +81,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.49 Oprava migrace** ✅ | Souběžné spuštění migrace databáze bez chyby „duplicate column name“ | Oprava |
 | **2.9.50 Časomíra v Přehledu** ✅ | PINy pryč z Long distance, odkaz na mobilní časomíru v Přehledu závodu | Úprava |
 | **2.9.51 Potvrzení, pořadatelé, smazání** ✅ | Potvrzení v designu aplikace, pořadatelé při založení závodu (výchozí žádný), smazání závodu | Úprava |
+| ✅ **2.9.52 Vzhled polí** | Jednotný styl všech editovacích prvků, opravy rozložení (schéma kol, smazání závodu) | hotovo |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

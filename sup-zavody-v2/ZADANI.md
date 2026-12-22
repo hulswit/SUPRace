@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.52 ✅ jednotný vzhled editovacích prvků, opravy rozložení
 - 2.9.51 ✅ potvrzení v designu aplikace, pořadatelé při založení, smazání závodu
 - 2.9.50 ✅ PINy pryč z Long distance, mobilní časomíra v Přehledu
 - 2.9.49 ✅ oprava souběžné migrace databáze (duplicate column name)
@@ -98,6 +99,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.52 (22. 12. 2026) – vzhled editovacích prvků
+
+Zadání: „Na některých místech jsou editovací prvky bez stylingu aplikace a někde je layout rozhozený.“
+
+- Výchozí styl pro všechna `input`/`select`/`textarea` bez vlastní třídy (`:where(...)`, nulová specifičnost – vlastní třídy mají přednost): rámeček, pozadí, barva, focus jako `.field`; číselná pole bez systémových šipek; zakázaná pole ztlumená.
+- Schéma kol: výběry Formát/Styl/Kol před fin. se roztáhnou na celý text, pole stejné výšky.
+- Smazat závod: tlačítko zarovnané dole s polem a stejně vysoké.
 
 ## 2.9.51 (22. 12. 2026) – potvrzení, pořadatelé, smazání závodu
 
