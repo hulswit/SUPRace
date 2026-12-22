@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.50**:
+Verze **2.9.51**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.50 na 2.9.51:** Všechna potvrzení a upozornění (smazání, nasazení, ukončení, zrušení startu…) jsou v designu aplikace místo systémového okna prohlížeče – v administraci, časomíře i na veřejném webu; mazací akce mají červené tlačítko, Esc nebo klepnutí mimo okno = Zrušit. Nový závod: při založení se vybírají **pořadatelé**, výchozí je **bez pořadatele** (správce pak závod vidí jako federace a může se stát pořadatelem); pořadatel, který závod zakládá, jím zůstává. **Smazání závodu:** Nastavení → Závod → Smazat závod (opsat název; před smazáním se vytvoří záloha, záznam změn zůstává). Smazat může pořadatel závodu nebo správce, ne PIN. **Databáze se nemění.**
 
 **Z verze 2.9.49 na 2.9.50:** Záložka Long distance už neobsahuje PINy závodu ani odkaz na mobilní časomíru. Odkaz **Otevřít časomíru** je v **Přehledu** závodu (s tlačítkem PINy), PINy se spravují v **Nastavení → PINy**. **Databáze se nemění.**
 

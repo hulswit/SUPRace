@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.51 ✅ potvrzení v designu aplikace, pořadatelé při založení, smazání závodu
 - 2.9.50 ✅ PINy pryč z Long distance, mobilní časomíra v Přehledu
 - 2.9.49 ✅ oprava souběžné migrace databáze (duplicate column name)
 - 2.9.48 ✅ para jízdy samostatně s vlastním číslováním
@@ -97,6 +98,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.51 (22. 12. 2026) – potvrzení, pořadatelé, smazání závodu
+
+Zadání: „V aplikaci jsou teď dva druhy potvrzovacích dialogů… Sjednoť je na vlastní.“ „V administraci chybí možnost smazat závod.“ „Při vytváření závodu přiřadit pořadatele. Výchozí je bez pořadatele.“
+
+- web/shared/ui: `ask(msg, {danger, ok, title})` → Promise<boolean> a `notice(msg)`; okno #ask (#ask-ok, #ask-no), Esc / mimo = Zrušit, nad otevřeným oknem. Všechna `confirm()` / `alert()` nahrazena.
+- raceCreate: `users` (pořadatelé); administrace posílá výběr (výchozí prázdný), bez `users` zakladatel (API). Pořadatel-zakladatel zůstává vždy. Upozornění přiřazeným. Po založení bez sebe → Nastavení (pohled federace).
+- raceDelete: auth race, jen uživatel (ne PIN; MANAGE_DENY), opsaný název, záloha pred-smazanim, smaže results/sessions/series_results a závod (CASCADE), videa ze složky, přepočet seriálů, audit race.delete. UI: Nastavení → Závod → Smazat závod.
 
 ## 2.9.50 (22. 12. 2026) – časomíra v Přehledu
 

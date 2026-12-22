@@ -26,6 +26,7 @@ return [
     'warn.data_public' => 'Složka dat je uvnitř webu (public/) – přesuňte ji mimo web (viz NAVOD.md).',
     'warn.php' => 'PHP {v} je starší než 8.2 – aplikace potřebuje PHP 8.2 nebo novější.',
     'race.events_kept' => 'Disciplíny {e} zůstaly – mají přihlášky nebo starty.',
+    'race.del_confirm' => 'Pro smazání opište název závodu („{n}“).',
     'entry.bib_dup' => 'Číslo {n} už má {who} ve stejné sadě čísel.',
     'entry.dup' => 'Osoba už je do závodu přihlášená.',
     'entry.category' => 'Kategorie nepatří k závodu.',

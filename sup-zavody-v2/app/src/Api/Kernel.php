@@ -23,7 +23,7 @@ final class Kernel
     /** 2.9.46: funkce mimo závod, které smí i PIN správy závodu (formulář přihlášky, záznam změn – ten jen pro svůj závod). */
     private const MANAGE_FNS = ['personSearch', 'clubsList', 'auditList'];
     /** …a funkce závodu, které PIN správy nesmí: zprávu účastníkům posílá jen přihlášený pořadatel. */
-    private const MANAGE_DENY = ['raceMessageSend'];
+    private const MANAGE_DENY = ['raceMessageSend', 'raceDelete'];
 
     public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class, PayApi::class, RacerApi::class, ClubApi::class, NotifyApi::class, RankReqApi::class, CamApi::class];
 

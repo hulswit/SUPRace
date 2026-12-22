@@ -26,6 +26,7 @@ return [
     'warn.data_public' => 'The data folder is inside the web root (public/) – move it outside (see NAVOD.md).',
     'warn.php' => 'PHP {v} is older than 8.2 – the application needs PHP 8.2 or newer.',
     'race.events_kept' => 'Events {e} were kept – they have entries or starts.',
+    'race.del_confirm' => 'To delete, type the race name (“{n}”).',
     'entry.bib_dup' => 'Number {n} is already used by {who} in the same number set.',
     'entry.dup' => 'This person is already entered in the race.',
     'entry.category' => 'The category does not belong to the race.',

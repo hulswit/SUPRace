@@ -80,7 +80,8 @@ final class RacesApi
             ],
             'raceCreate' => [
                 'auth' => 'roles:admin,organizer', 'write' => true,
-                'args' => self::editArgs(),
+                // 2.9.51: users = pořadatelé vybraní při založení (výchozí v administraci žádný); bez users zakladatel (API, starší klienti)
+                'args' => self::editArgs() + ['users' => ['type' => 'array', 'of' => 'ulid', 'max' => 50, 'opt' => true]],
                 'ret' => Types::RACE,
                 'run' => function (array $a) {
                     $id = Ulid::new(); $now = time();
@@ -88,8 +89,14 @@ final class RacesApi
                         'place' => ($a['place'] ?? '') ?: null, 'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null,
                         'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, []), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
                     Races::setup($id, $a['events']);
-                    Db::insert('user_races', ['user_id' => Auth::user()['id'], 'race_id' => $id]);   // zakladatel je pořadatelem (správce se může v Nastavení → Pořadatelé odebrat)
-                    Audit::log('race.new', $id, ['name' => $a['name']], $id);
+                    $me = Auth::user();
+                    $users = isset($a['users']) ? array_values(array_unique($a['users'])) : [$me['id']];
+                    // pořadatel (ne správce), který závod zakládá, zůstává pořadatelem – jinak by k závodu ztratil přístup
+                    if ($me['role'] !== 'admin' && !in_array($me['id'], $users, true)) $users[] = $me['id'];
+                    $users = array_values(array_filter($users, fn($u) => (bool)Db::val("SELECT 1 FROM users WHERE id = ? AND active = 1 AND role <> 'coach'", [$u])));
+                    foreach ($users as $u) Db::insert('user_races', ['user_id' => $u, 'race_id' => $id]);
+                    Audit::log('race.new', $id, ['name' => $a['name'], 'users' => $users], $id);
+                    if ($users) \Sup\Domain\Notify::organizers(Db::one('SELECT * FROM races WHERE id = ?', [$id]), [], $users, (string)$me['id'], (string)($me['name'] ?? ''));
                     return self::get($id);
                 },
             ],
@@ -115,6 +122,41 @@ final class RacesApi
                     $stuck = array_values(array_diff($kept, $a['events']));
                     if ($stuck) $r['warning'] = I18n::t('race.events_kept', ['e' => implode(', ', $stuck)]);
                     return $r;
+                },
+            ],
+            // 2.9.51: smazání závodu (jako 0.21) – pořadatel závodu nebo správce, opsaný název, před smazáním záloha; jen přihlášený uživatel, ne PIN
+            'raceDelete' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'confirm' => ['type' => 'string', 'max' => 200]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    if (!Auth::user()) throw new ApiError('FORBIDDEN');
+                    $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    if ((int)$race['external']) throw new ApiError('VALIDATION', 'Závod mimo aplikaci se maže ve Federaci.');
+                    if (trim($a['confirm']) !== trim((string)$race['name'])) {
+                        $m = I18n::t('race.del_confirm', ['n' => $race['name']]);
+                        throw new ApiError('VALIDATION', $m, ['confirm' => $m]);
+                    }
+                    try { \Sup\Ops\Backup::create('pred-smazanim'); }
+                    catch (\Throwable $e) { @file_put_contents(DATA_DIR . '/error.log', date('c') . ' záloha před smazáním závodu: ' . $e->getMessage() . "\n", FILE_APPEND | LOCK_EX); }
+                    $sids = array_column(Db::all('SELECT series_id FROM series_races WHERE race_id = ?', [$race['id']]), 'series_id');
+                    $n = (int)Db::val("SELECT COUNT(*) FROM entries WHERE race_id = ?", [$race['id']]);
+                    Db::tx(function () use ($race) {
+                        // tabulky bez cizího klíče na závod; ostatní (přihlášky, disciplíny, rozjížďky, události, PINy, videa…) smaže ON DELETE CASCADE
+                        foreach (['results', 'sessions', 'series_results'] as $tb) Db::exec("DELETE FROM $tb WHERE race_id = ?", [$race['id']]);
+                        Db::exec('UPDATE rank_requests SET race_id = NULL WHERE race_id = ?', [$race['id']]);
+                        Db::exec('DELETE FROM races WHERE id = ?', [$race['id']]);
+                    });
+                    $dir = \Sup\Domain\Camera::dir($race['id']);
+                    if (is_dir($dir)) {
+                        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $f)
+                            $f->isDir() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+                        @rmdir($dir);
+                    }
+                    \Sup\Fed\Source::reset();
+                    foreach ($sids as $sid) \Sup\Fed\Series::recalc($sid);
+                    Audit::log('race.delete', $race['id'], ['name' => $race['name'], 'date' => $race['date_from'], 'entries' => $n]);
+                    return null;
                 },
             ],
             'raceAccess' => [
