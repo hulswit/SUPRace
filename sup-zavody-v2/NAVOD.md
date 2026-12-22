@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.18**:
+Verze **2.9.19**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -112,7 +112,7 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 **Stránky federace:**
 - **Provoz** (jen správce; od 2.8.2 jako v 0.21) – viz kapitola Provoz.
 - **Uživatelé** (jen správce): přidání a úprava účtů.
-  - **Role:** *Správce* (federace: závody, seriály, ranking, osoby, kluby, uživatelé), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (svůj klub, později).
+  - **Role:** *Správce* (federace: závody, seriály, ranking, osoby, kluby, uživatelé), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (správce klubu – role účtu závodníka, viz Trenéři a kluby).
   - **Závod upravuje jen jeho pořadatel** (od 2.8.1, jako 0.21): správce, který není pořadatelem závodu, v něm vidí jen *Registraci* a *Výsledky*,
     obojí jen ke čtení a bez kontaktů, poznámek, startovného a plateb, a v *Nastavení* přiřazení pořadatelů. Tlačítkem **Stát se pořadatelem**
     se přiřadí sám a pak vidí a spravuje celý závod. Kdo závod založí, je rovnou jeho pořadatelem (správce se může v Nastavení odebrat).
@@ -197,14 +197,13 @@ Jen správce, **Provoz → Převod dat z verze 0.21 → Otevřít převod**.
 
 ### Co se zatím nepřevede
 
-- **Převedou další etapy ze stejného souboru**, který zůstává ve složce dat:
-  - výsledky závodů mimo aplikaci,
-  - seriály.
+- **Převádí se zvlášť:** seriály a výsledky závodů mimo aplikaci (od 2.6.0 se stejným převodem), účty závodníků a trenéři
+  (tlačítko **Doplnit účty a trenéry**, viz Účty závodníků).
 - **Nepřevádí se:**
-  - nastavení e-mailu (SMTP),
+  - heslo SMTP (zadejte ho znovu v Nastavení → E-maily),
   - historie změn z 0.21,
-  - fotky,
-  - účty závodníků,
+  - fotky závodníků a logo organizace (nahrajte znovu),
+  - videa z cíle,
   - upozornění.
 
 ### Opakovaný převod
@@ -370,7 +369,7 @@ Pravidla jsou převzatá z 0.21 beze změny.
   - past na roboty (skryté pole),
   - nejvýš 10 přihlášek za hodinu z jednoho zařízení,
   - každý souhlas se zapíše do historie i s verzí zásad.
-- **E-mail:** potvrzení e-mailem zatím neodchází (e-maily přijdou v pozdější etapě).
+- **E-mail:** závodník s účtem dostane upozornění *Přihláška přijata* (i e-mailem, viz Upozornění); bez účtu stránka po odeslání nabídne **Vytvořit účet**.
 
 **Závod → Registrace:**
 - **Sloupec Startovné:** najetím myši se ukáže rozpis. Nad seznamem je součet startovného a nezaplacených částek.
@@ -566,6 +565,10 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
 - **Kde videa leží:** ve složce s daty mimo web (`video/<závod>/`, zakázaná pro web). Přehraje je jen pořadatel a rozhodčí závodu a PIN časomíry
   toho závodu (`video.php` s kontrolou přihlášení). Do záloh, exportů ani offline balíčku se nedostanou. Jedno video nejvýš 300 MB a 10 minut.
 - **Telefony:** Android (Chrome) i iPhone (Safari, iOS 15 a novější).
+- **Otáčení telefonu** (od 2.9.19 i v nainstalované časomíře, jako 0.21.34): časomíra se otáčí s telefonem – na šířku má kamera obraz přes
+  celou výšku a ovládání vpravo, ostatní pohledy se roztáhnou do šířky. Má-li telefon zamčené otáčení obrazovky, pohled Kamera se podle
+  naklonění otočí sám (i s okny nastavení). Kdo má časomíru nainstalovanou z dřívější verze, musí ji **odinstalovat a nainstalovat znovu**
+  (Android si zámek na výšku pamatuje z instalace).
 - **Zařazení do programu** (od 2.9.17, jako 0.21.58): každé video má **štítek**, kam patří – *Sprint · Open – Muži · Finále A* (rozjížďka podle
   startu z časomíry, do dalšího startu disciplíny, nejvýš 15 min, nebo podle klepnutí časoměřiče), *Long distance* (dojezd v čase videa ±3 s), *Štafeta*.
   Filtr videí: *Vše, Sprint, Technical, Long distance, Štafeta, Nepřiřazená*. Z Long distance (a Štafety) se tlačítko 🎬 Videa z cíle otevře s jejím filtrem.
@@ -923,6 +926,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.18 na 2.9.19:** **Otáčení telefonu v nainstalované časomíře** jako v 0.21 (dřív zůstávala zamčená na výšku); v otočeném
+pohledu Kamera se otáčí i okna nastavení. Časomíru nainstalovanou na plochu **odinstalujte a nainstalujte znovu** (v prohlížeči stačí obnovit).
+Opravené zastaralé texty návodu. **Databáze se nemění.**
 
 **Z verze 2.9.17 na 2.9.18:** **Videa z cíle pro závodníky** – odkaz 🎬 v účtu závodníka a ve veřejných výsledcích long distance (jen se
 souhlasem se zveřejněním), stránka videa se štítkem (číslo, jméno, klub, čas na trati) a stažením se jménem a časem; **nahrání videa z externí

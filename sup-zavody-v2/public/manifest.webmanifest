@@ -6,7 +6,7 @@
   "start_url": "casomira.php",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#10233a",
   "theme_color": "#10233a",
   "icons": [

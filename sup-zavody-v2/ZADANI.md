@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.19 ✅ otáčení telefonu v nainstalované časomíře jako 0.21
 - 2.9.18 ✅ videa z cíle pro závodníky (účet, veřejné výsledky), video z externí kamery se srovnáním času
 - 2.9.17 ✅ foto finiš, štítky videí podle programu, spárování s rozjížďkou
 - 2.9.16 ✅ kamera v cíli jako 0.21 (záznam z časomíry, videa z cíle v administraci)
@@ -65,6 +66,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.19 (22. 12. 2026) – otáčení telefonu v časomíře
+
+- `public/manifest.webmanifest`: `orientation` `any` místo `portrait` (jako 0.21.34 – nainstalovaná PWA se jinak neotáčí, na šířku jen přes
+  automatické otočení pohledu Kamera). Rozložení na šířku (Long, Rozjížďky, Kamera) ověřeno snímky 844×390.
+- `timing.css`: `body[data-cmvrot] .overlay .sheet` otočí okna (⚙ Kamera) s otočeným pohledem kamery (jako 0.21.36).
+- NAVOD: opravené zastaralé texty (co se převádí z 0.21, potvrzení přihlášky, role trenéra).
+
+## Rozhodnutí 22. 12. 2026
+
+- Nastavení závodu po sekcích s jedním Uložit (jako 0.21) se dělat nebude – zůstává vnitřní menu s ukládáním po sekcích.
 
 ## 2.9.18 (22. 12. 2026) – kamera v cíli (3. část: videa pro závodníky, externí kamera)
 
