@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.13 ✅ upozornění v den závodu jako 0.21
 - 2.9.12 ✅ veřejný web: kalendář a logo jako 0.21
 - 2.9.11 ✅ tabule jako 0.21
 - 2.9.10 ✅ veřejný web: živě a rozjížďky jako 0.21
@@ -59,6 +60,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.13 (22. 12. 2026) – upozornění v den závodu jako 0.21
+
+- Nový `app/src/Domain/NotifyRace.php`: `active` (od předchozího dne do posledního dne závodu; ne mimo aplikaci ani příprava), `scan` (závodníci + pořadatelé),
+  `touch` (Kernel::exec po zápisu s race_id), `afterResponse` (Kernel po odpovědi, před Notify::afterResponse), `cron` (z Notify::cron).
+- Závodník (druh `raceday`, výchozí zapnuto): z `PublicApi::data` (Confirm::$public – jen potvrzené) v jazyce účtu; fronta jízd podle harmonogramu
+  (S + PS, T + PT): `hs:<start>` nasazení, `hn:<start>` ≤ 2 nedojeté jízdy před ním (když závod běží) nebo ≤ 15 min podle plánu, `hr:<start>` výsledek
+  (místo / stav, čas, Q / q / → X / LL; q? se odloží), `lf:<kód>:<přihláška>` dojezd LD (čas, penalizace, průběžné pořadí v kategorii).
+- Pořadatel (druh `race_ops`): `cw:<start>` výsledek rozjížďky čeká na potvrzení, `cwl:<disciplína>:<15 min>` dojezdy LD čekají, `ck:<událost>` kolize zápisů.
+- Testy: `zz_den_zavodu_test.php` (`NotifyRace::$now` pro pevný čas).
 
 ## 2.9.12 (22. 12. 2026) – kalendář a logo jako 0.21
 

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.12**:
+Verze **2.9.13**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -745,6 +745,15 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
   výchozí 18): pořadateli **souhrn přihlášek a odhlášek** za den (jen když se něco změnilo), **uzávěrka zítra** a **kontrola den před závodem**
   (co chybí: ceník, číslo účtu, správce osobních údajů, čísla, přihlášky ke kontrole, nezaplacené, PIN časomíry platný v den závodu).
   Hned po uzávěrce online přihlášek pořadatelé dostanou **Přihlášky uzavřeny** se stavem přihlášek.
+- **Den závodu (od 2.9.13, jako 0.21)** – od předchozího dne do konce závodu:
+  - **závodník** (druh *Den závodu*): **nasazení do rozjížďky** (disciplína, kategorie, kolo, číslo jízdy, plánovaný čas, dráha – i po postupu
+    do dalšího kola), **Za chvíli startujete / Jste na řadě** (když jsou před jeho jízdou nejvýš 2 nedojeté jízdy, nebo 15 minut před plánovaným
+    časem), **výsledek jízdy** s umístěním, časem a postupem (Q, q, do finále A…, lucky loser; při *q?* se čeká na ostatní rozjížďky)
+    a **dojezd v long distance** (čas a průběžné pořadí v kategorii). Vše až z potvrzených výsledků – co ještě není na veřejném webu, závodník nedostane.
+  - **pořadatel** (druh *Den závodu*): **výsledek z časomíry čeká na potvrzení** (rozjížďka; u long distance souhrnně nejvýš jednou za 15 minut)
+    a **kontrola zápisů** (dva telefony zapsaly tentýž dojezd nebo start).
+  - Počítá se po každém zápisu závodu (po odeslání odpovědi, závod se tím nezdrží) a při každém běhu cronu – proto v den závodu doporučujeme
+    cron **každou minutu**.
 - **Trenér** (účet se schválenou rolí správce klubu; druh *Trenér*): nový závod s otevřenými přihláškami, uzávěrka do 3 dnů (s počtem přihlášených
   z klubu), **klub zaplacen** (po zaplacení poslední přihlášky klubu), **výsledky klubu** po konečných výsledcích (počet závodníků, stupně vítězů).
 - **Správce federace** (druhy jen pro správce): **nové žádosti** (role trenéra, oprava údajů, propojení účtu), **provoz** – selhaná plánovaná úloha
@@ -821,6 +830,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.12 na 2.9.13:** **Upozornění v den závodu jako v 0.21** – závodníkům s účtem nasazení do rozjížďky, „za chvíli startujete“,
+výsledek jízdy s postupem a dojezd v long distance (vždy z potvrzených výsledků); pořadatelům výsledky čekající na potvrzení a kolize zápisů z telefonů.
+Nový druh upozornění *Den závodu* je zapnutý (vypne se v nastavení upozornění). **Databáze se nemění.**
 
 **Z verze 2.9.11 na 2.9.12:** **Kalendář jako v 0.21** – závody po měsících, filtr země a disciplín, malý měsíční kalendář vedle seznamu,
 okno **Odebírat kalendář** (adresa ics, otevření v kalendáři, návod Google / Apple / Outlook), detail závodu s přidáním do Google kalendáře a .ics,

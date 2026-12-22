@@ -66,6 +66,7 @@ final class Kernel
             http_response_code(500);
             echo json_encode(['ok' => false, 'code' => 'SERVER', 'error' => I18n::t('err.SERVER')], JSON_UNESCAPED_UNICODE);
         }
+        \Sup\Domain\NotifyRace::afterResponse();   // 2.9.13: upozornění v den závodu (nasazení, start, výsledek, dojezd)
         \Sup\Domain\Notify::afterResponse();   // 2.9.6: upozornění zařazená tímto požadavkem odejdou hned po odpovědi
         if (self::$lazy) { self::$lazy = false; \Sup\Ops\Cron::lazy(); }
     }
@@ -134,7 +135,7 @@ final class Kernel
                 if ($lock && ($_SERVER['HTTP_X_DEVICE'] ?? '') !== $lock) throw new ApiError('OFFLINE');
             }
             $r = ($def['run'])($args);
-            if ($rid !== null) Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]);
+            if ($rid !== null) { Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]); \Sup\Domain\NotifyRace::touch((string)$rid); }
             return $r;
         });
     }

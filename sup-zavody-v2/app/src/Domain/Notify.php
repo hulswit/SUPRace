@@ -28,6 +28,7 @@ final class Notify
             'pay' => ['Platba startovného přijata', 'Entry fee payment received', true],
             'pay_due' => ['Připomenutí nezaplaceného startovného před uzávěrkou', 'Reminder of an unpaid entry fee before the deadline', true],
             'new_race' => ['Nový závod s otevřenými přihláškami', 'New race open for entries', false],
+            'raceday' => ['Den závodu: nasazení do rozjížďky, blížící se start, výsledek jízdy a postup, dojezd v long distance', 'Race day: heat seeding, upcoming start, heat result and qualification, long distance finish', true],
             'results' => ['Konečné výsledky závodu, kterého jste se účastnili', 'Final results of a race you took part in', true],
             'account' => ['Vyřízení žádostí (oprava údajů, role trenéra)', 'Requests resolved (personal details, coach role)', true],
             'message' => ['Zpráva od pořadatele závodu (přijde i e-mailem)', 'Message from the race organizer (also sent by e-mail)', true],
@@ -39,6 +40,7 @@ final class Notify
             'reg' => ['Změna v registraci z veřejného webu (nová přihláška, hromadná přihláška klubu, odhlášení, změna disciplín)', 'Registration change from the public website (new entry, club entries, withdrawal, change of events)', true],
             'digest' => ['Denní souhrn přihlášek a odhlášek vašich závodů', 'Daily summary of entries and withdrawals of your races', true],
             'deadline' => ['Uzávěrka přihlášek zítra / uzávěrka proběhla', 'Entry deadline tomorrow / deadline passed', true],
+            'race_ops' => ['Den závodu: výsledky z časomíry čekají na potvrzení, kolize zápisů z telefonů', 'Race day: timing results awaiting confirmation, conflicting phone records', true],
             'checklist' => ['Den před závodem: co ještě chybí', 'Day before the race: what is still missing', true],
             'admin_req' => ['Správce: nové žádosti (trenér, oprava údajů, propojení účtu)', 'Admin: new requests (coach, personal details, account link)', true],
             'admin_ops' => ['Správce: provoz – selhaná plánovaná úloha, nové chyby v logu', 'Admin: operations – failed scheduled task, new errors in the log', true],
@@ -497,13 +499,13 @@ final class Notify
     /** Plánovaná úloha (každý běh cronu): připomenutí, nové závody, výsledky, úklid seznamu a odeslání fronty. */
     public static function cron(): string
     {
-        $n = ['due' => self::payDue(), 'new' => self::newRaces(), 'res' => self::results(), 'dl' => self::deadlinePassed()];
+        $n = ['due' => self::payDue(), 'new' => self::newRaces(), 'res' => self::results(), 'dl' => self::deadlinePassed(), 'day' => NotifyRace::cron()];
         $d = NotifyDaily::due() ? NotifyDaily::run() : null;   // 2.9.7: denní souhrny (jednou denně od nastavené hodiny)
         $x = self::expire();
         $f = self::flush(500);
         self::cleanup();
         return sprintf('připomenutí %d, nové závody %d, výsledky %d, odesláno %d (chyb %d)', $n['due'], $n['new'], $n['res'], $f['sent'], $f['failed'])
-            . ($n['dl'] ? ", uzávěrka proběhla {$n['dl']}" : '') . ($d !== null ? ', denní souhrn ' . $d : '') . ($x ? ", smazáno ze seznamu $x" : '');
+            . ($n['dl'] ? ", uzávěrka proběhla {$n['dl']}" : '') . ($n['day'] ? ", den závodu {$n['day']}" : '') . ($d !== null ? ', denní souhrn ' . $d : '') . ($x ? ", smazáno ze seznamu $x" : '');
     }
 
     /** Nezaplacené startovné (převodem) 3 dny před uzávěrkou (bez uzávěrky 3 dny před závodem) – jednou. */

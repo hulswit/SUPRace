@@ -58,6 +58,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.10 Veřejný web – živě a rozjížďky** ✅ | Pruh Živě, rozjížďky po kategoriích / podle harmonogramu, Sledovat aktuální, long distance s filtry, mobilní verze | Jako 0.21 |
 | **2.9.11 Tabule** ✅ | Rozjížďky ve třech sloupcích, long distance s vlnami, jen výsledky A / B se střídáním, ovládání | Jako 0.21 |
 | **2.9.12 Kalendář a logo** ✅ | Měsíce, filtr země a disciplín, malý kalendář, odběr ics, detail závodu, Živě; logo organizace | Jako 0.21 |
+| **2.9.13 Upozornění v den závodu** ✅ | Nasazení, za chvíli startujete, výsledek s postupem, dojezd LD; pořadateli čekající potvrzení a kolize zápisů | Jako 0.21 |
 | **Nastavení po sekcích s jedním Uložit** | Nastavení závodu jako v 0.21 – sekce na jedné stránce, počet změn u sekce, jedno Uložit / Zahodit | Jako 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
 
