@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.17 ✅ foto finiš, štítky videí podle programu, spárování s rozjížďkou
 - 2.9.16 ✅ kamera v cíli jako 0.21 (záznam z časomíry, videa z cíle v administraci)
 - 2.9.15 ✅ platební údaje e-mailem, hromadná přihláška trenéra ze souboru
 - 2.9.14 ✅ žádosti o započítání do rankingu jako 0.21
@@ -63,6 +64,20 @@ Přehled verzí:
 
 
 
+
+## 2.9.17 (22. 12. 2026) – kamera v cíli (2. část: foto finiš a rozjížďky)
+
+- Migrace `015_video_rozjizdky`: `heat_videos` (race_id, start_id → starts ON DELETE CASCADE, clip_id → cam_clips ON DELETE CASCADE, paired_at ms).
+- `Camera::strip` / `stripFile` (WebP / JPEG / PNG ≤ 2,9 MB, kontrola getimagesizefromstring, `<id>-pf.<ext>`, meta.pf {ext, w, h, v}); `video.php?…&pf=1`.
+- `Camera::taps` – klepnutí časoměřiče z posledního výsledku rozjížďky (`result` rows[].tap = serverový čas, posílá mobilní časomíra od 2.9.17;
+  hcancel je ruší); `finTimes` je zahrnuje. `Camera::program` – štítky {f S | T | L | R, label, start_id?, man?} a údaje rozjížděk
+  {clips, at, taps, label, man}: ruční spárování > okno startu (do dalšího startu disciplíny, max. 15 min) a klepnutí (−20 s … +5 s); finish ±3 s.
+- API: camStrip (PIN ano, bez rev), camHeats, camStart, camPair (PIN ano; audit cam.pair / cam.unpair); camList má `tags`, `paired` = dojezd nebo štítek;
+  camDeleteMany loose nemaže videa se štítkem.
+- Frontend: `shared/camline.ts` – stripBlob, stripFromVideo, stripCrossings, alignTaps (port 0.21.55–56, časy v ms); časomíra skládá pás při záznamu;
+  `admin/videos.tsx` – Strip (pás, zoom, kurzor, značky, ⚡), filtr programu, PairRow, PhotoFinishSheet, ProposalBox; zápis výsledků (`resentry.tsx` HeatPanel,
+  `heats.tsx` ResultSheet) – 📷 Foto finiš a návrh ke schválení.
+- Zatím ne: videa pro závodníky (účet, veřejné výsledky), video z externí kamery se srovnáním času, uložení videí v prohlížeči mezi návštěvami.
 
 ## 2.9.16 (22. 12. 2026) – kamera v cíli (1. část: záznam a videa z cíle)
 

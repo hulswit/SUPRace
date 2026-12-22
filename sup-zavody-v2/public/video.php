@@ -19,6 +19,16 @@ Db::migrate();
 $s = Auth::session();
 $ok = $s && ($s['kind'] === 'pin' ? ($s['race_id'] ?? '') === $rid : Auth::canRace($rid));
 if (!$ok) { http_response_code(403); exit; }
+if (($_GET['pf'] ?? '') === '1') {   // 2.9.17: pás foto finiše
+    $pf = Camera::stripFile($rid, $id);
+    if (!$pf) { http_response_code(404); exit; }
+    header('Content-Type: ' . $pf[1]);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, max-age=86400');
+    header('Content-Length: ' . filesize($pf[0]));
+    readfile($pf[0]);
+    exit;
+}
 $f = Camera::file($rid, $id);
 if (!$f) { http_response_code(404); exit; }
 [$row, $path] = $f;

@@ -1,12 +1,12 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.16**:
+Verze **2.9.17**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
 - **závody** s disciplínami, kategoriemi a sadami čísel,
 - **registrace** (i veřejný formulář se startovným) s **platbami**, **osoby** a **kluby**,
-- **časomíra long distance** na telefonu, i bez signálu, a **kamera v cíli** (videa z cílové čáry),
+- **časomíra long distance** na telefonu, i bez signálu, a **kamera v cíli** (videa z cílové čáry, foto finiš),
 - **rozjížďky** (sprint, technical race, prone, para jízdy) s harmonogramem v administraci i v časomíře,
 - **štafety** a **soutěž klubů**,
 - **závod bez internetu** na notebooku (telefony přes Wi-Fi notebooku) a víc měřicích telefonů najednou,
@@ -566,7 +566,35 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
 - **Kde videa leží:** ve složce s daty mimo web (`video/<závod>/`, zakázaná pro web). Přehraje je jen pořadatel a rozhodčí závodu a PIN časomíry
   toho závodu (`video.php` s kontrolou přihlášení). Do záloh, exportů ani offline balíčku se nedostanou. Jedno video nejvýš 300 MB a 10 minut.
 - **Telefony:** Android (Chrome) i iPhone (Safari, iOS 15 a novější).
-- Foto finiš, spárování videa s rozjížďkou, videa pro závodníky a nahrání videa z externí kamery přijdou v dalších verzích.
+- **Zařazení do programu** (od 2.9.17, jako 0.21.58): každé video má **štítek**, kam patří – *Sprint · Open – Muži · Finále A* (rozjížďka podle
+  startu z časomíry, do dalšího startu disciplíny, nejvýš 15 min, nebo podle klepnutí časoměřiče), *Long distance* (dojezd v čase videa ±3 s), *Štafeta*.
+  Filtr videí: *Vše, Sprint, Technical, Long distance, Štafeta, Nepřiřazená*. Z Long distance (a Štafety) se tlačítko 🎬 Videa z cíle otevře s jejím filtrem.
+  *Smazat nepřiřazená* nemaže videa zařazená do programu.
+- **🔗 Spárování videa s rozjížďkou** (od 2.9.17, jako 0.21.60): rozjížďka bez měření času nemá start ani klepnutí časoměřiče, podle kterých by se video
+  našlo samo. V přehrávači **🔗 Spárovat s rozjížďkou…** → vyberte rozjížďku → **Spárovat** (štítek 🔗, ✕ spárování zruší). Ve foto finiši rozjížďky
+  **🔗 Spárovat s touto rozjížďkou**. Ruční spárování má přednost před automatickým. Přenasazením rozjížděk spárování zanikne.
+- **📷 Foto finiš** (od 2.9.17, jako 0.21.55): telefon při nahrávání z každého snímku vezme řadu bodů přesně na **cílové čáře** a poskládá je vedle
+  sebe – vznikne pás *vodorovně čas, svisle cílová čára*. Kdo čáru neprotíná (břeh, bóje), slije se do vodorovných pruhů; každý závodník se objeví
+  v okamžiku, kdy jeho prkno čáru protne. Pás se nahraje spolu s videem a v přehrávači je pod videem:
+  - **klepnutí / tažení v pásu** posune video na ten snímek (čas snímku u žlutého kurzoru), přehrávání posouvá kurzor; zoom *Celý / 1× … 8×*,
+  - **＋ Značka na kurzoru** – značky v pásu (modře, číslované) a v tabulce s časem a rozdílem od první značky; *těsně* = do 0,2 s za předchozí;
+    ◎ na snímek značky, ⇥ posune značku na kurzor, ✕ smaže,
+  - **⚡ Značky z průjezdů** najde průjezdy v pásu samo (vše, co se výrazně liší od vody a břehu; značka na prvním sloupci = špička prkna).
+    Značky vždy zkontrolujte – na vodě může průjezd „najít“ i vlna nebo pádlo,
+  - u videí bez pásu **Vytvořit foto finiš z videa** (video se přehraje a pás se uloží – trvá jako video; potřebuje uloženou cílovou čáru).
+  Přesnost je **jeden snímek** (30 snímků/s ≈ 0,03 s). **Kamera musí stát v prodloužení cílové čáry** (z boku, kolmo na trať) a čára v obraze
+  ležet na spojnici cílových bójí.
+- **Foto finiš u rozjížděk** (od 2.9.17, jako 0.21.55): v zápisu výsledků rozjížďky (**Výsledky → Zápis** nebo okno *Výsledky* rozjížďky ve Sprintu /
+  Technicalu) tlačítko **📷 Foto finiš** otevře videa rozjížďky (spárovaná, jinak podle startu nebo klepnutí; filtr *Této rozjížďky*). Na špičku prkna
+  každého závodníka dejte značku a vyberte, kdo to je. **Navrhnout pořadí** (u rozjížďky se startem *a časy* od startu) vrátí do zápisu výsledků
+  **návrh ke schválení**: pořadí s porovnáním se zapsaným (*zapsáno: 2.*), sporné dojezdy *těsně*. **✓ Použít návrh** přepíše pořadí (a časy) v zápisu –
+  uloží se teprve uložením výsledků; **Zahodit návrh** nechá zapsané. Neoznačení závodníci zůstanou za označenými. Značky mohou být i ve víc videích.
+- **Kamera + časoměřič na dvou telefonech** (od 2.9.17, jako 0.21.56): jeden telefon u cílové čáry jako **📹 Kamera**, na druhém časoměřič v **🏁 Rozjížďkách**
+  klepe závodníky v pořadí dojezdu. Časomíra s výsledkem uloží i čas každého klepnutí (i u rozjížděk bez měření času). Ve foto finiši pak **⚡ Značky
+  z průjezdů** spojí průjezdy kamery se závodníky podle pořadí klepnutí: zpoždění klepnutí se dopočte samo, falešné průjezdy (vlna) se přeskočí.
+  Značka *odhad* = kamera průjezd nenašla, značka je podle klepnutí – posuňte ji na špičku prkna. U **těsného dojezdu** (klepnutí do 1 s po sobě)
+  rozhodne pohled do pásu – u značky vyberte správného závodníka. Pak *Navrhnout pořadí* a schválit jako obvykle.
+- Videa pro závodníky a nahrání videa z externí kamery přijdou v další verzi.
 
 ## Zařízení a víc telefonů (od 2.4.0)
 
@@ -881,6 +909,11 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.16 na 2.9.17:** **Foto finiš jako 0.21** – pás z cílové čáry (z telefonu, nebo vytvořený z videa), značky ručně i z průjezdů,
+**návrh pořadí a časů** v zápisu výsledků rozjížďky; **štítky videí podle programu** (rozjížďka, long distance, štafeta) s filtrem, **spárování videa
+s rozjížďkou**, spojení průjezdů kamery s klepnutím časoměřiče. Časomíru v telefonech po aktualizaci obnovte (nová verze ukládá pás a čas klepnutí).
+**Databáze se mění** (tabulka spárování videí s rozjížďkami – aktualizuje se sama).
 
 **Z verze 2.9.15 na 2.9.16:** **Kamera v cíli jako 0.21** – pohled 📹 Kamera v mobilní časomíře (cílová čára, automatický i ruční záznam,
 odeslání po částech i bez signálu), v administraci **Videa z cíle** (přehrávač s časem snímku, čas a čára přes video, stažení, mazání),

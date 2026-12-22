@@ -56,6 +56,9 @@ final class Camera
             'received' => (int)$r['received'], 'reason' => (string)$r['reason'], 'status' => (string)$r['status'], 'created_at' => (int)$r['created_at'], 'created_by' => (string)$r['created_by'],
             'url' => $r['status'] === 'ok' ? 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] : null,
             'line' => is_array($meta['line'] ?? null) ? $meta['line'] : null,
+            // 2.9.17: pás foto finiše (obraz čas × cílová čára), w = počet sloupců (snímků), h = délka čáry v bodech
+            'pf' => is_array($meta['pf'] ?? null) ? ['url' => 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] . '&pf=1&v=' . (int)($meta['pf']['v'] ?? 0),
+                'w' => (int)$meta['pf']['w'], 'h' => (int)$meta['pf']['h']] : null,
         ];
         if ($full) $v += ['frames' => json_decode((string)$r['frames'], true) ?: [], 'vt' => is_array($meta['vt'] ?? null) ? $meta['vt'] : []];
         return $v;
@@ -157,8 +160,129 @@ final class Camera
         foreach ($rows as $e) if ($e['type'] === 'void') { $d = json_decode((string)$e['data'], true) ?: []; if (!empty($d['ref'])) $voided[$d['ref']] = true; }
         $f = [];
         foreach ($rows as $e) if ($e['type'] !== 'void' && !isset($voided[$e['id']])) $f[] = (int)$e['at_ms'];
+        foreach (self::taps($raceId) as $list) foreach ($list as $x) $f[] = $x['t'];
         sort($f);
         return $f;
+    }
+
+    /**
+     * 2.9.17: klepnutí časoměřiče v rozjížďkách (z posledního uloženého výsledku z mobilní časomíry: rows[].tap = serverový čas klepnutí v ms).
+     * @return array<string, list<array{id: string, t: int}>> start_id => klepnutí v pořadí
+     */
+    public static function taps(string $raceId): array
+    {
+        $last = [];
+        foreach (Db::all("SELECT start_id, data FROM events WHERE race_id = ? AND type IN ('result', 'hcancel') AND start_id IS NOT NULL ORDER BY at_ms, cursor", [$raceId]) as $e) {
+            $d = json_decode((string)$e['data'], true) ?: [];
+            if (!isset($d['rows'])) { unset($last[$e['start_id']]); continue; }   // hcancel
+            $out = [];
+            foreach ((array)$d['rows'] as $r) if (is_array($r) && isset($r['tap']) && is_numeric($r['tap']) && ($r['status'] ?? '') === '') $out[] = ['id' => (string)($r['id'] ?? ''), 't' => (int)$r['tap']];
+            usort($out, fn($a, $b) => $a['t'] <=> $b['t']);
+            if ($out) $last[$e['start_id']] = $out; else unset($last[$e['start_id']]);
+        }
+        return $last;
+    }
+
+    /**
+     * 2.9.17 (jako 0.21.58): zařazení videí do programu závodu podle času. Rozjížďky podle startu (do dalšího startu disciplíny, nejvýš 15 min)
+     * a klepnutí časoměřiče, ruční spárování má přednost; long distance a štafeta podle dojezdů v čase videa (±3 s).
+     * @return array{tags: array<int, list<array{f: string, label: string, start_id?: string, man?: bool}>>, starts: array<string, array{clips: list<int>, at: int|null, taps: list<array>, label: string}>}
+     *   f = filtr S | T | L | R (prone patří k S / T)
+     */
+    public static function program(array $race): array
+    {
+        $rid = (string)$race['id'];
+        $clips = Db::all("SELECT id, started_at, ended_at FROM cam_clips WHERE race_id = ? AND status = 'ok' ORDER BY started_at", [$rid]);
+        $tags = []; $starts = [];
+        $add = function (int $id, array $tag) use (&$tags) { foreach ($tags[$id] ?? [] as $x) if ($x['label'] === $tag['label']) return; $tags[$id][] = $tag; };
+        $hit = fn(int $a, int $b) => array_values(array_filter($clips, fn($k) => (int)$k['ended_at'] >= $a && (int)$k['started_at'] <= $b));
+        $man = [];
+        foreach (Db::all('SELECT start_id, clip_id FROM heat_videos WHERE race_id = ? ORDER BY paired_at', [$rid]) as $r) $man[$r['start_id']][] = (int)$r['clip_id'];
+        $okIds = array_flip(array_map(fn($k) => (int)$k['id'], $clips));
+        $taps = self::taps($rid);
+        foreach (\Sup\Api\HeatsApi::states($race) as $H) {
+            $f = in_array($H['code'], ['T', 'PT'], true) ? 'T' : 'S';
+            $ats = array_values(array_filter(array_map(fn($s) => $s['at'], $H['starts']), fn($x) => $x !== null));
+            sort($ats);
+            foreach ($H['starts'] as $s) {
+                $label = $H['name'] . ' · ' . $s['grp_name'] . ' · ' . $s['name'];
+                $ids = [];
+                foreach ($man[$s['id']] ?? [] as $id) if (isset($okIds[$id])) { $ids[] = $id; $add($id, ['f' => $f, 'label' => $label, 'start_id' => $s['id'], 'man' => true]); }
+                if (!$ids) {
+                    $wins = [];
+                    if ($s['at'] !== null) { $at = (int)$s['at']; $nx = array_values(array_filter($ats, fn($x) => $x > $at + 1000)); $wins[] = [$at, min($at + 900_000, $nx ? $nx[0] : $at + 900_000)]; }
+                    if (!empty($taps[$s['id']])) { $tv = array_column($taps[$s['id']], 't'); $wins[] = [min($tv) - 20_000, max($tv) + 5_000]; }
+                    foreach ($wins as [$a, $b]) foreach ($hit($a, $b) as $k) if (!in_array((int)$k['id'], $ids, true)) { $ids[] = (int)$k['id']; $add((int)$k['id'], ['f' => $f, 'label' => $label, 'start_id' => $s['id']]); }
+                }
+                $starts[$s['id']] = ['clips' => $ids, 'at' => $s['at'], 'taps' => $taps[$s['id']] ?? [], 'label' => $label, 'man' => !empty($man[$s['id']])];
+            }
+        }
+        if ($clips) {
+            $evs = array_column(Db::all('SELECT id, kind, name FROM race_events WHERE race_id = ?', [$rid]), null, 'id');
+            $rows = Db::all("SELECT id, type, event_id, entrant_id, at_ms, data FROM events WHERE race_id = ? AND type IN ('finish', 'void')", [$rid]);
+            $voided = [];
+            foreach ($rows as $e) if ($e['type'] === 'void') { $d = json_decode((string)$e['data'], true) ?: []; if (!empty($d['ref'])) $voided[$d['ref']] = true; }
+            foreach ($rows as $e) {
+                if ($e['type'] !== 'finish' || isset($voided[$e['id']])) continue;
+                $ev = $evs[$e['event_id']] ?? null;
+                if (!$ev) continue;
+                $t = (int)$e['at_ms'];
+                foreach ($hit($t - self::PAIR_MS, $t + self::PAIR_MS) as $k) $add((int)$k['id'], ['f' => $ev['kind'] === 'relay' ? 'R' : 'L', 'label' => $ev['name']]);
+            }
+        }
+        return ['tags' => $tags, 'starts' => $starts];
+    }
+
+    /** 2.9.17: spárovat video s rozjížďkou (nebo spárování zrušit). Vrací popis. */
+    public static function pairHeat(array $race, int $clipId, string $startId, bool $on): string
+    {
+        $rid = (string)$race['id'];
+        $clip = Db::one("SELECT * FROM cam_clips WHERE id = ? AND race_id = ? AND status = 'ok'", [$clipId, $rid]) ?? throw new ApiError('NOT_FOUND');
+        if (!Db::val('SELECT 1 FROM starts WHERE id = ? AND race_id = ?', [$startId, $rid])) throw new ApiError('VALIDATION', 'Rozjížďka neexistuje (mezitím se nasadilo znovu?).');
+        Db::exec('DELETE FROM heat_videos WHERE start_id = ? AND clip_id = ?', [$startId, $clipId]);
+        if ($on) Db::insert('heat_videos', ['race_id' => $rid, 'start_id' => $startId, 'clip_id' => $clipId, 'paired_at' => (int)floor(microtime(true) * 1000)]);
+        return self::label($clip);
+    }
+
+    private const PF_MIMES = ['image/webp' => 'webp', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
+    public const PF_MAX = 2900 * 1024;
+
+    /**
+     * 2.9.17 (jako 0.21.55): pás foto finiše ke klipu (WebP / JPEG / PNG, šířka = počet snímků, výška = délka cílové čáry).
+     * Telefon ho pošle hned po založení klipu; prohlížeč rozhodčího ho může vytvořit i z videa. Nahrazuje dosavadní pás.
+     */
+    public static function strip(string $raceId, int $id, string $mime, string $b64): array
+    {
+        $r = Db::one('SELECT * FROM cam_clips WHERE id = ? AND race_id = ?', [$id, $raceId]) ?? throw new ApiError('NOT_FOUND');
+        $ext = self::PF_MIMES[strtolower(trim(explode(';', $mime)[0]))] ?? throw new ApiError('VALIDATION', 'Pás foto finiše musí být obrázek WebP, JPEG nebo PNG.');
+        $data = base64_decode($b64, true);
+        if ($data === false || strlen($data) < 32) throw new ApiError('VALIDATION', 'Poškozený obrázek.');
+        if (strlen($data) > self::PF_MAX) throw new ApiError('VALIDATION', 'Pás foto finiše je příliš velký.');
+        $info = @getimagesizefromstring($data);
+        if (!$info || ($info['mime'] ?? '') !== array_search($ext, self::PF_MIMES, true) || $info[0] < 2 || $info[1] < 8 || $info[0] > 20000 || $info[1] > 4000)
+            throw new ApiError('VALIDATION', 'Soubor není obrázek pásu foto finiše.');
+        $dir = self::dir($raceId);
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) throw new \RuntimeException('Nelze vytvořit složku pro videa.');
+        if (!is_file(DATA_DIR . '/video/.htaccess')) @file_put_contents(DATA_DIR . '/video/.htaccess', "Require all denied\nDeny from all\n");
+        foreach (self::PF_MIMES as $e) @unlink($dir . '/' . $id . '-pf.' . $e);
+        if (@file_put_contents($dir . '/' . $id . '-pf.' . $ext, $data, LOCK_EX) === false) throw new \RuntimeException('Nelze uložit pás foto finiše.');
+        $meta = json_decode((string)($r['meta'] ?? ''), true);
+        $meta = is_array($meta) ? $meta : [];
+        $meta['pf'] = ['ext' => $ext, 'w' => (int)$info[0], 'h' => (int)$info[1], 'v' => ((int)($meta['pf']['v'] ?? 0)) + 1];
+        Db::update('cam_clips', ['meta' => json_encode($meta)], 'id = ?', [$id]);
+        return self::view(Db::one('SELECT * FROM cam_clips WHERE id = ?', [$id]));
+    }
+
+    /** Soubor pásu foto finiše: [cesta, mime] nebo null. */
+    public static function stripFile(string $raceId, int $id): ?array
+    {
+        $r = Db::one('SELECT meta FROM cam_clips WHERE id = ? AND race_id = ?', [$id, $raceId]);
+        $meta = $r ? json_decode((string)($r['meta'] ?? ''), true) : null;
+        $ext = is_array($meta['pf'] ?? null) ? (string)($meta['pf']['ext'] ?? '') : '';
+        $mime = array_search($ext, self::PF_MIMES, true);
+        if ($mime === false) return null;
+        $p = self::dir($raceId) . '/' . $id . '-pf.' . $ext;
+        return is_file($p) ? [$p, $mime] : null;
     }
 
     /** Id hotových klipů, v jejichž čase (±3 s) je nějaký dojezd. @return array<int, true> */
@@ -166,6 +290,7 @@ final class Camera
     {
         $fins = self::finTimes($raceId);
         $out = [];
+        foreach (Db::all('SELECT DISTINCT clip_id FROM heat_videos WHERE race_id = ?', [$raceId]) as $r) $out[(int)$r['clip_id']] = true;
         foreach (Db::all("SELECT id, started_at, ended_at FROM cam_clips WHERE race_id = ? AND status = 'ok'", [$raceId]) as $r) {
             $s = (int)$r['started_at'] - self::PAIR_MS; $e = (int)$r['ended_at'] + self::PAIR_MS;
             foreach ($fins as $f) { if ($f > $e) break; if ($f >= $s) { $out[(int)$r['id']] = true; break; } }
@@ -217,6 +342,7 @@ final class Camera
         $base = self::dir($raceId) . '/' . (int)$r['id'] . '.' . $ext;
         @unlink($base);
         @unlink($base . '.part');
+        foreach (['webp', 'jpg', 'png'] as $e) @unlink(self::dir($raceId) . '/' . (int)$r['id'] . '-pf.' . $e);
     }
 
     /** Smaže klip (i rozpracovaný). Vrací popis pro záznam změn. */
@@ -238,9 +364,9 @@ final class Camera
      * Hromadné smazání: $what = all (všechna hotová videa závodu) | loose (bez dojezdu v jejich čase).
      * Videa, která se teprve nahrávají z telefonů, zůstanou. Vrací počet smazaných.
      */
-    public static function deleteMany(string $raceId, string $what): int
+    public static function deleteMany(string $raceId, string $what, array $keep = []): int
     {
-        $paired = $what === 'loose' ? self::pairedIds($raceId) : [];
+        $paired = $what === 'loose' ? self::pairedIds($raceId) + $keep : [];
         $n = 0;
         foreach (Db::all("SELECT * FROM cam_clips WHERE race_id = ? AND status = 'ok'", [$raceId]) as $r) {
             if (isset($paired[(int)$r['id']])) continue;

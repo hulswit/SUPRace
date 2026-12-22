@@ -62,7 +62,7 @@ final class AuditText
         'racer.resend_admin' => ['Potvrzení účtu posláno znovu (správce)', 'Account confirmation resent (admin)'], 'racer.verify_admin' => ['Účet závodníka potvrzen ručně', 'Athlete account confirmed manually'],
         'coach.request' => ['Žádost o roli správce klubu', 'Club manager role request'], 'coach.approve' => ['Schválena role správce klubu', 'Club manager role approved'],
         'coach.reject' => ['Zamítnuta role správce klubu', 'Club manager role rejected'], 'coach.revoke' => ['Odebrána role správce klubu', 'Club manager role revoked'],
-        'cam.upload' => ['Video z cílové kamery', 'Finish camera video'], 'cam.delete' => ['Smazání videa z cíle', 'Finish video deleted'], 'cam.delete_many' => ['Hromadné smazání videí z cíle', 'Finish videos deleted'],
+        'cam.upload' => ['Video z cílové kamery', 'Finish camera video'], 'cam.delete' => ['Smazání videa z cíle', 'Finish video deleted'], 'cam.delete_many' => ['Hromadné smazání videí z cíle', 'Finish videos deleted'], 'cam.pair' => ['Video spárováno s rozjížďkou', 'Video paired with heat'], 'cam.unpair' => ['Zrušeno spárování videa', 'Video unpaired'],
         'club_link.create' => ['Odkaz pro klub', 'Club link'], 'club_link.revoke' => ['Zrušen odkaz pro klub', 'Club link revoked'],
     ];
 

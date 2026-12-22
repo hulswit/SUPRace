@@ -17,8 +17,9 @@ final class CamApi
 {
     private const CLIP = '{ id: number; uid: string; device: string; started_at: number; ended_at: number; trig_at: number | null; events: number[]; fps: number; width: number; height: number; '
         . 'mime: string; size: number; received: number; reason: string; status: string; created_at: number; created_by: string; url: string | null; '
-        . 'line: { ax: number; ay: number; bx: number; by: number; w: number; dir: string } | null }';
-    private const LIST = '{ clips: (' . self::CLIP . ' & { paired: boolean })[]; loose: { t: number; clip: number }[]; summary: { n: number; mb: number; last: number | null; part: number }; can_delete: boolean; archived: boolean }';
+        . 'line: { ax: number; ay: number; bx: number; by: number; w: number; dir: string } | null; pf: { url: string; w: number; h: number } | null }';
+    private const TAG = '{ f: string; label: string; start_id?: string; man?: boolean }';
+    private const LIST = '{ clips: (' . self::CLIP . ' & { paired: boolean; tags: ' . self::TAG . '[] })[]; loose: { t: number; clip: number }[]; summary: { n: number; mb: number; last: number | null; part: number }; can_delete: boolean; archived: boolean }';
 
     private static function who(): string
     {
@@ -35,10 +36,24 @@ final class CamApi
         if ($st === 'archive') throw new ApiError('VALIDATION', 'Závod je archivovaný – video už nejde nahrát.');
     }
 
+    private static function race(string $raceId): array
+    {
+        return Db::one('SELECT * FROM races WHERE id = ?', [$raceId]) ?? throw new ApiError('NOT_FOUND');
+    }
+
+    /** Videa zařazená do programu (rozjížďka, dojezd) – jako „k dojezdu“ (nepřiřazená se dají smazat hromadně). */
+    private static function keep(string $raceId): array
+    {
+        $out = [];
+        foreach (Camera::program(self::race($raceId))['tags'] as $id => $tg) if ($tg) $out[(int)$id] = true;
+        return $out;
+    }
+
     public static function listOf(string $raceId): array
     {
         $paired = Camera::pairedIds($raceId);
-        $clips = array_map(fn($c) => $c + ['paired' => isset($paired[$c['id']])], Camera::list($raceId));
+        $tags = Camera::program(self::race($raceId))['tags'];
+        $clips = array_map(fn($c) => $c + ['paired' => isset($paired[$c['id']]) || !empty($tags[$c['id']]), 'tags' => $tags[$c['id']] ?? []], Camera::list($raceId));
         $s = Auth::session();
         return ['clips' => $clips, 'loose' => Camera::loose($raceId), 'summary' => Camera::summary($raceId),
             'can_delete' => ($s['kind'] ?? '') === 'user' && Auth::canRace($raceId), 'archived' => Db::val('SELECT status FROM races WHERE id = ?', [$raceId]) === 'archive'];
@@ -89,6 +104,45 @@ final class CamApi
                 'ret' => '(' . self::CLIP . ' & { frames: number[]; vt: number[] })',
                 'run' => fn(array $a) => Camera::get($a['race_id'], $a['id']),
             ],
+            // 2.9.17: pás foto finiše (z telefonu nebo vytvořený z videa v prohlížeči)
+            'camStrip' => [
+                'auth' => 'race', 'pin' => true, 'write' => true, 'tx' => false,
+                'args' => ['race_id' => 'ulid', 'id' => ['type' => 'int', 'min' => 1], 'mime' => ['type' => 'string', 'max' => 40], 'b64' => ['type' => 'string', 'max' => 4_000_000]],
+                'ret' => self::CLIP,
+                'run' => function (array $a) {
+                    self::writable($a['race_id']);
+                    return Camera::strip($a['race_id'], $a['id'], $a['mime'], $a['b64']);
+                },
+            ],
+            // 2.9.17: rozjížďky k výběru při spárování a údaje rozjížďky pro foto finiš (videa, start, klepnutí časoměřiče)
+            'camHeats' => [
+                'auth' => 'race', 'pin' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ id: string; label: string; done: boolean; clips: number[]; man: boolean }[]',
+                'run' => function (array $a) {
+                    $p = Camera::program(self::race($a['race_id']))['starts'];
+                    $out = [];
+                    foreach (HeatsApi::states(self::race($a['race_id'])) as $H) foreach ($H['starts'] as $s)
+                        $out[] = ['id' => $s['id'], 'label' => $p[$s['id']]['label'] ?? $s['name'], 'done' => (bool)$s['done'], 'clips' => $p[$s['id']]['clips'] ?? [], 'man' => (bool)($p[$s['id']]['man'] ?? false)];
+                    return $out;
+                },
+            ],
+            'camStart' => [
+                'auth' => 'race', 'pin' => true,
+                'args' => ['race_id' => 'ulid', 'start_id' => 'ulid'],
+                'ret' => '{ clips: number[]; at: number | null; taps: { id: string; t: number }[]; label: string; man: boolean }',
+                'run' => fn(array $a) => Camera::program(self::race($a['race_id']))['starts'][$a['start_id']] ?? throw new ApiError('NOT_FOUND'),
+            ],
+            'camPair' => [
+                'auth' => 'race', 'pin' => true, 'write' => true,
+                'args' => ['race_id' => 'ulid', 'id' => ['type' => 'int', 'min' => 1], 'start_id' => 'ulid', 'on' => 'bool'],
+                'ret' => self::LIST,
+                'run' => function (array $a) {
+                    $msg = Camera::pairHeat(self::race($a['race_id']), $a['id'], $a['start_id'], $a['on']);
+                    Audit::log($a['on'] ? 'cam.pair' : 'cam.unpair', (string)$a['id'], ['detail' => $msg], $a['race_id']);
+                    return self::listOf($a['race_id']);
+                },
+            ],
             // mazání jen pořadatel (účet přiřazený k závodu), i u archivovaného závodu
             'camDelete' => [
                 'auth' => 'race', 'write' => true,
@@ -105,7 +159,7 @@ final class CamApi
                 'args' => ['race_id' => 'ulid', 'what' => ['type' => 'enum', 'values' => ['all', 'loose']]],
                 'ret' => '(' . self::LIST . ' & { deleted: number })',
                 'run' => function (array $a) {
-                    $n = Camera::deleteMany($a['race_id'], $a['what']);
+                    $n = Camera::deleteMany($a['race_id'], $a['what'], $a['what'] === 'loose' ? self::keep($a['race_id']) : []);
                     if ($n) Audit::log('cam.delete_many', null, ['what' => $a['what'], 'count' => $n], $a['race_id']);
                     return self::listOf($a['race_id']) + ['deleted' => $n];
                 },
