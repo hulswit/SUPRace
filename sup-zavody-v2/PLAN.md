@@ -60,6 +60,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.12 Kalendář a logo** ✅ | Měsíce, filtr země a disciplín, malý kalendář, odběr ics, detail závodu, Živě; logo organizace | Jako 0.21 |
 | **2.9.13 Upozornění v den závodu** ✅ | Nasazení, za chvíli startujete, výsledek s postupem, dojezd LD; pořadateli čekající potvrzení a kolize zápisů | Jako 0.21 |
 | **2.9.14 Žádosti o ranking** ✅ | Formulář v účtu závodníka s dokladem, vyřízení správcem (závod mimo aplikaci, hodnota), upozornění | Jako 0.21 |
+| **2.9.15 Platba e-mailem, přihláška klubu ze souboru** ✅ | QR platba e-mailem (jednotlivě i hromadně), trenér a odkaz pro klub nahrají šablonu ČFSAS | Jako 0.21 |
 | **Nastavení po sekcích s jedním Uložit** | Nastavení závodu jako v 0.21 – sekce na jedné stránce, počet změn u sekce, jedno Uložit / Zahodit | Jako 0.21 |
 | **Doplňky (pořadí dohodneme)** | Kamera v cíli a foto finiš (WebCodecs MP4), žádosti o započítání závodu, upozornění (e-mail, push), přenos dat | Dle dohody |
 

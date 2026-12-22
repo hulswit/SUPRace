@@ -34,7 +34,7 @@ final class AuditText
         'entry.bulk' => ['Hromadná akce v registraci', 'Bulk action in registration'], 'entry.bulk_edit' => ['Hromadná úprava', 'Bulk edit'], 'entry.bulk_file' => ['Hromadná přihláška ze souboru', 'Bulk entry from file'],
         'entry.club_create' => ['Hromadná přihláška z databáze', 'Bulk entry from database'], 'entry.club' => ['Přihláška od klubu (web)', 'Club entry (web)'], 'entry.club_edit' => ['Úprava přihlášky klubem (web)', 'Entry edited by club (web)'],
         'entry.bibs' => ['Přidělení startovních čísel', 'Bibs assigned'], 'entry.ranking' => ['Nasazení (ranking)', 'Seeding (ranking)'], 'entry.ranking_group' => ['Nasazení skupiny', 'Group seeding'],
-        'pay.shared' => ['Společná platba', 'Shared payment'], 'pay.shared_off' => ['Zrušení společné platby', 'Shared payment cancelled'],
+        'pay.shared' => ['Společná platba', 'Shared payment'], 'pay.shared_off' => ['Zrušení společné platby', 'Shared payment cancelled'], 'pay.mail' => ['Platební údaje e-mailem', 'Payment details by e-mail'],
         'person.save' => ['Úprava závodníka', 'Athlete edited'], 'person.merge' => ['Sloučení závodníků', 'Athletes merged'], 'person.change_ok' => ['Schválena žádost o opravu', 'Correction request approved'],
         'person.change_no' => ['Zamítnuta žádost o opravu', 'Correction request rejected'], 'club.new' => ['Nový klub', 'New club'], 'club.save' => ['Úprava klubu', 'Club edited'], 'club.merge' => ['Sloučení klubů', 'Clubs merged'],
         'heats.format' => ['Formát rozjížděk', 'Heat format'], 'heats.seed' => ['Nasazení rozjížděk', 'Heats seeded'], 'heats.advance' => ['Další kolo rozjížděk', 'Next heat round'],

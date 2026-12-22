@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.14**:
+Verze **2.9.15**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -262,7 +262,11 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     Od 2.8.18 jako v 0.21:
     - **QR platba** (tlačítko **QR** u nezaplaceného, v kartě přihlášky, nebo hromadně): okno s QR kódem (QR Platba, v € QR SEPA), částkou,
       účtem, VS, zprávou, příjemcem a splatností; **Kopírovat obrázek** (vložit do zprávy Ctrl+V), **Stáhnout PNG**, **Kopírovat údaje**,
-      na telefonu **Sdílet…**; **✓ Zaplaceno převodem**; **Tisk**. (Posílání e-mailem přijde s e-maily.)
+      na telefonu **Sdílet…**; **✓ Zaplaceno převodem**; **Tisk**.
+    - **✉ Poslat e-mailem** (od 2.9.15, jako 0.21): platební údaje (částka, účet, VS, zpráva, příjemce, splatnost, IBAN) a **QR kód v příloze** –
+      na e-maily z přihlášek (u společné platby všem nezaplaceným, kteří ji sdílejí), nebo na zadanou **jinou adresu** (např. trenérovi). V mřížce
+      *Každý zvlášť* tlačítko **✉ Poslat všem e-mailem** (každá platba jedním e-mailem, nejvýš 300). Bez e-mailu, zaplacené a bez startovného
+      se vynechají (aplikace vypíše koho). Cizincům (stát mimo CZE a SVK) přijde e-mail i anglicky. Vyžaduje nastavené e-maily (Nastavení → E-maily).
     - **QR pro víc vybraných:** *Jedním převodem (společná platba)* – vybraní dostanou společný VS (předčíslí + 9 + pořadí, jako u hromadné
       přihlášky klubu) a jeden QR na celou nezaplacenou částku; nebo *Každý zvlášť* – mřížka QR kódů k tisku nebo rozeslání.
       Kdo platí v Kč a kdo v €, jedním převodem zaplatit nejde.
@@ -716,6 +720,10 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
     **+ Nový závodník** (není v registru – založí se v klubu), platba **převodem jedním společným VS za klub** (nezaplacený VS klubu se použije znovu)
     nebo hotově, potvrzení souhlasů závodníků. **Společná platba klubu** má QR kód.
   - Závodník s e-mailem dostane zprávu o přihlášce a odhlášce od klubu.
+  - **📄 Ze souboru** (od 2.9.15): šablona hromadné přihlášky ČFSAS (.xlsx, ke stažení), CSV nebo tabulka vložená z Excelu. **Náhled** ukáže
+    u každého řádku *přihlásit* / *změnit* (přihláška podaná klubem) / *beze změny* / *přihlášen jinak* (přihlásil se sám nebo pořadatel – změní jen
+    on) / *chyba* (chybí pohlaví nebo ročník, kategorie, disciplína, závodník jiného klubu). Opravený seznam stačí nahrát znovu – přihlášky od klubu,
+    které v něm chybí, nabídne k odhlášení. Platba a souhlasy jako u výběru ze seznamu (společný VS klubu). Funguje v **Můj klub** i přes **odkaz pro klub**.
   - **Soutěž klubů:** soupisku klubu jde nastavit do uzávěrky.
   - **Výsledky klubu** za období (výchozí letošní sezóna): všichni závodníci klubu jménem (i bez souhlasu se zveřejněním), konečné i průběžné
     (označené *), **Stáhnout CSV**.
@@ -841,6 +849,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.14 na 2.9.15:** **Platební údaje e-mailem** (okno QR platby → ✉ Poslat e-mailem, QR v příloze; hromadně v mřížce Každý zvlášť)
+a **hromadná přihláška klubu ze souboru** pro trenéry a odkaz pro klub (šablona ČFSAS, náhled, oprava seznamu s odhlášením chybějících). **Databáze se nemění.**
 
 **Z verze 2.9.13 na 2.9.14:** **Žádosti o započítání závodu do rankingu jako v 0.21** – formulář v účtu závodníka (záložka Ranking)
 s výsledkovou listinou nebo odkazem, vyřízení správcem na stránce Ranking (schválení do závodu mimo aplikaci s hodnotou závodu, zamítnutí s důvodem),

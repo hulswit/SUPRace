@@ -76,8 +76,11 @@ final class Mailer
         return $f;
     }
 
-    /** Odešle textový e-mail. Chyba = ApiError VALIDATION s popisem (zobrazí se uživateli). */
-    public static function send(string $to, string $subject, string $text): void
+    /**
+     * Odešle textový e-mail, volitelně s přílohami ($files = [{name, mime, data}], 2.9.15 – QR platby).
+     * Chyba = ApiError VALIDATION s popisem (zobrazí se uživateli).
+     */
+    public static function send(string $to, string $subject, string $text, array $files = []): void
     {
         $c = self::cfg();
         if (!self::ready()) throw new ApiError('VALIDATION', I18n::t('mail.off'));
@@ -88,7 +91,7 @@ final class Mailer
         if (!filter_var($to, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $to . $subject)) throw new ApiError('VALIDATION', I18n::t('mail.bad_to'));
 
         if ($c['transport'] === 'log') {
-            $entry = json_encode(['at' => date('c'), 'to' => $to, 'subject' => $subject, 'text' => $text], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $entry = json_encode(['at' => date('c'), 'to' => $to, 'subject' => $subject, 'text' => $text] + ($files ? ['files' => array_map(fn($f) => ['name' => $f['name'], 'mime' => $f['mime'], 'size' => strlen($f['data'])], $files)] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if (@file_put_contents(DATA_DIR . '/mail.log', $entry . "\n", FILE_APPEND | LOCK_EX) === false) throw new ApiError('VALIDATION', I18n::t('mail.log_fail'));
             return;
         }
@@ -101,6 +104,19 @@ final class Mailer
             'X-Mailer' => 'SUP zavody ' . APP_VERSION,
         ];
         $body = rtrim(chunk_split(base64_encode(str_replace("\n", "\r\n", str_replace("\r\n", "\n", $text))), 76, "\r\n"));
+        if ($files) {   // multipart/mixed: text + přílohy
+            $b = 'sup-' . bin2hex(random_bytes(12));
+            $parts = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n$body\r\n";
+            foreach ($files as $f) {
+                $fn = preg_replace('/[^A-Za-z0-9._-]+/', '_', (string)$f['name']) ?: 'priloha';
+                $mime = preg_match('~^[\w.+-]+/[\w.+-]+$~', (string)$f['mime']) ? $f['mime'] : 'application/octet-stream';
+                $parts .= "--$b\r\nContent-Type: $mime; name=\"$fn\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"$fn\"\r\n\r\n"
+                    . rtrim(chunk_split(base64_encode((string)$f['data']), 76, "\r\n")) . "\r\n";
+            }
+            $body = $parts . "--$b--";
+            $headers['Content-Type'] = "multipart/mixed; boundary=\"$b\"";
+            unset($headers['Content-Transfer-Encoding']);
+        }
         $subj = self::hdr($subject);
         if ($c['transport'] === 'smtp') { self::smtp($c, $from, $to, $subj, $headers, $body); return; }
         $h = '';

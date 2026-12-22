@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.15 ✅ platební údaje e-mailem, hromadná přihláška trenéra ze souboru
 - 2.9.14 ✅ žádosti o započítání do rankingu jako 0.21
 - 2.9.13 ✅ upozornění v den závodu jako 0.21
 - 2.9.12 ✅ veřejný web: kalendář a logo jako 0.21
@@ -61,6 +62,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.15 (22. 12. 2026) – platební údaje e-mailem, hromadná přihláška trenéra ze souboru
+
+- `Mailer::send($to, $subject, $text, $files = [])` – přílohy (multipart/mixed, base64); log transport zapisuje názvy a velikosti příloh.
+- `PayApi::mail` + funkce `payMail` (auth race, ne PIN, bez transakce, nejvýš 300 plateb): targets [{vs, png?, to?}], skupiny podle `PayApi::groups`,
+  příjemci = e-maily nezaplacených přihlášek té platby (nebo `to`), PNG z prohlížeče (≤ 400 kB, kontrola PNG) jako příloha `qr-platba-<vs>.png`;
+  text česky, pro cizince (stát mimo CZE / SVK) i anglicky; záznam změn `pay.mail`. `web/admin/payments.tsx` MailPay (jedna platba s jinou adresou, mřížka hromadně).
+- `ClubEntries::filePreview / fileSave` nad `EntryToolsApi::bulkParse` (nově veřejná): klub = klub trenéra / odkazu; stavy new / update (jen přihláška
+  podaná klubem) / same / locked / error (chybí ročník, osoba jiného klubu); missing jen vlastní přihlášky. Uložení přes `ClubEntries::enter` (společný VS,
+  upozornění) a `ClubEntries::edit`. API: racerClubFileTemplate / Preview / Save, clubLinkFileTemplate / Preview / Save. `web/web/club.tsx` FileEntry.
+- Testy: `zz_platba_mail_test.php`, `zz_trener_soubor_test.php`; e2e j-rozhrani (tlačítko e-mailu), k-ucty (soubor přes odkaz pro klub).
 
 ## 2.9.14 (22. 12. 2026) – žádosti o započítání do rankingu jako 0.21
 

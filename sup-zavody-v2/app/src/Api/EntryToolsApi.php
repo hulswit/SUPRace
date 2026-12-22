@@ -344,7 +344,7 @@ final class EntryToolsApi
         return [$club, $consent];
     }
 
-    private static function bulkParse(array $a): array
+    public static function bulkParse(array $a): array
     {
         $race = self::race($a['race_id']);
         $year = self::year($race);

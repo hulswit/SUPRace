@@ -31,6 +31,26 @@ final class ClubApi
         . 'pays: ' . self::PAYG . '[] }';
     private const ROSTER = '{ club: string; year: number; kids_max: number; persons: { id: string; first_name: string; last_name: string; birth_year: number | null; gender: "M" | "F" | "X"; consent: boolean; code: string; in_race: { id: string; seq: number; off: boolean } | null }[] }';
     private const DONE = '{ count: number; vs: string; names: string[] }';
+    private const FILE = ['type' => 'object', 'opt' => true, 'props' => ['name' => ['type' => 'string', 'max' => 200], 'data' => ['type' => 'string', 'max' => 8_000_000]]];
+    private const FPREV = '{ club: string; consent: boolean | null; consent_found: boolean | null; counts: Record<string, number>; '
+        . 'rows: { row: number; name: string; birth_year: number | null; group: string; events: string[]; status: "new" | "update" | "same" | "locked" | "check" | "error"; msg: string[]; changes: string[] }[]; '
+        . 'missing: { id: string; seq: number; name: string }[] }';
+    private const FDONE = '{ created: number; updated: number; off: number; vs: string }';
+
+    /** Šablona hromadné přihlášky (stejná jako pro pořadatele). */
+    private static function template(): array
+    {
+        $bin = @file_get_contents(APP_DIR . '/templates/hromadna-prihlaska.xlsx');
+        if (!$bin) throw new ApiError('SERVER', 'Šablona hromadné přihlášky chybí.');
+        return ['name' => 'hromadna-prihlaska.xlsx', 'data' => base64_encode($bin)];
+    }
+
+    /** Náhled bez interních údajů řádku. */
+    private static function fprev(array $p): array
+    {
+        foreach ($p['rows'] as &$r) unset($r['in']);
+        return $p;
+    }
     private const CLUB = '{ requests: { id: string; club_id: string | null; club: string; status: "open" | "active" | "rejected" | "revoked"; note: string; answer: string; at: number }[]; clubs: { id: string; name: string }[]; club: { id: string; name: string } | null; races: ' . self::RACE . '[]; club_names: string[] }';
     private const COACH = '{ id: string; club: string; status: string; note: string; answer: string; at: number; resolved_at: number | null; email: string; person: string; person_club: string }';
     private const LINK = '{ id: string; club: string; created_at: number; created_by: string; expires_at: number; revoked: boolean; used_at: number | null; valid: boolean }';
@@ -70,6 +90,9 @@ final class ClubApi
         $k = ['k' => ['type' => 'string', 'max' => 64]];
         $enter = ['race_id' => 'ulid', 'items' => self::ITEMS, 'pay' => ['type' => 'enum', 'values' => ['online', 'cash']], 'consent' => ['type' => 'bool', 'opt' => true, 'def' => false]];
         $linkRet = '{ club: string; expires_at: number; races: ' . self::RACE . '[]; org: string }';
+        $file = ['race_id' => 'ulid', 'file' => self::FILE, 'text' => ['type' => 'string', 'max' => 2_000_000, 'opt' => true, 'def' => ''], 'consent' => ['type' => 'bool', 'opt' => true, 'def' => false]];
+        $fsave = ['pick' => ['type' => 'array', 'of' => ['type' => 'int', 'min' => 1, 'max' => 100000], 'max' => 2000], 'off' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000, 'opt' => true, 'def' => []],
+            'pay' => ['type' => 'enum', 'values' => ['online', 'cash']]];
         return [
             // ---------- trenér (účet závodníka) ----------
             'racerClub' => ['auth' => 'racer', 'args' => ['club_id' => ['type' => 'ulid', 'opt' => true]], 'ret' => self::CLUB, 'run' => fn(array $a) => self::club($a['club_id'] ?? null)],
@@ -80,6 +103,22 @@ final class ClubApi
                 'run' => function (array $a) { Coaches::request(Racers::require()['account'], $a['club'], $a['note']); return self::club(null); },
             ],
             'racerClubRoster' => ['auth' => 'racer', 'args' => $cid + ['race_id' => 'ulid'], 'ret' => self::ROSTER, 'run' => fn(array $a) => ClubEntries::roster(self::coach($a), $a['race_id'])],
+            // 2.9.15: hromadná přihláška klubu ze souboru (šablona ČFSAS, CSV, tabulka z Excelu)
+            'racerClubFileTemplate' => ['auth' => 'racer', 'args' => $cid, 'ret' => '{ name: string; data: string }', 'run' => function (array $a) { self::coach($a); return self::template(); }],
+            'racerClubFilePreview' => [
+                'auth' => 'racer', 'rate' => [60, 3600],
+                'args' => $cid + $file, 'ret' => self::FPREV,
+                'run' => fn(array $a) => self::fprev(ClubEntries::filePreview(self::coach($a), $a['race_id'], $a, $a['consent'])),
+            ],
+            'racerClubFileSave' => [
+                'auth' => 'racer', 'write' => true, 'rate' => [40, 3600],
+                'args' => $cid + $file + $fsave, 'ret' => '{ done: ' . self::FDONE . '; club: ' . self::CLUB . ' }',
+                'run' => function (array $a) {
+                    $k = self::coach($a);
+                    $done = ClubEntries::fileSave($k, $a['race_id'], $a, $a['pick'], $a['off'], $a['pay'], $a['consent']);
+                    return ['done' => $done, 'club' => self::club($k['club_id'])];
+                },
+            ],
             'racerClubEnter' => [
                 'auth' => 'racer', 'write' => true, 'rate' => [40, 3600],
                 'args' => $cid + $enter, 'ret' => '{ done: ' . self::DONE . '; club: ' . self::CLUB . ' }',
@@ -114,6 +153,22 @@ final class ClubApi
             'clubLinkRoster' => [
                 'auth' => 'public', 'rate' => [300, 600], 'args' => $k, 'ret' => self::ROSTER,
                 'run' => function (array $a) { $c = Coaches::linkCtx($a['k']); return ClubEntries::roster($c, $c['race_id']); },
+            ],
+            'clubLinkFileTemplate' => ['auth' => 'public', 'args' => $k, 'ret' => '{ name: string; data: string }', 'run' => function (array $a) { Coaches::linkCtx($a['k']); return self::template(); }],
+            'clubLinkFilePreview' => [
+                'auth' => 'public', 'rate' => [60, 3600],
+                'args' => $k + array_diff_key($file, ['race_id' => 1]), 'ret' => self::FPREV,
+                'run' => function (array $a) { $c = Coaches::linkCtx($a['k']); return self::fprev(ClubEntries::filePreview($c, $c['race_id'], $a, $a['consent'])); },
+            ],
+            'clubLinkFileSave' => [
+                'auth' => 'public', 'write' => true, 'rate' => [40, 3600],
+                'args' => $k + array_diff_key($file, ['race_id' => 1]) + $fsave, 'ret' => '{ done: ' . self::FDONE . '; link: ' . $linkRet . ' }',
+                'run' => function (array $a) {
+                    $c = Coaches::linkCtx($a['k']);
+                    Throttle::hit('clubenter|' . $c['link_id'], 40, 3600);
+                    $done = self::asLink($c, fn() => ClubEntries::fileSave($c, $c['race_id'], $a, $a['pick'], $a['off'], $a['pay'], $a['consent']));
+                    return ['done' => $done, 'link' => self::linkInfo($c)];
+                },
             ],
             'clubLinkEnter' => [
                 'auth' => 'public', 'write' => true, 'rate' => [40, 3600],

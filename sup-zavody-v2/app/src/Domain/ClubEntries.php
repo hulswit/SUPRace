@@ -215,6 +215,65 @@ final class ClubEntries
         return ['count' => count($done), 'vs' => $vs, 'names' => array_column($done, 'name')];
     }
 
+    /**
+     * Hromadná přihláška klubu ze souboru (2.9.15): šablona ČFSAS (.xlsx), CSV nebo tabulka z Excelu – stejný rozbor jako v Registraci pořadatele
+     * (EntryToolsApi::bulkParse), klub je vždy klub trenéra / odkazu. Stav řádku: new (přihlásit), update (změnit přihlášku podanou klubem),
+     * same (beze změny), locked (už přihlášen jinak – změní jen pořadatel nebo závodník), error. missing = přihlášky podané klubem, které
+     * v novém seznamu chybí (nabídnout odhlášení).
+     */
+    public static function filePreview(array $k, string $raceId, array $src, bool $consent): array
+    {
+        $race = self::race($raceId);
+        self::check($k, $race);
+        self::open($k, $race);
+        $p = EntryToolsApi::bulkParse(['race_id' => $race['id'], 'file' => $src['file'] ?? null, 'text' => (string)($src['text'] ?? ''), 'club' => $k['club'], 'consent' => $consent ? true : null]);
+        $rows = [];
+        foreach ($p['rows'] as $r) {
+            $in = $r['in'];
+            if ($in && $r['status'] !== 'error') {
+                if (isset($in['entry'])) {
+                    $e = Db::one('SELECT e.source, e.status, p.club_id FROM entries e JOIN persons p ON p.id = e.person_id WHERE e.id = ?', [$in['entry']]);
+                    if (!$e || $e['club_id'] !== $k['club_id'] || $e['source'] !== 'club') {
+                        $r['status'] = 'locked'; $r['changes'] = [];
+                        $r['msg'][] = I18n::t('coach.file_locked');
+                    }
+                } else {
+                    if ($in['birth_year'] === null) { $r['status'] = 'error'; $r['msg'][] = I18n::t('coach.file_year'); }
+                    elseif (($pid = Persons::match($in['first_name'], $in['last_name'], $in['birth_year'])) && ($pc = Db::val('SELECT club_id FROM persons WHERE id = ?', [$pid])) && $pc !== $k['club_id']) {
+                        $r['status'] = 'error'; $r['msg'][] = I18n::t('coach.other_club');
+                    } else $r['status'] = 'new';
+                }
+            }
+            $rows[] = $r;
+        }
+        $own = $p['missing'] ? array_column(Db::all("SELECT id FROM entries WHERE race_id = ? AND source = 'club'", [$race['id']]), 'id') : [];
+        $missing = array_values(array_filter($p['missing'], fn($m) => in_array($m['id'], $own, true)));
+        return ['club' => $k['club'], 'consent' => $p['consent'], 'consent_found' => $p['consent_found'], 'rows' => $rows, 'missing' => $missing,
+            'counts' => (object)array_count_values(array_column($rows, 'status'))];
+    }
+
+    /** Uložení vybraných řádků: nové přihlásí (ClubEntries::enter – společný VS klubu, upozornění), u vlastních změní kategorii a disciplíny, chybějící odhlásí. */
+    public static function fileSave(array $k, string $raceId, array $src, array $pick, array $off, string $pay, bool $consent): array
+    {
+        $p = self::filePreview($k, $raceId, $src, $consent);
+        $pick = array_flip($pick);
+        $items = []; $upd = [];
+        foreach ($p['rows'] as $r) {
+            if (!isset($pick[$r['row']])) continue;
+            $in = $r['in'];
+            if ($r['status'] === 'new') $items[] = ['new' => ['first_name' => $in['first_name'], 'last_name' => $in['last_name'], 'gender' => $in['gender'], 'birth_year' => $in['birth_year']],
+                'code' => (string)$in['cat']['code'], 'events' => $in['codes']];
+            elseif ($r['status'] === 'update') $upd[] = [$in['entry'], ['code' => (string)$in['cat']['code'], 'events' => $in['codes']]];
+        }
+        $okOff = array_column($p['missing'], 'id');
+        $off = array_values(array_filter($off, fn($id) => in_array($id, $okOff, true)));
+        if (!$items && !$upd && !$off) throw new ApiError('VALIDATION', I18n::t('coach.pick'));
+        $done = $items ? self::enter($k, $raceId, $items, $pay, $consent || $p['consent'] === true) : ['count' => 0, 'vs' => '', 'names' => []];
+        foreach ($upd as [$id, $set]) self::edit($k, $id, $set);
+        foreach ($off as $id) self::edit($k, $id, ['off' => true]);
+        return ['created' => $done['count'], 'updated' => count($upd), 'off' => count($off), 'vs' => $done['vs']];
+    }
+
     /** Úprava přihlášky podané klubem: disciplíny, kategorie, odhlášení / znovu přihlášení. */
     public static function edit(array $k, string $id, array $set): void
     {
