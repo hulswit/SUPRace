@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.43**:
+Verze **2.9.44**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.43 na 2.9.44:** Web závodu → Přihlášení: jméno závodníka (se souhlasem se zveřejněním) vede na jeho profil stejně jako
+v rozjížďkách a výsledcích. **Databáze se nemění.**
 
 **Z verze 2.9.42 na 2.9.43:** Všechny stránky veřejného webu (kalendář, web závodu, přihláška, tabule, účet závodníka, klub, video z cíle,
 stažení aplikace) mají v prohlížeči stejnou ikonu jako administrace (pohár a pádlo); přibyl i `favicon.ico`. Časomíra má dál svou ikonu.

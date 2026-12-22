@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.44 ✅ jména v Přihlášených odkazují na profil
 - 2.9.43 ✅ stejná ikona všech veřejných stránek
 - 2.9.42 ✅ dojetá rozjížďka čekající na potvrzení není veřejně „Na vodě“
 - 2.9.41 ✅ seriál na veřejném webu – jedna tabulka, přepínač kategorií jako v administraci
@@ -90,6 +91,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.44 (22. 12. 2026) – přihlášení s odkazem na profil
+
+Požadavek: „na veřejném webu závodu v registraci napoj jména závodníků na jejich profil jako na ostatních záložkách“
+
+- `web/web/main.tsx` Entries: jméno s `prof` jako odkaz `a.plink` (bez souhlasu odkaz není – `prof` chybí)
+- e2e `h-verejny-web` profil: proklik z Přihlášených
 
 ## 2.9.43 (22. 12. 2026) – ikona veřejného webu
 
