@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.24 ✅ foto finiš ze zpomaleného videa (externí kamera, cílová čára, zpomalení)
 - 2.9.23 ✅ přiblížení v obraze kamery, oprava vypnuté kamery
 - 2.9.22 ✅ přiblížení kamery v cíli (širokoúhlý / teleobjektiv přes zoom)
 - 2.9.21 ✅ úloha telefonu u rozjížděk (start / cíl / obojí), Velké / Malé u Dojezdu i bez startu
@@ -70,6 +71,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.24 (22. 12. 2026) – foto finiš ze zpomaleného videa
+
+- Zadání: mezikrok před vlastní Android aplikací – zpomalené video 120 / 240 fps z Fotoaparátu nahrát a poskládat z něj foto finiš.
+- `Camera::extSet` / API `camExt` (PIN smí, audit `cam.ext`): `slow` 1 / 2 / 4 / 8 / 16 – `meta.ext.slow`, `vlen` (délka videa ms), `vfps`
+  (snímky/s ve videu); `ended_at` = začátek + vlen / slow, `fps` = vfps × slow (skutečné), srovnání času se zruší. `line` – `normLine`,
+  smaže pás foto finiše. `sync`: pozice ve videu / slow. `view.ext.slow`, zaznam.php posílá `clip.ext.slow`.
+- `camline.ts`: `slowOf`, `clipTimeAt` / `clipPosOf` bez snímků = čas videa / slow; `stripFromVideo(…, vfps)` přehrává 50 / vfps × (240 → 0,2×),
+  aby `requestVideoFrameCallback` nevynechal snímek.
+- Přehrávač: řádek `#cv-ext` (Zpomalení, snímky/s ve videu a skutečně, ✎ Zakreslit / Upravit cílovou čáru – tažení A / B / celé čáry na plátně
+  `.cv-ov.edit`, │ ─, Uložit čáru); sloupec pásu / krokování / stažení podle snímků/s videa. Sonda při nahrání měří snímky/s při 0,2×.
+- Testy: PHP zpomalení, srovnání, čára, smazání pásu; e2e – čára a foto finiš z videa, zpomalení 8×, video 240 fps (rozpoznání, pás > 420 sloupců).
 
 ## 2.9.23 (22. 12. 2026) – přiblížení v obraze kamery
 

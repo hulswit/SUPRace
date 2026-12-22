@@ -28,7 +28,7 @@ $full = Camera::get((string)$race['id'], (int)$c['id']);
 $q = array_intersect_key($_GET, array_flip(['v', 'e', 'd', 't', 'k']));
 Page::render('web', 'Video z cíle – ' . trim(($p['last_name'] ?? '') . ' ' . ($p['first_name'] ?? '')), ['clip' => [
     'src' => 'video.php?' . http_build_query($q), 'dl' => 'video.php?' . http_build_query($q + ['dl' => 1]),
-    'clip' => ['started_at' => $full['started_at'], 'ended_at' => $full['ended_at'], 'fps' => $full['fps'], 'frames' => $full['frames'], 'vt' => $full['vt'], 'trig_at' => $full['trig_at']],
+    'clip' => ['started_at' => $full['started_at'], 'ended_at' => $full['ended_at'], 'fps' => $full['fps'], 'frames' => $full['frames'], 'vt' => $full['vt'], 'trig_at' => $full['trig_at'], 'ext' => $full['ext'] ? ['slow' => $full['ext']['slow']] : null],
     'racer' => ['bib' => $e['bib'] === null ? null : (int)$e['bib'], 'name' => trim(($p['last_name'] ?? '') . ' ' . ($p['first_name'] ?? '')), 'club' => (string)($p['club'] ?? ''),
         'nat' => strtoupper((string)($p['nation'] ?? '')), 'cat' => (string)($p['cat'] ?? ''), 'disc' => (string)($p['disc'] ?? $_GET['d'])],
     'start' => $link['start'], 'fin' => $link['fin'],

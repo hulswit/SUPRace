@@ -17,7 +17,7 @@ final class CamApi
 {
     private const CLIP = '{ id: number; uid: string; device: string; started_at: number; ended_at: number; trig_at: number | null; events: number[]; fps: number; width: number; height: number; '
         . 'mime: string; size: number; received: number; reason: string; status: string; created_at: number; created_by: string; url: string | null; '
-        . 'line: { ax: number; ay: number; bx: number; by: number; w: number; dir: string } | null; pf: { url: string; w: number; h: number } | null; ext: { src: string; est: string; synced: { by: string; no?: number; name?: string; clock?: string; at: number } | null } | null }';
+        . 'line: { ax: number; ay: number; bx: number; by: number; w: number; dir: string } | null; pf: { url: string; w: number; h: number } | null; ext: { src: string; est: string; synced: { by: string; no?: number; name?: string; clock?: string; at: number } | null; slow: number } | null }';
     private const TAG = '{ f: string; label: string; start_id?: string; man?: boolean }';
     private const LIST = '{ clips: (' . self::CLIP . ' & { paired: boolean; tags: ' . self::TAG . '[] })[]; loose: { t: number; clip: number }[]; summary: { n: number; mb: number; last: number | null; part: number }; can_delete: boolean; archived: boolean }';
 
@@ -133,6 +133,19 @@ final class CamApi
                 'args' => ['race_id' => 'ulid', 'start_id' => 'ulid'],
                 'ret' => '{ clips: number[]; at: number | null; taps: { id: string; t: number }[]; label: string; man: boolean }',
                 'run' => fn(array $a) => Camera::program(self::race($a['race_id']))['starts'][$a['start_id']] ?? throw new ApiError('NOT_FOUND'),
+            ],
+            // 2.9.24: zpomalení a cílová čára videa z externí kamery (foto finiš ze zpomaleného videa)
+            'camExt' => [
+                'auth' => 'race', 'pin' => true, 'write' => true,
+                'args' => ['race_id' => 'ulid', 'id' => ['type' => 'int', 'min' => 1], 'slow' => ['type' => 'int', 'min' => 1, 'max' => 16, 'opt' => true, 'null' => true, 'def' => null],
+                    'line' => ['type' => 'any', 'opt' => true, 'null' => true, 'def' => null]],
+                'ret' => '(' . self::LIST . ' & { message: string })',
+                'run' => function (array $a) {
+                    self::writable($a['race_id']);
+                    $msg = Camera::extSet($a['race_id'], $a['id'], $a['slow'], $a['line']);
+                    Audit::log('cam.ext', (string)$a['id'], ['detail' => $msg], $a['race_id']);
+                    return self::listOf($a['race_id']) + ['message' => $msg];
+                },
             ],
             // 2.9.18: srovnání času videa z externí kamery (pořadatel a časomíra)
             'camSync' => [

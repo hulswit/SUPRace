@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.23**:
+Verze **2.9.24**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -622,6 +622,13 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   ve videu snímek, kde dojíždí závodník s dojezdem v long distance, napište jeho **číslo** a klepněte **dojíždí ✓** – čas celého videa se posune
   podle jeho dojezdu. Bez měření stačí do *čas snímku* napsat čas zobrazeného snímku (např. z hodin v záběru) jako `hh:mm:ss.d` a **Nastavit**.
   Po srovnání se video zařadí k dojezdům a do programu jako video z časomíry; srovnání jde kdykoli zopakovat.
+- **Foto finiš ze zpomaleného videa** (od 2.9.24): většina telefonů natočí ve Fotoaparátu **zpomalené video 120 nebo 240 snímků/s** – foto finiš
+  z něj má sloupec každé ~4 ms (z časomíry ~33 ms). Postup: telefon na stativ z boku v prodloužení cílové čáry (během videa se nesmí hýbat),
+  natočit zpomaleně dojezd, nahrát (**⬆ Nahrát video z kamery**), v přehrávači **✎ Zakreslit cílovou čáru** (body A a B tažením na cílové bóje)
+  → **Uložit čáru** → pod videem **Vytvořit foto finiš z videa** (přehraje se zpomaleně, trvá déle než video), pak značky a návrh pořadí jako jindy.
+  Aplikace sama pozná, kolik snímků/s video má (*ve videu 240 snímků/s*). Některé telefony ale zpomalené video ukládají jako 30 snímků/s,
+  které se přehrává pomalu – pak v řádku videa nastavte **Zpomalení** (240 → 30 = **8×**), časy se přepočítají (*skutečně 240 snímků/s*).
+  Změna zpomalení zruší srovnání času – čas srovnejte až po ní. Nová čára smaže dosavadní pás foto finiše.
 - **🎬 Video z cíle pro závodníky** (od 2.9.18, jako 0.21.43–0.21.44): k dojezdu v long distance, který má ve videu záběr (video do 3 s od času
   dojezdu), dostane závodník odkaz **🎬 Video z cíle** v účtu (*Moje závody*) a ve **veřejných výsledcích** long distance (🎬 u výsledku – jen se
   souhlasem se zveřejněním jména). Stránka videa ukáže přes video štítek: číslo, jméno, klub a stát a žlutý **čas na trati** od startu vlny (bez
@@ -942,6 +949,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.23 na 2.9.24:** **Foto finiš ze zpomaleného videa** (120 / 240 snímků/s z Fotoaparátu telefonu): zakreslení cílové čáry
+do videa z externí kamery, rozpoznání snímků/s, nastavení zpomalení pro video uložené pomaleji, foto finiš se sloupcem na každý snímek. **Databáze se nemění.**
 
 **Z verze 2.9.22 na 2.9.23:** **Přiblížení přímo v obraze kamery** (volby v rohu obrazu, posuvník, dvěma prsty) místo ⚙ Kamera. Oprava: vypnutá
 kamera nechávala v náhledu poslední snímek a nápis *Kamera je vypnutá* jen v úzkém pruhu. Časomíru v telefonech obnovte. **Databáze se nemění.**

@@ -57,13 +57,24 @@ final class Camera
             'url' => $r['status'] === 'ok' ? 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] : null,
             'line' => is_array($meta['line'] ?? null) ? $meta['line'] : null,
             // 2.9.18: video z externí kamery (soubor) – čas odhadnutý ze souboru, srovná se podle dojezdu nebo času snímku
-            'ext' => is_array($meta['ext'] ?? null) ? ['src' => (string)($meta['ext']['src'] ?? ''), 'est' => (string)($meta['ext']['est'] ?? 'guess'), 'synced' => $meta['ext']['synced'] ?? null] : null,
+            // 2.9.24: slow = zpomalení videa (zpomalený záznam uložený pomaleji, např. 240 → 30 snímků/s = 8); fps klipu = skutečné snímky/s
+            'ext' => is_array($meta['ext'] ?? null) ? ['src' => (string)($meta['ext']['src'] ?? ''), 'est' => (string)($meta['ext']['est'] ?? 'guess'), 'synced' => $meta['ext']['synced'] ?? null,
+                'slow' => max(1, (int)($meta['ext']['slow'] ?? 1))] : null,
             // 2.9.17: pás foto finiše (obraz čas × cílová čára), w = počet sloupců (snímků), h = délka čáry v bodech
             'pf' => is_array($meta['pf'] ?? null) ? ['url' => 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] . '&pf=1&v=' . (int)($meta['pf']['v'] ?? 0),
                 'w' => (int)$meta['pf']['w'], 'h' => (int)$meta['pf']['h']] : null,
         ];
         if ($full) $v += ['frames' => json_decode((string)$r['frames'], true) ?: [], 'vt' => is_array($meta['vt'] ?? null) ? $meta['vt'] : []];
         return $v;
+    }
+
+    /** Cílová čára (souřadnice 0–1, šířka pásma, směr) nebo null. */
+    public static function normLine(mixed $ln): ?array
+    {
+        if (!is_array($ln)) return null;
+        $u = fn($k) => max(0.0, min(1.0, round((float)($ln[$k] ?? 0), 4)));
+        return ['ax' => $u('ax'), 'ay' => $u('ay'), 'bx' => $u('bx'), 'by' => $u('by'), 'w' => max(2, min(60, (int)($ln['w'] ?? 16))),
+            'dir' => in_array($ln['dir'] ?? '', ['both', 'l', 'r'], true) ? $ln['dir'] : 'both'];
     }
 
     /** Začátek nahrávání klipu. Stejné uid ve stejném závodě = pokračování (vrátí, kolik už server má). */
@@ -86,13 +97,7 @@ final class Camera
         $frames = array_values(array_filter(self::nums($in['frames'] ?? [], 40000, 3), fn($t) => $t >= 0 && $t <= ($en - $st) / 1000 + 1));
         $trig = isset($in['trig_at']) && is_numeric($in['trig_at']) ? (int)$in['trig_at'] : ($events[0] ?? null);
         if ($trig !== null && ($trig < $st - 1000 || $trig > $en + 1000)) $trig = null;
-        $ln = is_array($in['line'] ?? null) ? $in['line'] : null;
-        $line = null;
-        if ($ln) {
-            $u = fn($k) => max(0.0, min(1.0, round((float)($ln[$k] ?? 0), 4)));
-            $line = ['ax' => $u('ax'), 'ay' => $u('ay'), 'bx' => $u('bx'), 'by' => $u('by'), 'w' => max(2, min(60, (int)($ln['w'] ?? 16))),
-                'dir' => in_array($ln['dir'] ?? '', ['both', 'l', 'r'], true) ? $ln['dir'] : 'both'];
-        }
+        $line = self::normLine($in['line'] ?? null);
         $vt = array_values(array_filter(self::nums($in['vt'] ?? [], 40000, 3), fn($x) => $x >= 0 && $x <= self::MAX_LEN / 1000 + 60));
         Db::insert('cam_clips', [
             'race_id' => $raceId, 'uid' => $uid, 'device' => mb_substr(trim((string)($in['device'] ?? '')), 0, 60),
@@ -100,7 +105,8 @@ final class Camera
             'fps' => max(0, min(240, round((float)($in['fps'] ?? 0), 2))), 'width' => max(0, min(8000, (int)($in['width'] ?? 0))), 'height' => max(0, min(8000, (int)($in['height'] ?? 0))),
             'mime' => $mime, 'size' => $size, 'received' => 0, 'file' => '', 'reason' => $ext ? 'ext' : (in_array($in['reason'] ?? '', ['cross', 'manual'], true) ? $in['reason'] : 'manual'),
             'status' => 'part', 'meta' => json_encode(['vt' => $vt, 'line' => $line] + ($ext ? ['ext' => ['src' => mb_substr(trim((string)($ext['src'] ?? '')), 0, 80),
-                'est' => ($ext['est'] ?? '') === 'file' ? 'file' : 'guess', 'synced' => null]] : []), JSON_UNESCAPED_UNICODE), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
+                'est' => ($ext['est'] ?? '') === 'file' ? 'file' : 'guess', 'synced' => null, 'slow' => 1,
+                'vfps' => max(0, min(1000, round((float)($in['fps'] ?? 0), 2))), 'vlen' => $en - $st]] : []), JSON_UNESCAPED_UNICODE), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
         ]);
         return self::view(Db::one('SELECT * FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid])) + ['new' => true];
     }
@@ -393,7 +399,9 @@ final class Camera
         $meta = json_decode((string)($r['meta'] ?? ''), true) ?: [];
         if (!is_array($meta['ext'] ?? null)) throw new ApiError('VALIDATION', 'Čas jde srovnat jen u videa z externí kamery – video z mobilní časomíry má přesný čas.');
         $len = (int)$r['ended_at'] - (int)$r['started_at'];
-        if ($posMs < 0 || $posMs > $len + 1000) throw new ApiError('VALIDATION', 'Pozice ve videu je mimo video.');
+        $slow = max(1, (int)($meta['ext']['slow'] ?? 1));
+        if ($posMs < 0 || $posMs > $len * $slow + 1000) throw new ApiError('VALIDATION', 'Pozice ve videu je mimo video.');
+        $posMs = (int)round($posMs / $slow);   // 2.9.24: zpomalené video – skutečný čas od začátku
         $est = (int)$r['started_at'] + $posMs;
         if (trim($no) !== '') {
             if (!preg_match('/^\d{1,4}$/', trim($no))) throw new ApiError('VALIDATION', 'Zadejte startovní číslo.', ['no' => 'Zadejte startovní číslo.']);
@@ -418,6 +426,36 @@ final class Camera
         $d = ($st - (int)$r['started_at']) / 1000;
         return 'Čas videa srovnán' . ($how['by'] === 'no' ? ' podle dojezdu č. ' . $how['no'] . ' (' . $how['name'] . ')' : ' podle času snímku ' . $how['clock'])
             . ' – posun ' . ($d >= 0 ? '+' : '−') . number_format(abs($d), 1, ',', '') . ' s.';
+    }
+
+    /**
+     * 2.9.24: video z externí kamery – zpomalení ($slow: zpomalený záznam uložený pomaleji, 1 = skutečná rychlost) a cílová čára
+     * zakreslená v přehrávači (pro foto finiš). Změna zpomalení zruší srovnání času (začátek zůstane), nová čára smaže dosavadní pás.
+     */
+    public static function extSet(string $raceId, int $id, ?int $slow, mixed $line): string
+    {
+        $r = Db::one("SELECT * FROM cam_clips WHERE id = ? AND race_id = ? AND status = 'ok'", [$id, $raceId]) ?? throw new ApiError('NOT_FOUND');
+        $meta = json_decode((string)($r['meta'] ?? ''), true) ?: [];
+        if (!is_array($meta['ext'] ?? null)) throw new ApiError('VALIDATION', 'Jen u videa z externí kamery – video z mobilní časomíry má čáru i čas z telefonu.');
+        $upd = []; $msg = [];
+        if ($slow !== null && $slow !== max(1, (int)($meta['ext']['slow'] ?? 1))) {
+            if (!in_array($slow, [1, 2, 4, 8, 16], true)) throw new ApiError('VALIDATION', 'Zpomalení 1×, 2×, 4×, 8× nebo 16×.');
+            $vlen = (int)($meta['ext']['vlen'] ?? ((int)$r['ended_at'] - (int)$r['started_at']) * max(1, (int)($meta['ext']['slow'] ?? 1)));
+            $vfps = (float)($meta['ext']['vfps'] ?? 0) ?: (float)$r['fps'] / max(1, (int)($meta['ext']['slow'] ?? 1));
+            $meta['ext']['slow'] = $slow; $meta['ext']['vlen'] = $vlen; $meta['ext']['vfps'] = $vfps;
+            $hadSync = !empty($meta['ext']['synced']);
+            $meta['ext']['synced'] = null;
+            $upd += ['ended_at' => (int)$r['started_at'] + (int)round($vlen / $slow), 'fps' => round($vfps * $slow, 2), 'trig_at' => null];
+            $msg[] = $slow === 1 ? 'Video v reálné rychlosti.' : "Zpomalení {$slow}× – skutečně " . round($vfps * $slow) . ' snímků/s.' . ($hadSync ? ' Čas videa srovnejte znovu.' : '');
+        }
+        if ($line !== null) {
+            $meta['line'] = self::normLine($line);
+            if (is_array($meta['pf'] ?? null)) { foreach (self::PF_MIMES as $e) @unlink(self::dir($raceId) . '/' . $id . '-pf.' . $e); unset($meta['pf']); }
+            $msg[] = 'Cílová čára uložena.';
+        }
+        if (!$msg) return 'Beze změny.';
+        Db::update('cam_clips', $upd + ['meta' => json_encode($meta, JSON_UNESCAPED_UNICODE)], 'id = ?', [$id]);
+        return implode(' ', $msg);
     }
 
     // ---------------- 2.9.18: videa pro závodníky (jako 0.21.43) ----------------
