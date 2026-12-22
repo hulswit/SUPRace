@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.34**:
+Verze **2.9.35**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -634,7 +634,9 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   zvolit kameru a **📷 Otevřít kameru** – obraz přes celou obrazovku, otáčí se s telefonem (od 2.9.32). Nahoře rozjížďka (⟳ obnoví seznam)
   a přesnost hodin, v obraze přetáhnout body **A** a **B** na cílové bóje, dole │ ─ (čára přes střed), ↻ (pootočí obraz, kdyby ho telefon
   otočil špatně) a velké tlačítko **⏺** před dojezdem / **⏹** po dojezdu (nejvýš 20 s). Když se obraz po spuštění zasekne
-  (některé telefony, např. LG G8), aplikace sama přepne na jiný způsob náhledu; ručně ho přepíná 👁 nahoře (od 2.9.33).
+  (některé telefony, např. LG G8), aplikace sama přepne na jiný způsob náhledu; ručně ho přepíná 👁 nahoře (od 2.9.33). Způsoby: *OpenGL*,
+  *systémový* a *jen před natáčením* (od 2.9.35 – náhled běží normálně, při ⏺ se kamera přepne na zpomalené snímání bez náhledu, obraz při
+  natáčení stojí, natáčení začne asi o 1 s později). Když se aplikace zasekne úplně, zavřete ji – při dalším otevření kamery zkusí další způsob.
   Od 2.9.34: **zoom** tlačítky 1× 1,5× 2× … nad ⏺ nebo dvěma prsty v obraze (při natáčení ne; čáru zakreslete až po zoomu).
   **⏱ Automaticky:** zapnout, nastavit *začít … s po startu* (např. 40 s u sprintu – dojezd prvních) a *natáčet … s* (nejvýš 39 s při 480
   snímcích/s, 60 s při 240). Když časomíra zapíše start rozjížďky, aplikace ji sama vybere, odpočítává a natáčení spustí i zastaví; ⏺ / ⏹ jde dál
@@ -970,6 +972,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.34 na 2.9.35:** Aplikace SUP Fotofiniš 0.10: třetí způsob náhledu *jen před natáčením* pro telefony, kterým se zpomalené
+snímání s náhledem zasekne (LG G8); po zaseknutí a zavření aplikace se příště zkusí další způsob sám. Test telefonu: volba *Bez náhledu – jen kodér*.
+Aplikaci stáhněte znovu. **Databáze se nemění.**
 
 **Z verze 2.9.33 na 2.9.34:** Aplikace SUP Fotofiniš 0.9: zoom (tlačítka a dvěma prsty), automatické natáčení podle startu rozjížďky,
 průjezdy nalezené v telefonu = značky foto finiše v administraci hned připravené. Aplikaci stáhněte znovu. **Databáze se nemění.**

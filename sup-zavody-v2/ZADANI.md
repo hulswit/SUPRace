@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.35 ✅ aplikace 0.10 – náhled jen před natáčením (LG G8 se zasekává i s TextureView)
 - 2.9.34 ✅ aplikace 0.9 – zoom, automatické natáčení podle startu, průjezdy jako značky
 - 2.9.33 ✅ aplikace 0.8 – náhled přes TextureView (zaseknutá kamera LG G8)
 - 2.9.32 ✅ aplikace 0.7 – kamera přes celou obrazovku, otáčení s telefonem
@@ -81,6 +82,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.35 (22. 12. 2026) – aplikace pro Android 0.10: náhled jen před natáčením
+
+- Chyba: LG G8 se zasekne i s náhledem přes TextureView (celá aplikace). Domněnka: grafika telefonu se zasekne na snímcích zpomaleného
+  snímání v náhledu (OpenGL vlastní i systémový) – kamera pak čeká a stojí i kodér.
+- `LiveCam.mode`: 0 OpenGL, 1 TextureView, 2 = běžné snímání (`createCaptureSession`, TEMPLATE_PREVIEW) jen do TextureView pro zamíření;
+  ⏺ → zpomalené snímání jen do kodéru (`highSpeed(null)`, bez náhledu), MP4 se založí s prvním snímkem (výstupní formát až pak), požadavek
+  na klíčový snímek; ⏹ → zpět běžný náhled. Matice náhledu z běžného náhledu (stejné otočení snímače). Zoom i v běžném náhledu.
+- `CamActivity`: `ff_mode` (staré `ff_tv` → 1), 👁 = další způsob; před spuštěním `ff_probe` (commit), smaže se po 5 snímcích náhledu – když
+  se aplikace zasekne a zavře se, příště se rovnou zkusí další způsob. Automatické přepnutí nejvýš 2× za otevření.
+- Test telefonu: „Bez náhledu – jen kodér“ (zpomalené snímání jen do kodéru).
 
 ## 2.9.34 (22. 12. 2026) – aplikace pro Android 0.9: zoom, automatické natáčení, značky průjezdů
 
