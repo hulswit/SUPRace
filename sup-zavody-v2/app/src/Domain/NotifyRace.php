@@ -106,7 +106,7 @@ final class NotifyRace
                 $wait = 0;   // nedojetých jízd před touto
                 foreach ($list as $st) {
                     $what = $st['grp_name'] . ' · ' . $st['name'];
-                    $head = ($en ? 'Heat no. ' : 'jízda č. ') . $st['seq'] . ($st['time'] !== '' ? ($en ? ', planned ' : ', plán ') . $st['time'] : '');
+                    $head = (!empty($st['para']) ? ($en ? 'Para run no. ' : 'para jízda č. ') : ($en ? 'Heat no. ' : 'jízda č. ')) . $st['seq'] . ($st['time'] !== '' ? ($en ? ', planned ' : ', plán ') . $st['time'] : '');
                     foreach ($st['rows'] as $r) {
                         if (!isset($byEntry[$r['id']])) continue;
                         $lane = ($en ? 'lane ' : 'dráha ') . $r['pos'];

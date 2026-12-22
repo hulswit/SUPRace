@@ -5,8 +5,8 @@
     "src": "../node_modules/mp4-muxer/build/mp4-muxer.mjs",
     "isDynamicEntry": true
   },
-  "_c-common-B9C4K_as.js": {
-    "file": "c-common-B9C4K_as.js",
+  "_c-common-DMzR3MXM.js": {
+    "file": "c-common-DMzR3MXM.js",
     "name": "common",
     "imports": [
       "_c-index-C6iuT20G.js"
@@ -110,7 +110,7 @@
       "_c-index-C6iuT20G.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-flag-Wb-GM_se.js",
-      "_c-common-B9C4K_as.js"
+      "_c-common-DMzR3MXM.js"
     ],
     "css": [
       "board.css"
@@ -181,7 +181,7 @@
     "imports": [
       "_c-index-C6iuT20G.js",
       "_c-flag-Wb-GM_se.js",
-      "_c-common-B9C4K_as.js",
+      "_c-common-DMzR3MXM.js",
       "_c-fq-C1nfFtNh.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-videnc-CXnjMxRH.js",

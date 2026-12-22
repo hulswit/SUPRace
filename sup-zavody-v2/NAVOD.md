@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.47**:
+Verze **2.9.48**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.47 na 2.9.48:** Para závod: para jízdy (sprint, technical) se nemíchají mezi ostatní rozjížďky – nejsou v harmonogramu, v přehledu rozjížděk, na tabuli ani v „na řadě“; jsou samostatně v záložce Para s vlastním číslováním 1, 2, 3… (v Zápisu výsledků a v časomíře jako P1, P2…, na veřejném webu v pohledu Podle harmonogramu v samostatném oddílu ♿ Para). Číslování ostatních rozjížděk se tím posune (bez para jízd). **Databáze se nemění.**
 
 **Z verze 2.9.46 na 2.9.47:** Veřejný web → Závodníci: v seznamu po hledání je u závodníka jeho profilová fotka (jen se souhlasem se
 zveřejněním fotky i jména, jako v profilu). Účet závodníka → Fotka: po výběru souboru výřez a přiblížení jako ve staré verzi (posun tažením,

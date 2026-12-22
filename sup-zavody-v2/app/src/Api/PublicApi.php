@@ -26,7 +26,7 @@ final class PublicApi
         . 'people: Record<string, ' . self::PERSON . '>; entries: { id: string; events: string[] }[]; '
         . 'results: { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; series: number[]; weights: Record<string, number>; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }; '
         . 'reduced: Record<string, { events: { code: string; kind: string; name: string; groups: ' . self::GROUP . '[] }[]; overall: { discs: string[]; series: number[]; weights: Record<string, number>; groups: ' . self::GROUP . '[] } | null; para: { discs: string[]; groups: ' . self::GROUP . '[] } | null }>; nats: { nat: string; n: number }[]; nat_hint: string; videos: Record<string, Record<string, string>>; '
-        . 'heats: { code: string; name: string; base: string; starts: { id: string; seq: number; time: string; grp_name: string; name: string; type: string; round: number; heat: number; done: boolean; wait: boolean; at: number | null; last: number | null; '
+        . 'heats: { code: string; name: string; base: string; starts: { id: string; seq: number; time: string; grp_name: string; name: string; type: string; round: number; heat: number; done: boolean; wait: boolean; para: boolean; at: number | null; last: number | null; '
         . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: string; mk: string; ll: boolean }[] }[]; planned: { seq: number; time: string; grp_name: string; name: string }[] }[]; '
         . 'ld: { code: string; name: string; kind: string; closed: boolean; waves: { wave: number; start: number | null; count: number; course: number; cats: string[] }[]; '
         . 'rows: { id: string; cat: string; cat_name: string; wave: number; state: string; start: number | null; fin: number | null; net: number | null; result: number | null; rank: number | null; status: string; pen: number }[] }[] ; cup: { complete: boolean; discs: string[]; nat: string; min: number; count: number; cats: number; fill: number; clubs: { club: string; rank: number | null; eligible: boolean; total: number; started: number; sums: Record<string, number> }[] } | null }';
@@ -102,7 +102,7 @@ final class PublicApi
         }
         foreach ($states as $h) {
             $starts = array_map(fn($st) => ['id' => $st['id'], 'seq' => $st['seq'], 'time' => $st['time'], 'grp_name' => $st['grp_name'], 'name' => $st['name'], 'type' => $st['type'],
-                'round' => $st['round'], 'heat' => $st['heat'], 'done' => $st['done'], 'wait' => isset($wait[$st['id']]), 'at' => $st['at'], 'last' => $st['last'] ?? null, 'rows' => array_map(fn($r) => ['id' => $r['id'], 'pos' => $r['pos'], 'place' => $r['place'],
+                'round' => $st['round'], 'heat' => $st['heat'], 'done' => $st['done'], 'wait' => isset($wait[$st['id']]), 'para' => $st['para'], 'at' => $st['at'], 'last' => $st['last'] ?? null, 'rows' => array_map(fn($r) => ['id' => $r['id'], 'pos' => $r['pos'], 'place' => $r['place'],
                     'time' => $r['time'], 'status' => $r['status'], 'mk' => $r['mk'], 'll' => $r['ll']], $st['rows'])], $h['starts']);
             $planned = array_values(array_map(fn($it) => ['seq' => $it['seq'], 'time' => $it['time'], 'grp_name' => $it['grp_name'], 'name' => $it['name']],
                 array_filter($sched[Schedule::baseOf($h['code'])]['items'] ?? [], fn($it) => $it['planned'] && $it['code'] === $h['code'])));

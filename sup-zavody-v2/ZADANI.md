@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.48 ✅ para jízdy samostatně s vlastním číslováním
 - 2.9.47 ✅ fotky v seznamu závodníků, výřez a přiblížení fotky
 - 2.9.46 ✅ PINy: vlastní PIN, zobrazení, PIN správy závodu
 - 2.9.45 ✅ průběžné výsledky na tabuli, přihláška jako záložka webu závodu
@@ -94,6 +95,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.48 (22. 12. 2026) – para jízdy samostatně
+
+Zadání: „V para závodu se para rozjížďky nemají míchat mezi ostatní rozjížďky, ale jsou samostatně jen v para záložce s vlastním číslováním.“
+
+- Harmonogram (Schedule::build) vynechává skupiny para_run – para jízdy nemají plánovaný čas a neposouvají ostatní rozjížďky.
+- HeatsApi::states: start má `para`; para jízdy číslované zvlášť 1, 2, 3… (kolo, jízda), řazené za ostatní.
+- Administrace Sprint/Technical: para skupina ani para jízdy se neukazují, odkaz „Para →“; Zápis výsledků P1, P2…
+- Veřejný web, tabule, „na řadě“, upozornění: para jízdy mimo frontu; veřejný pohled Podle harmonogramu má oddíl ♿ Para. Časomíra: pohled Para (už dříve), označení P.
 
 ## 2.9.47 (22. 12. 2026) – profilové fotky
 

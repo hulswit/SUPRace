@@ -130,6 +130,11 @@ final class Schedule
         foreach ($codes as $di => $code) {
             [$ev, $p] = $P[$code];
             $seen = [];
+            // 2.9.48: para jízdy para závodu nejsou v harmonogramu ostatních rozjížděk (samostatně v záložce Para, vlastní číslování)
+            $para = [];
+            foreach ($p['groups'] as $g) if (!empty($g['para_run'])) $para[$g['key']] = true;
+            $p['groups'] = array_values(array_filter($p['groups'], fn($g) => !isset($para[$g['key']])));
+            $p['starts'] = array_values(array_filter($p['starts'], fn($s) => !isset($para[$s['grp']])));
             foreach ($p['groups'] as $g) if ($g['n'] || $g['rounds']) $groups[$g['key']] ??= ['key' => $g['key'], 'name' => $g['name'] . ($di ? ' · ' . $code : '')];
             foreach ($p['starts'] as $s) {
                 $k = $s['grp'] . '|' . $s['round'] . '|' . $s['heat'];
