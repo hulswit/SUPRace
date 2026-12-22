@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.28 ✅ aplikace pro Android 0.3 – zkouška se nezasekne, průběh a diagnostika
 - 2.9.27 ✅ aplikace pro Android 0.2 – zkouška s kodérem videa, kratší expozice
 - 2.9.26 ✅ oprava stažení aplikace pro Android (Žádná oprávnění)
 - 2.9.25 ✅ aplikace pro Android – krok 1 test telefonu; oprava kroku vpřed v přehrávači
@@ -74,6 +75,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.28 (22. 12. 2026) – aplikace pro Android 0.3
+
+- Chyba v 0.2 (Xiaomi 24117RK2CG): zkouška 1920×1080 · 240 zůstala na „snímám…“ – nedokončila se.
+- Možné příčiny: kodér a kamera na jednom vlákně (stop() kodéru čeká na vlákno, na kterém běží), konec zkoušky na vlákně kamery, žádná pojistka.
+- 0.3: průběh (`Run`: fáze, snímky, snímky z kodéru, nezdařené snímky) se během zkoušky vypisuje; konec zkoušky na hlavním vlákně, úklid
+  (relace, kamera, kodér) v samostatném vlákně; kodér na vlastním vlákně; pojistka 12 s → výsledek s fází, kde se zasekla; `onCaptureFailed`
+  se počítá; velikost dávky požadavků do výpisu; volba „Bez kodéru (jen náhled)“ pro srovnání s 0.1.
 
 ## 2.9.27 (22. 12. 2026) – aplikace pro Android 0.2
 
