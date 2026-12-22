@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.16 ✅ kamera v cíli jako 0.21 (záznam z časomíry, videa z cíle v administraci)
 - 2.9.15 ✅ platební údaje e-mailem, hromadná přihláška trenéra ze souboru
 - 2.9.14 ✅ žádosti o započítání do rankingu jako 0.21
 - 2.9.13 ✅ upozornění v den závodu jako 0.21
@@ -62,6 +63,23 @@ Přehled verzí:
 
 
 
+
+## 2.9.16 (22. 12. 2026) – kamera v cíli (1. část: záznam a videa z cíle)
+
+- Migrace `014_kamera`: tabulka `cam_clips` (race_id, uid z telefonu, started_at / ended_at / trig_at v ms serveru, events = průjezdy (ms),
+  frames = časy snímků od začátku klipu (s), meta JSON {vt – pozice snímků ve videu (s), line – cílová čára}, mime, size, received, status part | ok).
+- `Domain\Camera`: begin (opakovatelné podle uid), chunk (offset = přijato, nesedící offset jen vrátí stav, po poslední části kontrola hlavičky
+  MP4 `ftyp` / WebM EBML), list, get, delete, deleteMany (all | loose), summary, finTimes (události finish a tap bez zrušených), pairedIds (±3 s),
+  loose (průjezd bez dojezdu do 2 s), file. Soubory `DATA_DIR/video/<závod>/<id>.<mp4|webm>`, `.htaccess` deny.
+- `Api\CamApi`: camBegin, camChunk (PIN ano, bez transakce a bez zvýšení rev závodu, archivovaný závod ne), camList, camGet (PIN ano),
+  camDelete, camDeleteMany (jen účet pořadatele, i archivovaný závod). Záznam změn cam.upload (jednou za klip), cam.delete, cam.delete_many.
+- `public/video.php`: přehrání s HTTP Range, jen PIN toho závodu nebo `Auth::canRace`; `dl=1` = stažení.
+- `raceOverview.cam` (souhrn) – položka menu závodu **Videa z cíle**, jakmile má závod video.
+- Časomíra: `web/timing/camera.tsx` (port camera.js 0.21: fronta snímků, detekce v koridoru čáry se směrem, záznam přes `shared/videnc.ts`
+  – WebCodecs H.264 + mp4-muxer nebo MediaRecorder, IndexedDB `sup2-cam`, odesílání po 768 kB, otočení podle gravitace).
+- Administrace: `web/admin/videos.tsx` (VideosPage, VideosSheet, Player – video načtené celé jako blob, overlay času a čáry, krokování podle vt,
+  burn = stažení s vypáleným časem; useClips/clipFor/LooseCard pro Long distance). `shared/camline.ts` – kresba čáry a převody čas ↔ pozice.
+- Zatím ne (další verze): foto finiš, štítky podle programu a spárování s rozjížďkou, videa pro závodníky, video z externí kamery.
 
 ## 2.9.15 (22. 12. 2026) – platební údaje e-mailem, hromadná přihláška trenéra ze souboru
 

@@ -56,7 +56,7 @@ final class RacesApi
                 'auth' => 'race',
                 'args' => ['race_id' => 'ulid'],
                 'ret' => '{ reg: { open: boolean; why: string; until: string }; series: { id: string; name: string; short: string; pts: number; sport: number; main: boolean; est: boolean; fq: boolean; fqt: { table: string; n: number; v: number }[] }[]; '
-                    . 'cup: boolean; relay_teams: number; para: boolean; recent: { at: number; who: string; action: string; label: string; subject: string; text: string }[] }',
+                    . 'cup: boolean; relay_teams: number; para: boolean; cam: { n: number; mb: number; last: number | null; part: number }; recent: { at: number; who: string; action: string; label: string; subject: string; text: string }[] }',
                 'run' => function (array $a) {
                     $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
                     $s = json_decode((string)$race['settings'], true) ?: [];
@@ -67,6 +67,7 @@ final class RacesApi
                         'cup' => \Sup\Domain\ClubCup::on($race),
                         'relay_teams' => (int)Db::val('SELECT COUNT(*) FROM teams WHERE race_id = ?', [$race['id']]),
                         'para' => $para,
+                        'cam' => \Sup\Domain\Camera::summary($race['id']),   // 2.9.16: videa z cílové kamery
                         'recent' => array_map(fn($r) => ['at' => $r['at'], 'who' => $r['actor_name'], 'action' => $r['action'], 'label' => $r['label'], 'subject' => $r['subject'], 'text' => $r['text']],
                             \Sup\Core\AuditText::rows(['a.race_id = ?'], [$race['id']], 8))];
                 },

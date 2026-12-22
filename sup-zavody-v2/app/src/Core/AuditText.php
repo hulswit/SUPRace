@@ -62,13 +62,14 @@ final class AuditText
         'racer.resend_admin' => ['Potvrzení účtu posláno znovu (správce)', 'Account confirmation resent (admin)'], 'racer.verify_admin' => ['Účet závodníka potvrzen ručně', 'Athlete account confirmed manually'],
         'coach.request' => ['Žádost o roli správce klubu', 'Club manager role request'], 'coach.approve' => ['Schválena role správce klubu', 'Club manager role approved'],
         'coach.reject' => ['Zamítnuta role správce klubu', 'Club manager role rejected'], 'coach.revoke' => ['Odebrána role správce klubu', 'Club manager role revoked'],
+        'cam.upload' => ['Video z cílové kamery', 'Finish camera video'], 'cam.delete' => ['Smazání videa z cíle', 'Finish video deleted'], 'cam.delete_many' => ['Hromadné smazání videí z cíle', 'Finish videos deleted'],
         'club_link.create' => ['Odkaz pro klub', 'Club link'], 'club_link.revoke' => ['Zrušen odkaz pro klub', 'Club link revoked'],
     ];
 
     /** Skupiny pro filtr: klíč => [cs, en, prefixy akcí] */
     public const GROUPS = [
         'auth' => ['Přihlášení', 'Sign-ins', ['login', 'racer.login']],
-        'race' => ['Závody', 'Races', ['race.', 'pin.', 'offline.', 'results.', 'cup.', 'para.']],
+        'race' => ['Závody', 'Races', ['race.', 'pin.', 'offline.', 'results.', 'cup.', 'para.', 'cam.']],
         'entry' => ['Přihlášky', 'Entries', ['entry.', 'pay.', 'relay.']],
         'heats' => ['Rozjížďky a harmonogram', 'Heats and schedule', ['heats.', 'schedule.', 'ld.']],
         'persons' => ['Závodníci a kluby', 'Athletes and clubs', ['person.', 'club.', 'racer.', 'coach.', 'club_link.']],
@@ -96,7 +97,7 @@ final class AuditText
         'who' => ['Závodník', 'Athlete'], 'answer' => ['Odpověď', 'Answer'], 'note' => ['Poznámka', 'Note'], 'org' => ['Organizace', 'Organisation'], 'color' => ['Barva hlavičky', 'Header colour'],
         'accent' => ['Zvýraznění', 'Accent'], 'langs' => ['Jazyky webu', 'Website languages'], 'created' => ['Nových', 'New'], 'updated' => ['Aktualizováno', 'Updated'], 'off' => ['Odhlášeno', 'Withdrawn'],
         'consent' => ['Souhlasy', 'Consents'], 'restored' => ['Znovu přihlášen', 'Entered again'], 'claim' => ['Čeká na propojení', 'Waiting for link'], 'places' => ['Míst', 'Places'],
-        'skipped' => ['Přeskočeno', 'Skipped'], 'persons' => ['Osob', 'Persons'], 'discs' => ['Disciplíny', 'Events'], 'members' => ['Členů', 'Members'], 'year' => ['Rok', 'Year'],
+        'skipped' => ['Přeskočeno', 'Skipped'], 'detail' => ['Podrobnosti', 'Details'], 'what' => ['Co', 'What'], 'persons' => ['Osob', 'Persons'], 'discs' => ['Disciplíny', 'Events'], 'members' => ['Členů', 'Members'], 'year' => ['Rok', 'Year'],
         'external' => ['Mimo aplikaci', 'External'], 'force' => ['Přenasazení', 'Re-seeded'], 'op' => ['Operace', 'Operation'], 'src' => ['Zdroj', 'Source'], 'runs' => ['Počet jízd', 'Runs'],
         'first_name' => ['Jméno', 'First name'], 'last_name' => ['Příjmení', 'Last name'], 'gender' => ['Pohlaví', 'Gender'], 'birth_year' => ['Ročník', 'Year of birth'],
         'phone' => ['Telefon', 'Phone'], 'member_no' => ['Členské č.', 'Member no.'], 'discount' => ['Sleva', 'Discount'], 'team_name' => ['Tým', 'Team'],

@@ -1,4 +1,10 @@
 {
+  "../node_modules/mp4-muxer/build/mp4-muxer.mjs": {
+    "file": "c-mp4-muxer-CR73arlb.js",
+    "name": "mp4-muxer",
+    "src": "../node_modules/mp4-muxer/build/mp4-muxer.mjs",
+    "isDynamicEntry": true
+  },
   "_c-common-BgTgtao5.js": {
     "file": "c-common-BgTgtao5.js",
     "name": "common",
@@ -48,9 +54,12 @@
     "file": "c-search-2gplcvmV.js",
     "name": "search"
   },
-  "_c-sound-BT-M_tMi.js": {
-    "file": "c-sound-BT-M_tMi.js",
-    "name": "sound"
+  "_c-sound-C_Vn8V6S.js": {
+    "file": "c-sound-C_Vn8V6S.js",
+    "name": "sound",
+    "dynamicImports": [
+      "../node_modules/mp4-muxer/build/mp4-muxer.mjs"
+    ]
   },
   "_fq.css": {
     "file": "fq.css",
@@ -68,7 +77,7 @@
     "imports": [
       "_c-index-B3UL-PzB.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-sound-BT-M_tMi.js",
+      "_c-sound-C_Vn8V6S.js",
       "_c-fq-DrittPbp.js",
       "_c-search-2gplcvmV.js",
       "_c-flag-DFFnZEBN.js"
@@ -144,7 +153,7 @@
     "isEntry": true,
     "imports": [
       "_c-index-B3UL-PzB.js",
-      "_c-sound-BT-M_tMi.js",
+      "_c-sound-C_Vn8V6S.js",
       "_c-search-2gplcvmV.js"
     ],
     "css": [

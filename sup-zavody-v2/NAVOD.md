@@ -1,12 +1,12 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.15**:
+Verze **2.9.16**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
 - **závody** s disciplínami, kategoriemi a sadami čísel,
 - **registrace** (i veřejný formulář se startovným) s **platbami**, **osoby** a **kluby**,
-- **časomíra long distance** na telefonu, i bez signálu,
+- **časomíra long distance** na telefonu, i bez signálu, a **kamera v cíli** (videa z cílové čáry),
 - **rozjížďky** (sprint, technical race, prone, para jízdy) s harmonogramem v administraci i v časomíře,
 - **štafety** a **soutěž klubů**,
 - **závod bez internetu** na notebooku (telefony přes Wi-Fi notebooku) a víc měřicích telefonů najednou,
@@ -536,6 +536,38 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
 - **Para** (pohled Para v para závodě): časované jízdy na stejné obrazovce – po startu jízdy klepnutí na závodníka zapíše čas jízdy
   (cíl − start), opětovné klepnutí ho smaže; čas jde zapsat i ručně (m:ss.d). Para long je na téže stránce jako long.
 
+## Kamera v cíli (od 2.9.16, jako 0.21.30)
+
+Mobilní časomíra má pohled **📹 Kamera** (nabídka po klepnutí na název nahoře). Telefon na stativu snímá cílovou čáru a při průjezdu
+sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého snímku je **serverový** – stejný jako u dojezdů zapsaných časomírou.
+- **Přihlášení:** PIN časomíry nebo účet pořadatele. Kamerový telefon je samostatný telefon, cíl se dál zapisuje druhým (nebo v administraci).
+- **▶ Zapnout** spustí kameru (prohlížeč se zeptá na povolení). **Na výšku** nahrává video na výšku, **na šířku** na šířku (obraz zabere
+  celou výšku displeje, ovládání je vpravo). Má-li telefon zamčené otáčení obrazovky, kamera pozná polohu podle naklonění a pohled otočí sama.
+- **Cílová čára:** azurová čára v obraze; body **A** a **B** posunete tažením, celou čáru tažením za její střed. Pro polohu na výšku a na šířku
+  se nastavuje zvlášť. Zelená šipka ukazuje směr, ve kterém se průjezd počítá (v ⚙ *oba směry* nebo *jen ve směru šipky*, ⇄ otočí šipku).
+- **Detekce:** pruh pod obrazem ukazuje, jak velká část čáry se změnila (oranžová značka = práh). Překročí-li práh, nahraje se video.
+  Na vodě reaguje i na vlny a odlesky – když se video spouští zbytečně, snižte v ⚙ citlivost nebo zvyšte práh, případně zužte pásmo čáry.
+- **● Nahrát** spustí ruční záznam, **■ Stop** ho ukončí (nejdéle do *Nejdelší klip*). Vypnutím *Nahrávat automaticky* v ⚙ zůstane jen ruční záznam.
+- **⚙ Kamera:** předzáznam a dozáznam, snímky za sekundu, rozlišení (720p / 1080p), formát (MP4, když ho prohlížeč umí, jinak WebM),
+  kvalita, přední / zadní kamera, zvuk při průjezdu (🔊, *Vyzkoušet*).
+- **Odeslání:** video se nejdřív uloží v telefonu a pak odešle po částech. Bez signálu počká a odešle se samo (seznam *Videa z tohoto telefonu*:
+  ⬆ procenta, ✓ na serveru). Telefon může mezitím přepnout na jiný pohled časomíry – kamera běží dál.
+- **Administrace:** jakmile má závod video, přibude v menu závodu **Videa z cíle** (s počtem). Seznam videí s filtrem *Vše / K dojezdu / Bez dojezdu*
+  a přehrávač: ◀ snímek / snímek ▶, ±1 s, rychlost, posuvník se značkami průjezdů, tlačítka průjezdů, **čas snímku** (serverový) a přes video
+  **čas a cílová čára** (přepínač). Video se při otevření načte celé do prohlížeče (poslední 3 zůstávají v paměti), pak jde posouvat kamkoli.
+  **⬇ Stáhnout** stáhne čisté video, **⬇ S časem a čarou** ho v prohlížeči přepočítá s vypáleným časem a čarou (trvá jako video).
+- **Long distance (i para long):** u dojezdu a času bez čísla, ke kterému je video (±3 s), je **🎬** – otevře přehrávač na čase dojezdu
+  (ukazuje i rozdíl snímku proti zapsanému času). Tlačítko **🎬 Videa z cíle** otevře všechna videa.
+- **Průjezdy kamerou bez dojezdu:** když kamera zaznamenala průjezd, ale do 2 s není zapsaný žádný dojezd ani čas bez čísla, ukáže se
+  v Long distance karta **🎬 Průjezdy kamerou bez dojezdu**: *🎬 Video* ukáže, kdo to byl, **+ Čas bez čísla** zapíše čas průjezdu
+  (pak ho přiřadíte jako obvykle). Totéž jde z přehrávače: *+ Čas bez čísla z tohoto snímku*.
+- **Mazání:** jen pořadatel (ne PIN) – u videa *Smazat*, dole *Smazat bez dojezdu* a *Smazat vše*. Videa, která se teprve nahrávají, zůstanou.
+  U archivovaného závodu nabídne stránka smazání (videa zabírají místo); nahrávat do archivovaného závodu už nejde.
+- **Kde videa leží:** ve složce s daty mimo web (`video/<závod>/`, zakázaná pro web). Přehraje je jen pořadatel a rozhodčí závodu a PIN časomíry
+  toho závodu (`video.php` s kontrolou přihlášení). Do záloh, exportů ani offline balíčku se nedostanou. Jedno video nejvýš 300 MB a 10 minut.
+- **Telefony:** Android (Chrome) i iPhone (Safari, iOS 15 a novější).
+- Foto finiš, spárování videa s rozjížďkou, videa pro závodníky a nahrání videa z externí kamery přijdou v dalších verzích.
+
 ## Zařízení a víc telefonů (od 2.4.0)
 
 **Závod → Nastavení → Zařízení a offline:**
@@ -849,6 +881,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.15 na 2.9.16:** **Kamera v cíli jako 0.21** – pohled 📹 Kamera v mobilní časomíře (cílová čára, automatický i ruční záznam,
+odeslání po částech i bez signálu), v administraci **Videa z cíle** (přehrávač s časem snímku, čas a čára přes video, stažení, mazání),
+🎬 u dojezdů long distance a průjezdy kamerou bez dojezdu. **Databáze se mění** (nová tabulka videí – aktualizuje se sama při prvním otevření).
 
 **Z verze 2.9.14 na 2.9.15:** **Platební údaje e-mailem** (okno QR platby → ✉ Poslat e-mailem, QR v příloze; hromadně v mřížce Každý zvlášť)
 a **hromadná přihláška klubu ze souboru** pro trenéry a odkaz pro klub (šablona ČFSAS, náhled, oprava seznamu s odhlášením chybějících). **Databáze se nemění.**
