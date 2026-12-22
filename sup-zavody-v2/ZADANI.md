@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.33 ✅ aplikace 0.8 – náhled přes TextureView (zaseknutá kamera LG G8)
 - 2.9.32 ✅ aplikace 0.7 – kamera přes celou obrazovku, otáčení s telefonem
 - 2.9.31 ✅ foto finiš v aplikaci pro Android (krok 2) – pás z telefonu rovnou k rozjížďce
 - 2.9.30 ✅ aplikace pro Android 0.5 – pás z dekódovaného videa, pokus o přímé čtení snímků
@@ -79,6 +80,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.33 (22. 12. 2026) – aplikace pro Android 0.8: zaseknutá kamera
+
+- Test LG LM-G810 (G8, Android 12): 1280×720 · 120 – kamera se rozběhne a zasekne: výsledky 16 snímků, náhled do OpenGL 1 snímek,
+  kodér (OMX.qcom) 16 snímků; ve foto finiši „Kamera se ještě připravuje“. Náhled do OpenGL dostal jediný snímek → kamera čeká na náhled
+  a stojí i záznam. Snímač: 720p a 1080p až 240 (720p jen 120 pevně? výpis 240 i 120), REALTIME.
+- 0.8: `LiveCam` umí náhled do TextureView (systém ho kreslí sám; matice náhledu z jeho SurfaceTexture v onSurfaceTextureUpdated,
+  `hasLive / liveMatrix / imgW / imgH / previewFrames`). `CamActivity`: TextureView pod `LineView` (`overlay` – jen čára, poměr stran ow × oh),
+  `tvTransform` (poměr stran, otočení, střed); pojistka: do 4,5 s méně než 5 snímků náhledu nebo chyba kamery před náhledem → jednou
+  přepnout způsob náhledu (`ff_tv`, zapamatuje se); 👁 přepíná ručně. Test telefonu: volba „Náhled přes TextureView“ (počet obnovení náhledu).
 
 ## 2.9.32 (22. 12. 2026) – aplikace pro Android 0.7: kamera přes celou obrazovku
 
