@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.39**:
+Verze **2.9.40**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.39 na 2.9.40:** Oprava: na veřejném webu byla grafika „))“ za názvem organizace oseknutá. **Databáze se nemění.**
 
 **Z verze 2.9.38 na 2.9.39:** Administrace → Seriály: pořadí seriálu jen jako jedna tabulka – kategorii (Dívky, Chlapci, … i podkategorie,
 ty kurzívou) vyberete přepínačem s počtem lidí jako v rankingu; volba Celkově / disciplína zůstává. **Databáze se nemění.**

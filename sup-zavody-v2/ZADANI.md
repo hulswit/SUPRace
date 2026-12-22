@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.40 ✅ oprava oseknuté grafiky za názvem organizace na veřejném webu
 - 2.9.39 ✅ seriál v administraci – jedna tabulka, přepínač kategorií i s podkategoriemi
 - 2.9.38 ✅ aplikace 0.13 – upozornění na telefon s pomalým zpomaleným snímáním
 - 2.9.37 ✅ aplikace 0.12 – test: záznam přes MediaRecorder
@@ -86,6 +87,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.40 (22. 12. 2026) – oprava hlavičky veřejného webu
+
+- Chyba: „Na veřejném webu je grafika za názvem organizace oseknutá.“ Příčina: `.porg i` má záporné prostrkání (−0,12 em), takže druhá
+  závorka „))“ přesahuje okraj prvku a `.porg` s `overflow: hidden` (kvůli zkrácení dlouhého názvu) ji ořízne. Oprava: `padding-right: .2em`
+  a `flex: none` (značka se nezmenší ani při dlouhém názvu).
 
 ## 2.9.39 (22. 12. 2026) – seriál v administraci: jedna tabulka a přepínač kategorií
 
