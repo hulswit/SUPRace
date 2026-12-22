@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.52**:
+Verze **2.9.53**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -220,8 +220,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     - Kategorie: Děti, Open, Sport, ParaSup × ženy a muži, Prone ženy a muži.
     - Sady čísel: Děti – Dívky, Děti – Chlapci, Open – Ženy, Open – Muži, Sport, ParaSup.
   - **Založení pořadatelem:** pořadatel, který závod založí, k němu má rovnou přístup.
-  - **Průvodce nastavením** (od 2.8.15, jako v 0.21): po založení závodu se otevře sám, kdykoli znovu v **Nastavení → Průvodce nastavením**.
-    Kroky: 🏁 **Závod** (údaje a disciplíny) → 🏆 **Rozjížďky** (formát sprintu a technicalu, jen když se jedou) → 🌊 **Long distance**
+  - **Průvodce nastavením** (od 2.8.15, jako v 0.21): otevře se sám při **prvním vstupu pořadatele** do závodu založeného v administraci (od 2.9.53 – i když závod založil správce a pořadatele přiřadil později), kdykoli znovu v **Nastavení → Průvodce nastavením**.
+    Kroky: 🏁 **Závod** (údaje, disciplíny a u vícedenního závodu, který den se jede která disciplína) → 🏆 **Rozjížďky** (formát sprintu a technicalu, jen když se jedou) → 🌊 **Long distance**
     (startovní vlny po kategoriích, jdou nastavit už před přihláškami) → 💳 **Startovné** → ✍ **Přihlášky** (online přihlášky, GDPR) → ✅ **Hotovo**.
     Každý krok se ukládá tlačítkem **Uložit a pokračovat**, krok jde **přeskočit** nebo se k němu vrátit klepnutím na jeho název nahoře.
     **Hotovo** ukáže, co ještě chybí (prázdný ceník, správce osobních údajů, číslo účtu – s odkazem na krok), stav online přihlášek
@@ -343,7 +343,7 @@ Pravidla jsou převzatá z 0.21 beze změny.
   - **Souhlas se zveřejněním jména:** může být povinný.
   - **Zásady:** text zásad zpracování osobních údajů se ve formuláři rozbalí.
   - **Správce údajů:** organizace, kontakt, doba uchování a místo, kde jsou zásady k dispozici.
-- **Den konání disciplín:** u vícedenního závodu podle něj počítá ceník počet dnů.
+- **Den konání disciplín** (od 2.9.53 v **Nastavení → Závod** pod disciplínami a v prvním kroku průvodce): u vícedenního závodu podle něj počítá ceník počet dnů.
 - **Startovné** (stejná pravidla jako v 0.21):
   - **Ceník:** řádek = kategorie (Děti, Open, Sport, ParaSup) a vybrané věkové podkategorie (Junior, Master 40+ …).
     Sloupec = počet dnů závodu, nebo **cena za každou disciplínu** u skupin, kde to zapnete.
@@ -357,6 +357,11 @@ Pravidla jsou převzatá z 0.21 beze změny.
   - výchozí způsob platby.
 
   Bez účtu se platí jen hotově na místě.
+- **Startovné i v eurech** (od 2.9.53, jako 0.21): zaškrtnutím se objeví druhý ceník v € (stejné skupiny, dny a termíny; **Předvyplnit z Kč**
+  kurzem 25 doplní prázdné buňky), sleva pro členy a příplatek na místě v €, **IBAN a BIC pro platby v eurech** (prázdné = IBAN účtu). Závodník
+  si ve formuláři zvolí měnu – cizincům (národnost mimo CZE) a v anglické verzi se předvybírají eura; platba v € má **SEPA QR**. Měnu jde
+  nastavit i v kartě přihlášky, v hromadné úpravě, v hromadné přihlášce klubu a v přihlášce trenéra / odkazu pro klub. Součty v Registraci,
+  Platbách a Přehledu jsou zvlášť v Kč a v €.
 
 **Veřejný formulář (česky / anglicky):**
 - **Formulář:** údaje závodníka, kategorie (Děti jen do 15 let v roce závodu), disciplíny, způsob platby a souhlasy.
@@ -975,6 +980,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.52 na 2.9.53:** **Startovné v eurech** (Nastavení → Přihlášky a startovné → Startovné i v eurech): ceník, sleva a příplatek v €, IBAN a BIC; volba měny ve veřejné přihlášce (cizincům eura), v kartě přihlášky, hromadné úpravě a přihláškách klubů; platba v € se SEPA QR. **Den konání disciplín** se nastavuje v Nastavení → Závod pod disciplínami (a v prvním kroku průvodce, před startovným). **Průvodce nastavením** se otevře sám při prvním vstupu pořadatele do nového závodu. **Po ukončení závodu** (long distance, para long, štafeta) v mobilní časomíře čas stojí a ukazuje poslední dojezd. **Databáze se nemění.**
 
 **Z verze 2.9.51 na 2.9.52:** Všechna editovací pole, výběry a číselná pole mají jednotný vzhled aplikace (i ta, která ho dřív neměla – např. váhy disciplín u celkového pořadí, schéma kol, vyhledávání); výběry ve schématu kol ukazují celý text, tlačítko Smazat závod je zarovnané s polem. **Databáze se nemění.**
 

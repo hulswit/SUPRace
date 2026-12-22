@@ -63,6 +63,7 @@ final class EntriesApi
                     'note' => ['type' => 'string', 'max' => 2000, 'opt' => true, 'def' => ''],
                     'team_name' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
                     'discount' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
+                    'currency' => ['type' => 'enum', 'values' => ['', 'CZK', 'EUR'], 'opt' => true, 'def' => ''],
                     'seed' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true],
                     'consent_publish' => ['type' => 'bool', 'opt' => true, 'def' => false],
                     'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
@@ -181,7 +182,7 @@ final class EntriesApi
         // 2.9.8: stav před úpravou pro čitelný záznam změn
         $snap = fn(?string $p) => $p ? (Db::one('SELECT p.first_name, p.last_name, p.gender, p.birth_year, p.nation, p.email, p.phone, p.member_no, p.para_class, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id = ?', [$p]) ?? []) : [];
         $before = $old ? $snap($old['person_id']) + ['category' => (string)Db::val('SELECT name FROM categories WHERE id = ?', [$old['category_id']]), 'events' => $oldEv]
-            + array_intersect_key($old, array_flip(['bib', 'status', 'paid', 'pay_method', 'paid_how', 'vs', 'note', 'team_name', 'discount', 'seed', 'consent_publish', 'consent_photo'])) : [];
+            + array_intersect_key($old, array_flip(['bib', 'status', 'paid', 'pay_method', 'paid_how', 'vs', 'note', 'team_name', 'discount', 'currency', 'seed', 'consent_publish', 'consent_photo'])) : [];
         $pid = Persons::save($pid, $a['person'], 'admin', $rid);
 
         if (Db::val('SELECT 1 FROM entries WHERE race_id = ? AND person_id = ? AND id IS NOT ?', [$rid, $pid, $old['id'] ?? null]))
@@ -196,6 +197,11 @@ final class EntriesApi
         $row = ['person_id' => $pid, 'category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'bib' => $bib, 'status' => $a['status'],
             'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']), 'seed' => $a['seed'] ?? null,
             'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'updated_at' => $now];
+        if ($a['currency'] !== '') {   // 2.9.53: měna startovného (€ jen při zapnuté druhé měně; stávající € zůstane)
+            $fs = Fees::settings(json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$rid]), true) ?: []);
+            if ($a['currency'] === 'EUR' && !Fees::eurOn($fs) && ($old['currency'] ?? '') !== 'EUR') { $m = I18n::t('fee.no_eur'); throw new ApiError('VALIDATION', $m, ['currency' => $m]); }
+            $row['currency'] = $a['currency'];
+        }
         if ($a['paid'] && !($old['paid'] ?? 0)) $row['paid_at'] = date('Y-m-d');
         $row['paid_how'] = $a['paid'] ? ($a['paid_how'] !== '' ? $a['paid_how'] : (($old['paid_how'] ?? '') ?: self::howOf($a['pay_method'], $rid))) : '';
         if (!$a['paid']) $row['paid_at'] = '';

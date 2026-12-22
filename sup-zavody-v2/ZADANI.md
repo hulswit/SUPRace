@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.53 ✅ startovné v eurech, den disciplín ve formuláři závodu, průvodce při prvním vstupu, čas stojí po ukončení
 - 2.9.52 ✅ jednotný vzhled editovacích prvků, opravy rozložení
 - 2.9.51 ✅ potvrzení v designu aplikace, pořadatelé při založení, smazání závodu
 - 2.9.50 ✅ PINy pryč z Long distance, mobilní časomíra v Přehledu
@@ -99,6 +100,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.53 (22. 12. 2026) – eura, dny disciplín, průvodce, zastavení času
+
+Zadání: „Chybí startovné v Eurech. Při prvním spuštění stránky závodu, pusť průvodce. V průvodci se nejdřív musí nastavit, který den se jede která disciplína, než se vyplňuje startovné. Ideálně na stránce Závod pod seznamem disciplín, které se pojedou, místo stránky Přihlášky.“ a „Po ukončení závodu (long, para long, štafeta), zastavit čas.“
+
+- `Fees::validate` přijímá `eur` (on, ceník, member, onsite, IBAN, BIC); `Fees::eurOn / curOf / canPay`. `raceRegSave.fees.eur` nepovinné.
+- Veřejná přihláška: `regInfo.eur / online_pay_eur`, `regQuote.currency`, `regSubmit.entry.currency` (i `racerEnter`); € jen při zapnuté druhé měně. Formulář: volba měny, výchozí € pro národnost mimo CZE a anglickou verzi bez národnosti (dokud ji závodník nezmění).
+- Administrace: druhý ceník v Nastavení → Přihlášky a startovné (Předvyplnit z Kč, kurz 25), měna v kartě přihlášky (`entrySave.currency`), hromadné úpravě (`entriesEdit.set.currency`), hromadné přihlášce klubu (`clubCreate.currency`); trenér / odkaz klubu (`racerClubEnter / clubLinkEnter.currency`). Součty po měnách (`moneySum`).
+- `disc_days` v `raceCreate / raceUpdate` (den nejvýš podle termínu, bez štafety); v RaceForm pod disciplínami; z Přihlášek odebráno (`raceRegSave.disc_days` nepovinné – bez něj se dny nemění).
+- `raceCreate.wizard` (formulář administrace) → `settings.wizard.seen = false`; stránka závodu pořadatele (ne pohled federace) při prvním vstupu přesměruje na průvodce a zavolá `raceWizardSeen`.
+- Mobilní časomíra – záložka Start: čas vlny i velké stopky stojí po ukončení (nebo když z vlny nikdo není na trati), ukazují poslední dojezd – stejně jako administrace, web a tabule.
 
 ## 2.9.52 (22. 12. 2026) – vzhled editovacích prvků
 

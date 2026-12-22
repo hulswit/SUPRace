@@ -43,7 +43,7 @@ final class RacerApi
             'racerMe' => [
                 'auth' => 'public',
                 'args' => ['slug' => ['type' => 'string', 'max' => 80, 'opt' => true, 'def' => '']],
-                'ret' => '{ logged: boolean; mail: boolean; csrf: string; email: string; name: string; person: ' . self::PERSON . ' | null; entry: { id: string; status: string; category: string; events: string[]; pay_method: string; consent_publish: boolean; consent_photo: boolean } | null }',
+                'ret' => '{ logged: boolean; mail: boolean; csrf: string; email: string; name: string; person: ' . self::PERSON . ' | null; entry: { id: string; status: string; category: string; events: string[]; pay_method: string; currency: string; consent_publish: boolean; consent_photo: boolean } | null }',
                 'run' => fn(array $a) => self::me($a['slug']),
             ],
             'racerLogin' => [
@@ -260,7 +260,7 @@ final class RacerApi
                     'nation' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => ''],
                     'club' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
                     'phone' => ['type' => 'string', 'max' => 30, 'opt' => true, 'def' => ''],
-                ] + array_intersect_key(RegApi::ENTRY_ARGS, array_flip(['category', 'events', 'para_class', 'note', 'pay_method', 'consent_gdpr', 'consent_publish', 'consent_photo']))]],
+                ] + array_intersect_key(RegApi::ENTRY_ARGS, array_flip(['category', 'events', 'para_class', 'note', 'pay_method', 'currency', 'consent_gdpr', 'consent_publish', 'consent_photo']))]],
                 'ret' => RegApi::DONE,
                 'run' => function (array $a) {
                     $r = Racers::require();
@@ -430,9 +430,9 @@ final class RacerApi
         $out['name'] = trim($p['first_name'] . ' ' . $p['last_name']);
         $out['person'] = self::personOut($p);
         if ($slug !== '') {
-            $e = Db::one('SELECT e.id, e.status, e.pay_method, e.consent_publish, e.consent_photo, c.code AS category FROM entries e JOIN races r ON r.id = e.race_id LEFT JOIN categories c ON c.id = e.category_id
+            $e = Db::one('SELECT e.id, e.status, e.pay_method, e.currency, e.consent_publish, e.consent_photo, c.code AS category FROM entries e JOIN races r ON r.id = e.race_id LEFT JOIN categories c ON c.id = e.category_id
                 WHERE r.slug = ? AND e.person_id = ?', [$slug, $p['id']]);
-            if ($e) $out['entry'] = ['id' => $e['id'], 'status' => $e['status'], 'category' => (string)$e['category'], 'pay_method' => $e['pay_method'],
+            if ($e) $out['entry'] = ['id' => $e['id'], 'status' => $e['status'], 'category' => (string)$e['category'], 'pay_method' => $e['pay_method'], 'currency' => (string)$e['currency'],
                 'consent_publish' => (bool)$e['consent_publish'], 'consent_photo' => (bool)$e['consent_photo'],
                 'events' => array_column(Db::all("SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? AND r.kind <> 'relay' ORDER BY r.sort", [$e['id']]), 'code')];
         }

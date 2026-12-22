@@ -25,7 +25,7 @@ final class ClubApi
     private const SET = ['type' => 'object', 'props' => ['events' => self::EVENTS + ['opt' => true], 'code' => ['type' => 'string', 'max' => 20, 'opt' => true], 'off' => ['type' => 'bool', 'opt' => true]]];
     private const PAYG = '{ vs: string; count: number; amount: number; due: number; paid: number; cur: "CZK" | "EUR"; pay: ' . RegApi::PAY . ' | null }';
     private const RACE = '{ id: string; slug: string; name: string; name_en: string | null; date_from: string; date_to: string | null; place: string | null; open: boolean; until: string; year: number; '
-        . 'events: { code: string; name: string; name_en: string | null }[]; codes: string[]; online: boolean; consent_required: boolean; '
+        . 'events: { code: string; name: string; name_en: string | null }[]; codes: string[]; online: boolean; eur: boolean; online_eur: boolean; consent_required: boolean; '
         . 'cup: { max: number; discs: string[]; groups: string[]; nat: string; can_edit: boolean; ids: string[]; cand: { id: string; name: string; cat: string; bib: number | null; discs: string[]; on: boolean; why: string }[] } | null; '
         . 'entries: { id: string; seq: number; name: string; birth_year: number | null; gender: string; code: string; category: string; events: string[]; off: boolean; bib: number | null; own: boolean; can_edit: boolean; by: "club" | "self" | "org"; fee: number | null; cur: string; paid: boolean; pay_method: string; vs: string }[]; '
         . 'pays: ' . self::PAYG . '[] }';
@@ -88,7 +88,7 @@ final class ClubApi
     {
         $cid = ['club_id' => 'ulid'];
         $k = ['k' => ['type' => 'string', 'max' => 64]];
-        $enter = ['race_id' => 'ulid', 'items' => self::ITEMS, 'pay' => ['type' => 'enum', 'values' => ['online', 'cash']], 'consent' => ['type' => 'bool', 'opt' => true, 'def' => false]];
+        $enter = ['race_id' => 'ulid', 'items' => self::ITEMS, 'pay' => ['type' => 'enum', 'values' => ['online', 'cash']], 'consent' => ['type' => 'bool', 'opt' => true, 'def' => false], 'currency' => ['type' => 'enum', 'values' => ['CZK', 'EUR'], 'opt' => true, 'def' => 'CZK']];
         $linkRet = '{ club: string; expires_at: number; races: ' . self::RACE . '[]; org: string }';
         $file = ['race_id' => 'ulid', 'file' => self::FILE, 'text' => ['type' => 'string', 'max' => 2_000_000, 'opt' => true, 'def' => ''], 'consent' => ['type' => 'bool', 'opt' => true, 'def' => false]];
         $fsave = ['pick' => ['type' => 'array', 'of' => ['type' => 'int', 'min' => 1, 'max' => 100000], 'max' => 2000], 'off' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000, 'opt' => true, 'def' => []],
@@ -124,7 +124,7 @@ final class ClubApi
                 'args' => $cid + $enter, 'ret' => '{ done: ' . self::DONE . '; club: ' . self::CLUB . ' }',
                 'run' => function (array $a) {
                     $k = self::coach($a);
-                    $done = ClubEntries::enter($k, $a['race_id'], $a['items'], $a['pay'], $a['consent']);
+                    $done = ClubEntries::enter($k, $a['race_id'], $a['items'], $a['pay'], $a['consent'], $a['currency']);
                     return ['done' => $done, 'club' => self::club($k['club_id'])];
                 },
             ],
@@ -176,7 +176,7 @@ final class ClubApi
                 'run' => function (array $a) {
                     $c = Coaches::linkCtx($a['k']);
                     Throttle::hit('clubenter|' . $c['link_id'], 40, 3600);
-                    $done = self::asLink($c, fn() => ClubEntries::enter($c, $c['race_id'], $a['items'], $a['pay'], $a['consent']));
+                    $done = self::asLink($c, fn() => ClubEntries::enter($c, $c['race_id'], $a['items'], $a['pay'], $a['consent'], $a['currency']));
                     return ['done' => $done, 'link' => self::linkInfo($c)];
                 },
             ],

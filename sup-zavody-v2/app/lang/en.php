@@ -104,6 +104,7 @@ return [
     'fee.tier_bad' => 'Invalid date.',
     'fee.tier_order' => 'Fee periods must follow each other.',
     'fee.amount_bad' => 'Price list: invalid amount for “{g}”.',
+    'fee.no_eur' => 'The race has no entry fees in euro (Settings → Entries and fees).',
     'fee.account_bad' => 'Account: enter e.g. 123456789/0800 or an IBAN.',
     'fee.vs_bad' => 'Reference prefix: 1–5 digits.',
     'fee.swift_bad' => 'SWIFT/BIC has 8 or 11 characters, e.g. KOMBCZPP.',

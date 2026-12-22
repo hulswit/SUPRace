@@ -104,6 +104,7 @@ return [
     'fee.tier_bad' => 'Neplatné datum.',
     'fee.tier_order' => 'Termíny startovného musí jít po sobě.',
     'fee.amount_bad' => 'Ceník: neplatná částka u „{g}“.',
+    'fee.no_eur' => 'Závod nemá startovné v eurech (Nastavení → Přihlášky a startovné).',
     'fee.account_bad' => 'Číslo účtu: zadejte např. 123456789/0800, 19-2000145399/0800 nebo IBAN.',
     'fee.vs_bad' => 'Předčíslí VS: 1–5 číslic.',
     'fee.swift_bad' => 'SWIFT/BIC má 8 nebo 11 znaků, např. KOMBCZPP.',

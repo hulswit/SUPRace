@@ -232,22 +232,7 @@ final class Fees
         $groups = array_merge(self::GROUPS, $f['subs']);
         $f['per'] = [];
         foreach ($in['per'] as $g) if (in_array($g, $groups, true)) $f['per'][$g] = 'disc';
-        $table = [];
-        foreach ($in['table'] as $g => $byDays) {
-            if (!in_array($g, $groups, true) || !is_array($byDays)) continue;
-            foreach ($byDays as $days => $vals) {
-                $days = (int)$days;
-                if ($days < 1 || $days > 7 || ($days > 1 && isset($f['per'][$g])) || !is_array($vals)) continue;
-                $row = [];
-                foreach (array_slice(array_values($vals), 0, 1 + count($tiers)) as $v) {
-                    $v = trim(str_replace([' ', ','], ['', '.'], (string)$v));
-                    if ($v === '') { $row[] = null; continue; }
-                    if (!is_numeric($v) || (float)$v < 0) throw $err('table', 'fee.amount_bad', ['g' => $g]);
-                    $row[] = self::num((float)$v);
-                }
-                if (array_filter($row, fn($x) => $x !== null)) $table[$g][(string)$days] = $row;
-            }
-        }
+        $table = self::table((array)$in['table'], $groups, $f['per'], count($tiers), $err);
         $f['table'] = $table;
         foreach (['member', 'onsite'] as $k) $f[$k] = self::num(max(0, (float)$in[$k]));
         $f['default_pay'] = $in['default_pay'] === 'online' ? 'online' : 'cash';
@@ -263,6 +248,52 @@ final class Fees
         $ib = strtoupper((string)preg_replace('/\s/', '', $in['iban_intl']));
         if ($ib !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/', $ib)) throw $err('iban_intl', 'fee.iban_bad');
         $f['iban_intl'] = $ib !== '' ? $ib : self::iban($f['account']);
+        // 2.9.53: startovné i v eurech (jako 0.21.17.8) – vlastní ceník, sleva a příplatek v €, IBAN a BIC pro platby v eurech
+        if (isset($in['eur']) && is_array($in['eur'])) {
+            $e = $in['eur'];
+            $eur = ['on' => !empty($e['on']), 'table' => self::table((array)($e['table'] ?? []), $groups, $f['per'], count($tiers), $err, 'eur_table'),
+                'member' => self::num(max(0, (float)($e['member'] ?? 0))), 'onsite' => self::num(max(0, (float)($e['onsite'] ?? 0)))];
+            $ei = strtoupper((string)preg_replace('/\s/', '', (string)($e['account'] ?? '')));
+            if ($ei !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/', $ei)) throw $err('eur_account', 'fee.iban_bad');
+            $es = strtoupper((string)preg_replace('/\s/', '', (string)($e['swift'] ?? '')));
+            if ($es !== '' && !preg_match('/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/', $es)) throw $err('eur_swift', 'fee.swift_bad');
+            $f['eur'] = $eur + ['account' => $ei, 'swift' => $es];
+        }
         return $f;
+    }
+
+    /** Ceník z formuláře: skupina → počet dnů → ceny po termínech (prázdné = null). */
+    private static function table(array $in, array $groups, array $per, int $nTiers, \Closure $err, string $field = 'table'): array
+    {
+        $table = [];
+        foreach ($in as $g => $byDays) {
+            if (!in_array($g, $groups, true) || !is_array($byDays)) continue;
+            foreach ($byDays as $days => $vals) {
+                $days = (int)$days;
+                if ($days < 1 || $days > 7 || ($days > 1 && isset($per[$g])) || !is_array($vals)) continue;
+                $row = [];
+                foreach (array_slice(array_values($vals), 0, 1 + $nTiers) as $v) {
+                    $v = trim(str_replace([' ', ','], ['', '.'], (string)$v));
+                    if ($v === '') { $row[] = null; continue; }
+                    if (!is_numeric($v) || (float)$v < 0) throw $err($field, 'fee.amount_bad', ['g' => $g]);
+                    $row[] = self::num((float)$v);
+                }
+                if (array_filter($row, fn($x) => $x !== null)) $table[$g][(string)$days] = $row;
+            }
+        }
+        return $table;
+    }
+
+    /** Je zapnutá druhá měna (€)? */
+    public static function eurOn(array $f): bool { return !empty($f['eur']['on']); }
+
+    /** Měna přihlášky: EUR jen při zapnuté druhé měně. */
+    public static function curOf(?string $cur, array $f): string { return $cur === 'EUR' && self::eurOn($f) ? 'EUR' : 'CZK'; }
+
+    /** Jde zaplatit převodem v dané měně? */
+    public static function canPay(array $f, string $cur = 'CZK'): bool
+    {
+        if ($cur === 'EUR' && self::eurOn($f)) return ($f['eur']['account'] ?? '') !== '' || $f['iban_intl'] !== '' || self::iban($f['account']) !== '';
+        return self::iban($f['account']) !== '';
     }
 }

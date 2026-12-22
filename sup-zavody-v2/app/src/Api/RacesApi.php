@@ -30,6 +30,8 @@ final class RacesApi
             'events' => ['type' => 'array', 'of' => ['type' => 'enum', 'values' => self::CODES], 'max' => 7],
             'description' => ['type' => 'string', 'max' => 4000, 'opt' => true],
             'public_url' => ['type' => 'string', 'max' => 300, 'opt' => true],
+            // 2.9.53: den konání disciplín (dřív v Přihláškách) – ve formuláři závodu pod disciplínami
+            'disc_days' => ['type' => 'array', 'of' => ['type' => 'object', 'props' => ['code' => ['type' => 'string', 'max' => 3], 'day' => ['type' => 'int', 'min' => 1, 'max' => 7]]], 'max' => 7, 'opt' => true],
         ];
     }
 
@@ -81,13 +83,15 @@ final class RacesApi
             'raceCreate' => [
                 'auth' => 'roles:admin,organizer', 'write' => true,
                 // 2.9.51: users = pořadatelé vybraní při založení (výchozí v administraci žádný); bez users zakladatel (API, starší klienti)
-                'args' => self::editArgs() + ['users' => ['type' => 'array', 'of' => 'ulid', 'max' => 50, 'opt' => true]],
+                'args' => self::editArgs() + ['users' => ['type' => 'array', 'of' => 'ulid', 'max' => 50, 'opt' => true],
+                    // 2.9.53: z formuláře v administraci – průvodce nastavením se otevře sám při prvním vstupu pořadatele (import, API bez průvodce)
+                    'wizard' => ['type' => 'bool', 'opt' => true, 'def' => false]],
                 'ret' => Types::RACE,
                 'run' => function (array $a) {
                     $id = Ulid::new(); $now = time();
                     Db::insert('races', ['id' => $id, 'slug' => Races::slug($a['name'], $a['date_from']), 'name' => $a['name'], 'name_en' => ($a['name_en'] ?? '') ?: null,
                         'place' => ($a['place'] ?? '') ?: null, 'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null,
-                        'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, []), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
+                        'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, $a['wizard'] ? ['wizard' => ['seen' => false]] : []), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
                     Races::setup($id, $a['events']);
                     $me = Auth::user();
                     $users = isset($a['users']) ? array_values(array_unique($a['users'])) : [$me['id']];
@@ -122,6 +126,20 @@ final class RacesApi
                     $stuck = array_values(array_diff($kept, $a['events']));
                     if ($stuck) $r['warning'] = I18n::t('race.events_kept', ['e' => implode(', ', $stuck)]);
                     return $r;
+                },
+            ],
+            // 2.9.53: průvodce nastavením se otevře sám při prvním vstupu do nového závodu (jako 0.21.15) – po otevření se označí jako viděný
+            'raceWizardSeen' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    $r = Db::one('SELECT settings FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $s = json_decode((string)$r['settings'], true) ?: [];
+                    if (($s['wizard']['seen'] ?? true) !== false) return null;
+                    $s['wizard']['seen'] = true;
+                    Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)], 'id = ?', [$a['race_id']]);
+                    return null;
                 },
             ],
             // 2.9.51: smazání závodu (jako 0.21) – pořadatel závodu nebo správce, opsaný název, před smazáním záloha; jen přihlášený uživatel, ne PIN
@@ -181,6 +199,13 @@ final class RacesApi
     private static function settingsFrom(array $a, array $s): array
     {
         foreach (['description', 'public_url'] as $k) if (array_key_exists($k, $a)) { if ($a[$k] === '') unset($s[$k]); else $s[$k] = $a[$k]; }
+        if (isset($a['disc_days'])) {
+            // den jen v rozsahu termínu závodu, jen konané disciplíny (bez štafety)
+            $n = !empty($a['date_to']) ? max(1, min(7, (int)round((strtotime($a['date_to'] . ' 12:00') - strtotime($a['date_from'] . ' 12:00')) / 86400) + 1)) : 1;
+            $days = [];
+            foreach ($a['disc_days'] as $d) if (in_array($d['code'], $a['events'], true) && $d['code'] !== 'R') $days[$d['code']] = min($n, $d['day']);
+            $s['disc_days'] = $days;
+        }
         return $s;
     }
 

@@ -37,6 +37,7 @@ final class RegApi
         'para_class' => ['type' => 'enum', 'values' => ['', 'PD1', 'PD2', 'PD3', 'PD4'], 'opt' => true, 'def' => ''],
         'note' => ['type' => 'string', 'max' => 1000, 'opt' => true, 'def' => ''],
         'pay_method' => ['type' => 'enum', 'values' => ['', 'online', 'cash'], 'opt' => true, 'def' => ''],
+        'currency' => ['type' => 'enum', 'values' => ['CZK', 'EUR'], 'opt' => true, 'def' => 'CZK'],
         'consent_gdpr' => ['type' => 'bool', 'opt' => true, 'def' => false],
         'consent_publish' => ['type' => 'bool', 'opt' => true, 'def' => false],
         'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
@@ -58,13 +59,15 @@ final class RegApi
                     'consent_required' => 'bool',
                     'privacy_text' => ['type' => 'string', 'max' => 20000, 'opt' => true, 'def' => ''],
                     'gdpr' => ['type' => 'object', 'props' => ['org' => 'string?', 'email' => 'string?', 'term' => 'string?', 'policy' => 'string?']],
-                    'disc_days' => ['type' => 'array', 'of' => ['type' => 'object', 'props' => ['code' => ['type' => 'string', 'max' => 3], 'day' => ['type' => 'int', 'min' => 1, 'max' => 7]]], 'max' => 7],
+                    'disc_days' => ['type' => 'array', 'of' => ['type' => 'object', 'props' => ['code' => ['type' => 'string', 'max' => 3], 'day' => ['type' => 'int', 'min' => 1, 'max' => 7]]], 'max' => 7, 'opt' => true],
                     'fees' => ['type' => 'object', 'props' => [
                         'table' => 'any', 'tiers' => ['type' => 'array', 'of' => 'string', 'max' => 6], 'subs' => ['type' => 'array', 'of' => 'string', 'max' => 10],
                         'per' => ['type' => 'array', 'of' => 'string', 'max' => 10], 'member' => ['type' => 'int', 'min' => 0, 'max' => 100000], 'onsite' => ['type' => 'int', 'min' => 0, 'max' => 100000],
                         'default_pay' => ['type' => 'enum', 'values' => ['cash', 'online']], 'account' => ['type' => 'string', 'max' => 50], 'iban_intl' => ['type' => 'string', 'max' => 40],
                         'swift' => ['type' => 'string', 'max' => 11], 'recipient' => ['type' => 'string', 'max' => 140], 'msg' => ['type' => 'string', 'max' => 60],
                         'vs_prefix' => ['type' => 'string', 'max' => 5], 'due' => ['type' => 'string', 'max' => 10],
+                        'eur' => ['type' => 'object', 'opt' => true, 'props' => ['on' => 'bool', 'table' => 'any', 'member' => ['type' => 'int', 'min' => 0, 'max' => 100000],
+                            'onsite' => ['type' => 'int', 'min' => 0, 'max' => 100000], 'account' => ['type' => 'string', 'max' => 40], 'swift' => ['type' => 'string', 'max' => 11]]],
                     ]],
                 ],
                 'ret' => 'Record<string, unknown>',
@@ -78,9 +81,11 @@ final class RegApi
                     $s['consent_required'] = $a['consent_required'];
                     $s['privacy_text'] = $a['privacy_text'];
                     $s['gdpr'] = array_map(fn($v) => trim((string)$v), $a['gdpr']) + (array)($s['gdpr'] ?? []);
-                    $days = [];
-                    foreach ($a['disc_days'] as $d) if (in_array($d['code'], $codes, true)) $days[$d['code']] = $d['day'];
-                    $s['disc_days'] = $days;
+                    if (isset($a['disc_days'])) {   // 2.9.53: dny disciplín se nastavují ve formuláři závodu; zde jen pro starší klienty
+                        $days = [];
+                        foreach ($a['disc_days'] as $d) if (in_array($d['code'], $codes, true)) $days[$d['code']] = $d['day'];
+                        $s['disc_days'] = $days;
+                    }
                     $s['fees'] = Fees::validate((array)($s['fees'] ?? []), $a['fees'] + ['table' => []], $codes);
                     if (!is_array($a['fees']['table'] ?? null)) $s['fees']['table'] = [];
                     Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
@@ -91,7 +96,7 @@ final class RegApi
             'regInfo' => [
                 'auth' => 'public',
                 'args' => ['slug' => ['type' => 'string', 'max' => 80]],
-                'ret' => '{ race: { name: string; name_en: string | null; date_from: string; date_to: string | null; place: string | null; description: string; public_url: string; slug: string }; open: boolean; why: "" | "off" | "closed" | "status" | "offline"; until: string; consent_required: boolean; privacy_text: string; gdpr: Record<string, string>; events: { code: string; name: string; name_en: string | null; day: number }[]; categories: { code: string; gender: "M" | "F"; name: string; name_en: string | null; para: boolean }[]; kids_max_age: number; year: number; para_race: boolean; online_pay: boolean; default_pay: "cash" | "online"; org: string }',
+                'ret' => '{ race: { name: string; name_en: string | null; date_from: string; date_to: string | null; place: string | null; description: string; public_url: string; slug: string }; open: boolean; why: "" | "off" | "closed" | "status" | "offline"; until: string; consent_required: boolean; privacy_text: string; gdpr: Record<string, string>; events: { code: string; name: string; name_en: string | null; day: number }[]; categories: { code: string; gender: "M" | "F"; name: string; name_en: string | null; para: boolean }[]; kids_max_age: number; year: number; para_race: boolean; online_pay: boolean; eur: boolean; online_pay_eur: boolean; default_pay: "cash" | "online"; org: string }',
                 'run' => function (array $a) {
                     [$race, $s] = self::race($a['slug']);
                     $f = Fees::settings($s);
@@ -106,7 +111,7 @@ final class RegApi
                         'categories' => array_map(fn($c) => ['para' => (bool)$c['para']] + $c,
                             Db::all("SELECT code, gender, name, name_en, para FROM categories WHERE race_id = ? AND prone = 0 AND gender IN ('M','F') ORDER BY sort", [$race['id']])),
                         'kids_max_age' => self::KIDS_MAX_AGE, 'year' => (int)substr($race['date_from'], 0, 4), 'para_race' => self::paraRace($s),
-                        'online_pay' => Fees::iban($f['account']) !== '', 'default_pay' => $f['default_pay'], 'org' => (string)(Config::get('org', [])['name'] ?? ''),
+                        'online_pay' => Fees::iban($f['account']) !== '', 'eur' => Fees::eurOn($f), 'online_pay_eur' => Fees::eurOn($f) && Fees::canPay($f, 'EUR'), 'default_pay' => $f['default_pay'], 'org' => (string)(Config::get('org', [])['name'] ?? ''),
                     ];
                 },
             ],
@@ -114,13 +119,14 @@ final class RegApi
                 'auth' => 'public', 'rate' => [300, 600],
                 'args' => ['slug' => ['type' => 'string', 'max' => 80], 'category' => ['type' => 'string', 'max' => 20], 'birth_year' => ['type' => 'int', 'min' => 1900, 'max' => 2100, 'opt' => true, 'null' => true],
                     'events' => ['type' => 'array', 'of' => ['type' => 'string', 'max' => 3], 'max' => 7], 'member_no' => ['type' => 'string', 'max' => 30, 'opt' => true, 'def' => ''],
-                    'pay_method' => ['type' => 'enum', 'values' => ['', 'online', 'cash'], 'opt' => true, 'def' => '']],
+                    'pay_method' => ['type' => 'enum', 'values' => ['', 'online', 'cash'], 'opt' => true, 'def' => ''],
+                    'currency' => ['type' => 'enum', 'values' => ['CZK', 'EUR'], 'opt' => true, 'def' => 'CZK']],
                 'ret' => self::FEE,
                 'run' => function (array $a) {
                     [$race, $s] = self::race($a['slug']);
                     $cfg = Fees::cfg($race, $s, array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$race['id']]), 'code'));
                     $f = Fees::of(['code' => $a['category'], 'birth_year' => $a['birth_year'] ?? null, 'events' => $a['events'], 'member_no' => $a['member_no'], 'discount' => '',
-                        'pay_method' => $a['pay_method'], 'currency' => 'CZK', 'source' => 'web', 'created_at' => time()], $cfg);
+                        'pay_method' => $a['pay_method'], 'currency' => Fees::curOf($a['currency'], $cfg), 'source' => 'web', 'created_at' => time()], $cfg);
                     return ['amount' => $f['amount'], 'cur' => $f['cur'], 'text' => Fees::explain($f), 'missing' => $f['missing']];
                 },
             ],
@@ -182,7 +188,8 @@ final class RegApi
         foreach ($events as $e) if (in_array($e['code'], $in['events'], true)) { $evIds[] = $e['id']; $codes[] = $e['code']; }
         if (!$evIds) throw $bad('events', 'entry.events');
         $f = Fees::settings($s);
-        $online = Fees::iban($f['account']) !== '';
+        $cur = Fees::curOf($in['currency'], $f);   // 2.9.53: měna startovného (€ jen při zapnuté druhé měně)
+        $online = Fees::canPay($f, $cur);
         $pay = $in['pay_method'] === 'online' && $online ? 'online' : ($in['pay_method'] === 'cash' ? 'cash' : ($online ? $f['default_pay'] : 'cash'));
 
         $now = time();
@@ -221,7 +228,7 @@ final class RegApi
         $note = trim(implode("\n", array_filter([$in['note'], $noteAdd ? I18n::t('reg.diff_head') . ' ' . implode('; ', $noteAdd) : ''])));
         $old = Db::one('SELECT * FROM entries WHERE race_id = ? AND person_id = ?', [$race['id'], $pid]);
         $before = $old ? array_column(Db::all('SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? ORDER BY r.sort', [$old['id']]), 'code') : [];
-        $row = ['category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'status' => 'ok', 'pay_method' => $pay,
+        $row = ['category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'status' => 'ok', 'pay_method' => $pay, 'currency' => $cur,
             'consent_publish' => (int)$in['consent_publish'], 'consent_photo' => (int)$in['consent_photo'], 'updated_at' => $now];
         if ($old) {
             $row['note'] = trim(implode("\n", array_filter([$old['note'], $note, I18n::t('reg.updated_web')])));
@@ -232,7 +239,7 @@ final class RegApi
             $id = Ulid::new();
             $seq = (int)Db::val('SELECT COALESCE(MAX(seq), 0) + 1 FROM entries WHERE race_id = ?', [$race['id']]);
             Db::insert('entries', $row + ['id' => $id, 'race_id' => $race['id'], 'person_id' => $pid, 'seq' => $seq, 'source' => 'web', 'fee' => 0, 'paid' => 0,
-                'currency' => 'CZK', 'note' => $note ?: null, 'created_at' => $now]);
+                'note' => $note ?: null, 'created_at' => $now]);
         }
         Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$id]);
         foreach ($evIds as $ev) Db::insert('entry_events', ['entry_id' => $id, 'event_id' => $ev]);

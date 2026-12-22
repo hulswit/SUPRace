@@ -57,7 +57,7 @@ final class ClubEntries
                 'events' => array_map(fn($e) => ['code' => $e['code'], 'name' => $e['name'], 'name_en' => $e['name_en']],
                     Db::all("SELECT code, name, name_en FROM race_events WHERE race_id = ? AND kind <> 'relay' ORDER BY sort", [$race['id']])),
                 'codes' => array_values(array_unique(array_column(Db::all("SELECT code FROM categories WHERE race_id = ? AND prone = 0 AND code <> '' ORDER BY sort", [$race['id']]), 'code'))),
-                'online' => Fees::iban($f['account']) !== '', 'consent_required' => !empty($s['consent_required']), 'cup' => self::cupOf($k, $race, $st['open'])] + $mine;
+                'online' => Fees::iban($f['account']) !== '', 'eur' => Fees::eurOn($f), 'online_eur' => Fees::eurOn($f) && Fees::canPay($f, 'EUR'), 'consent_required' => !empty($s['consent_required']), 'cup' => self::cupOf($k, $race, $st['open'])] + $mine;
         }
         return $out;
     }
@@ -137,7 +137,7 @@ final class ClubEntries
      * consent = klub potvrzuje souhlasy závodníků se zveřejněním. Nový závodník se stejným jménem a ročníkem jako osoba v registru = ta osoba
      * (jen když je z tohoto klubu nebo bez klubu).
      */
-    public static function enter(array $k, string $raceId, array $items, string $pay, bool $consent): array
+    public static function enter(array $k, string $raceId, array $items, string $pay, bool $consent, string $currency = 'CZK'): array
     {
         $race = self::race($raceId);
         self::check($k, $race);
@@ -189,7 +189,8 @@ final class ClubEntries
         }
         if ($errs) throw new ApiError('VALIDATION', implode("\n", $errs));
         $f = Fees::settings($s);
-        $pay = $pay === 'online' && Fees::iban($f['account']) !== '' ? 'online' : 'cash';
+        $currency = Fees::curOf($currency, $f);   // 2.9.53: měna celé přihlášky klubu
+        $pay = $pay === 'online' && Fees::canPay($f, $currency) ? 'online' : 'cash';
         // nezaplacený společný VS klubu v tomto závodě se použije znovu, jinak nový
         $vs = '';
         if ($pay === 'online') {
@@ -200,7 +201,7 @@ final class ClubEntries
         foreach ($plan as [$p, $cat, $evIds, $cur, $label]) {
             $pid = $p['id'] ?? Persons::save(null, $p['new'] + ['nation' => 'CZE', 'club' => $k['club']], 'club', $race['id']);
             if (!$p['id']) Db::exec('UPDATE persons SET club_id = ? WHERE id = ?', [$k['club_id'], $pid]);
-            $id = EntryToolsApi::enter($race, $pid, $cat, $evIds, ['pay_method' => $pay, 'vs' => $vs ?: null, 'via' => $k['via']], $cur, $consent, 'club');
+            $id = EntryToolsApi::enter($race, $pid, $cat, $evIds, ['pay_method' => $pay, 'vs' => $vs ?: null, 'via' => $k['via'], 'currency' => $currency], $cur, $consent, 'club');
             if ($cur) Db::exec("UPDATE entries SET source = 'club' WHERE id = ?", [$id]);
             $done[] = ['id' => $id, 'name' => $label];
             // 2.9.6: závodník s účtem dostane upozornění (zvoneček, push), bez účtu e-mail jako dosud

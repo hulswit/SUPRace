@@ -91,7 +91,7 @@ final class EntryToolsApi
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'club' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
                     'items' => ['type' => 'array', 'max' => 300, 'of' => ['type' => 'object', 'props' => ['person_id' => 'ulid', 'code' => ['type' => 'enum', 'values' => self::CODES], 'events' => $eventsArg]]],
-                    'pay' => ['type' => 'enum', 'values' => ['online', 'cash']], 'consent' => ['type' => 'bool', 'opt' => true, 'def' => false]],
+                    'pay' => ['type' => 'enum', 'values' => ['online', 'cash']], 'consent' => ['type' => 'bool', 'opt' => true, 'def' => false], 'currency' => ['type' => 'enum', 'values' => ['CZK', 'EUR'], 'opt' => true, 'def' => 'CZK']],
                 'ret' => '{ ids: string[]; count: number; vs: string; club: string }',
                 'run' => fn(array $a) => self::clubCreate($a),
             ],
@@ -134,7 +134,7 @@ final class EntryToolsApi
                         'club' => ['type' => 'string', 'max' => 120, 'opt' => true], 'code' => ['type' => 'enum', 'values' => self::CODES, 'opt' => true],
                         'nation' => ['type' => 'string', 'max' => 40, 'opt' => true], 'pay_method' => ['type' => 'enum', 'values' => ['', 'online', 'cash'], 'opt' => true],
                         'discount' => ['type' => 'string', 'max' => 20, 'opt' => true], 'consent_publish' => ['type' => 'bool', 'opt' => true], 'consent_photo' => ['type' => 'bool', 'opt' => true],
-                        'status' => ['type' => 'enum', 'values' => ['ok', 'check'], 'opt' => true]], 'opt' => true, 'def' => []],
+                        'status' => ['type' => 'enum', 'values' => ['ok', 'check'], 'opt' => true], 'currency' => ['type' => 'enum', 'values' => ['CZK', 'EUR'], 'opt' => true]], 'opt' => true, 'def' => []],
                     'events' => ['type' => 'object', 'props' => ['mode' => ['type' => 'enum', 'values' => ['add', 'remove', 'set']], 'list' => $eventsArg], 'opt' => true],
                     'note' => ['type' => 'string', 'max' => 500, 'opt' => true, 'def' => '']],
                 'ret' => self::EDIT,
@@ -267,7 +267,7 @@ final class EntryToolsApi
         $club = trim($a['club']) !== '' ? (string)(Db::val('SELECT name FROM clubs WHERE id = ?', [Clubs::find($a['club']) ?? '']) ?: $a['club']) : '';
         $ids = [];
         foreach ($plan as [$pid, $cat, $evIds, $cur])
-            $ids[] = self::enter($race, $pid, $cat, $evIds, ['pay_method' => $a['pay'], 'vs' => $vs ?: null, 'note' => 'Hromadná přihláška' . ($club !== '' ? ' (' . $club . ')' : '') . '.'], $cur, $a['consent']);
+            $ids[] = self::enter($race, $pid, $cat, $evIds, ['pay_method' => $a['pay'], 'currency' => Fees::curOf($a['currency'], Fees::settings(json_decode((string)$race['settings'], true) ?: [])), 'vs' => $vs ?: null, 'note' => 'Hromadná přihláška' . ($club !== '' ? ' (' . $club . ')' : '') . '.'], $cur, $a['consent']);
         Seeding::refresh($race);
         Audit::log('entry.club_create', null, ['count' => count($ids), 'club' => $club, 'pay' => $a['pay']] + ($vs ? ['vs' => $vs] : []) + ($a['consent'] ? ['consent' => 'potvrzuje klub'] : []), $race['id']);
         return ['ids' => $ids, 'count' => count($ids), 'vs' => $vs, 'club' => $club];
@@ -496,7 +496,8 @@ final class EntryToolsApi
                     if ($e['group_id'] !== $cat['group_id']) $ent['bib'] = null;
                     $it['changes'][] = 'kategorie → ' . $cat['name'];
                 }
-                foreach (['pay_method' => 'platba', 'discount' => 'sleva', 'status' => 'stav'] as $k => $l)
+                if (isset($set['currency']) && $set['currency'] === 'EUR' && !Fees::eurOn(Fees::settings(json_decode((string)$race['settings'], true) ?: []))) throw new ApiError('VALIDATION', 'Závod nemá startovné v eurech.');
+                foreach (['pay_method' => 'platba', 'discount' => 'sleva', 'status' => 'stav', 'currency' => 'měna'] as $k => $l)
                     if (isset($set[$k]) && (string)$set[$k] !== (string)$e[$k]) { $ent[$k] = $set[$k]; $it['changes'][] = $l . ': ' . ($e[$k] ?: '–') . ' → ' . ($set[$k] ?: '–'); }
                 foreach (['consent_publish' => 'souhlas se zveřejněním', 'consent_photo' => 'souhlas s fotkou'] as $k => $l)
                     if (isset($set[$k]) && (int)$set[$k] !== (int)$e[$k]) { $ent[$k] = (int)$set[$k]; $it['changes'][] = $l . ': ' . ($set[$k] ? 'ano' : 'ne'); }
