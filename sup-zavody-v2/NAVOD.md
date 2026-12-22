@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.49**:
+Verze **2.9.50**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.49 na 2.9.50:** Záložka Long distance už neobsahuje PINy závodu ani odkaz na mobilní časomíru. Odkaz **Otevřít časomíru** je v **Přehledu** závodu (s tlačítkem PINy), PINy se spravují v **Nastavení → PINy**. **Databáze se nemění.**
 
 **Z verze 2.9.48 na 2.9.49:** Oprava aktualizace databáze: když se po nahrání nové verze ozvalo víc požadavků najednou (např. telefony časomíry), mohla se úprava databáze spustit dvakrát a v logu se objevila chyba „duplicate column name“ (u 2.9.47 v 016_piny.php). Teď se úprava po získání zámku znovu ověří a sloupce, které už existují, se přeskočí. **Databáze se nemění** (jen se dokončí případně nedokončená úprava z 2.9.46).
 

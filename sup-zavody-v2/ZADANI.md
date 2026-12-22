@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.50 ✅ PINy pryč z Long distance, mobilní časomíra v Přehledu
 - 2.9.49 ✅ oprava souběžné migrace databáze (duplicate column name)
 - 2.9.48 ✅ para jízdy samostatně s vlastním číslováním
 - 2.9.47 ✅ fotky v seznamu závodníků, výřez a přiblížení fotky
@@ -96,6 +97,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.50 (22. 12. 2026) – časomíra v Přehledu
+
+Zadání: „Odeber piny závodu z long distance záložky. Otevření mobilní časomíry přesuň z long distance do přehledu.“
+
+- ld.tsx: bez PinsCard a karty #ld-link.
+- race.tsx Overview: karta #ov-timing (Mobilní časomíra, Otevřít časomíru, odkaz PINy → Nastavení → PINy).
 
 ## 2.9.49 (22. 12. 2026) – oprava migrace
 
