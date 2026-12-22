@@ -5,32 +5,43 @@
     "src": "../node_modules/mp4-muxer/build/mp4-muxer.mjs",
     "isDynamicEntry": true
   },
-  "_c-common-em-MQkXt.js": {
-    "file": "c-common-em-MQkXt.js",
+  "_c-common-B9C4K_as.js": {
+    "file": "c-common-B9C4K_as.js",
     "name": "common",
     "imports": [
-      "_c-index-B3UL-PzB.js"
+      "_c-index-C6iuT20G.js"
     ]
   },
-  "_c-flag-DFFnZEBN.js": {
-    "file": "c-flag-DFFnZEBN.js",
+  "_c-flag-Wb-GM_se.js": {
+    "file": "c-flag-Wb-GM_se.js",
     "name": "flag",
     "imports": [
-      "_c-index-B3UL-PzB.js"
+      "_c-index-C6iuT20G.js"
     ]
   },
-  "_c-fq-DrittPbp.js": {
-    "file": "c-fq-DrittPbp.js",
+  "_c-form-CtYnLJ7C.js": {
+    "file": "c-form-CtYnLJ7C.js",
+    "name": "form",
+    "imports": [
+      "_c-index-C6iuT20G.js",
+      "_c-qrcode-CWKHzRGU.js"
+    ],
+    "css": [
+      "form.css"
+    ]
+  },
+  "_c-fq-C1nfFtNh.js": {
+    "file": "c-fq-C1nfFtNh.js",
     "name": "fq",
     "imports": [
-      "_c-index-B3UL-PzB.js"
+      "_c-index-C6iuT20G.js"
     ],
     "css": [
       "fq.css"
     ]
   },
-  "_c-index-B3UL-PzB.js": {
-    "file": "c-index-B3UL-PzB.js",
+  "_c-index-C6iuT20G.js": {
+    "file": "c-index-C6iuT20G.js",
     "name": "index",
     "css": [
       "index.css"
@@ -61,6 +72,10 @@
       "../node_modules/mp4-muxer/build/mp4-muxer.mjs"
     ]
   },
+  "_form.css": {
+    "file": "form.css",
+    "src": "_form.css"
+  },
   "_fq.css": {
     "file": "fq.css",
     "src": "_fq.css"
@@ -75,12 +90,12 @@
     "src": "admin/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-B3UL-PzB.js",
+      "_c-index-C6iuT20G.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-sound-BT-M_tMi.js",
-      "_c-fq-DrittPbp.js",
+      "_c-fq-C1nfFtNh.js",
       "_c-videnc-CXnjMxRH.js",
-      "_c-flag-DFFnZEBN.js"
+      "_c-flag-Wb-GM_se.js"
     ],
     "css": [
       "admin.css"
@@ -92,10 +107,10 @@
     "src": "board/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-B3UL-PzB.js",
+      "_c-index-C6iuT20G.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-flag-DFFnZEBN.js",
-      "_c-common-em-MQkXt.js"
+      "_c-flag-Wb-GM_se.js",
+      "_c-common-B9C4K_as.js"
     ],
     "css": [
       "board.css"
@@ -107,11 +122,9 @@
     "src": "reg/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-B3UL-PzB.js",
+      "_c-index-C6iuT20G.js",
+      "_c-form-CtYnLJ7C.js",
       "_c-qrcode-CWKHzRGU.js"
-    ],
-    "css": [
-      "reg.css"
     ]
   },
   "shared/fonts/barlow-condensed-latin-600-normal.woff2": {
@@ -152,7 +165,7 @@
     "src": "timing/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-B3UL-PzB.js",
+      "_c-index-C6iuT20G.js",
       "_c-sound-BT-M_tMi.js",
       "_c-videnc-CXnjMxRH.js"
     ],
@@ -166,12 +179,13 @@
     "src": "web/main.tsx",
     "isEntry": true,
     "imports": [
-      "_c-index-B3UL-PzB.js",
-      "_c-flag-DFFnZEBN.js",
-      "_c-common-em-MQkXt.js",
-      "_c-fq-DrittPbp.js",
+      "_c-index-C6iuT20G.js",
+      "_c-flag-Wb-GM_se.js",
+      "_c-common-B9C4K_as.js",
+      "_c-fq-C1nfFtNh.js",
       "_c-qrcode-CWKHzRGU.js",
-      "_c-videnc-CXnjMxRH.js"
+      "_c-videnc-CXnjMxRH.js",
+      "_c-form-CtYnLJ7C.js"
     ],
     "css": [
       "web.css"

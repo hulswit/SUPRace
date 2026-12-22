@@ -20,6 +20,11 @@ use Sup\Core\Throttle;
  */
 final class Kernel
 {
+    /** 2.9.46: funkce mimo závod, které smí i PIN správy závodu (formulář přihlášky, záznam změn – ten jen pro svůj závod). */
+    private const MANAGE_FNS = ['personSearch', 'clubsList', 'auditList'];
+    /** …a funkce závodu, které PIN správy nesmí: zprávu účastníkům posílá jen přihlášený pořadatel. */
+    private const MANAGE_DENY = ['raceMessageSend'];
+
     public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class, PayApi::class, RacerApi::class, ClubApi::class, NotifyApi::class, RankReqApi::class, CamApi::class];
 
     private static ?array $fns = null;
@@ -94,11 +99,14 @@ final class Kernel
         } elseif ($auth !== 'public') {
             $sess = Auth::session();
             if (!$sess) throw new ApiError('AUTH');
-            if ($auth === 'user' && !$user) throw new ApiError('FORBIDDEN');
-            // relace PINu (časomíra) smí jen funkce označené 'pin' – žádné kontakty, nastavení ani správa
-            if ($sess['kind'] === 'pin' && empty($def['pin'])) throw new ApiError('FORBIDDEN');
+            // 2.9.46: PIN správy závodu smí jako pořadatel funkce závodu (auth race) a pár pomocných (hledání osob, kluby, záznam změn)
+            $manage = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'manage' && !in_array($fn, self::MANAGE_DENY, true)
+                && ($auth === 'race' || in_array($fn, self::MANAGE_FNS, true));
+            if ($auth === 'user' && !$user && !$manage) throw new ApiError('FORBIDDEN');
+            // relace PINu časomíry smí jen funkce označené 'pin' – žádné kontakty, nastavení ani správa
+            if ($sess['kind'] === 'pin' && empty($def['pin']) && !$manage) throw new ApiError('FORBIDDEN');
             if ($auth === 'admin' && !Auth::isAdmin()) throw new ApiError('FORBIDDEN');
-            if (str_starts_with($auth, 'roles:') && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
+            if (str_starts_with($auth, 'roles:') && !$manage && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
         }
         $args = Schema::check($def['args'], $rawArgs ?? []);
         if ($sess) {

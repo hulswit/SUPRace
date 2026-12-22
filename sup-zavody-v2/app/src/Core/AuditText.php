@@ -13,7 +13,7 @@ final class AuditText
     /** akce => [cs, en] */
     public const ACTIONS = [
         'install' => ['Instalace aplikace', 'App installed'],
-        'login' => ['Přihlášení', 'Signed in'], 'login.pin' => ['Přihlášení PINem časomíry', 'Signed in with timing PIN'],
+        'login' => ['Přihlášení', 'Signed in'], 'login.pin' => ['Přihlášení PINem', 'Signed in with PIN'],
         'user.new' => ['Nový uživatel', 'New user'], 'user.save' => ['Úprava uživatele', 'User edited'], 'user.me' => ['Úprava vlastního účtu', 'Own account edited'],
         'user.password' => ['Změna hesla', 'Password changed'],
         'org.save' => ['Nastavení organizace', 'Organisation settings'], 'org.logo' => ['Logo organizace', 'Organisation logo'], 'mail.settings' => ['Nastavení e-mailů', 'E-mail settings'], 'mail.test' => ['Zkušební e-mail', 'Test e-mail'],
@@ -27,7 +27,7 @@ final class AuditText
         'race.update' => ['Úprava závodu mimo aplikaci', 'External race edited'], 'race.delete' => ['Smazání závodu', 'Race deleted'], 'race.archive' => ['Archivace závodu', 'Race archived'],
         'race.access' => ['Pořadatelé závodu', 'Race organizers'], 'race.reg' => ['Přihlášky a startovné', 'Entries and fees settings'], 'race.series' => ['Zařazení do seriálu', 'Series assignment'],
         'race.ranking' => ['Ranking závodu', 'Race ranking'], 'race.message' => ['Zpráva účastníkům', 'Message to participants'],
-        'pin.new' => ['Nový PIN časomíry', 'New timing PIN'], 'pin.delete' => ['Smazání PINu časomíry', 'Timing PIN deleted'],
+        'pin.new' => ['Nový PIN', 'New PIN'], 'pin.delete' => ['Smazání PINu', 'PIN deleted'], 'pin.show' => ['Zobrazení PINu', 'PIN shown'],
         'entry.new' => ['Nový závodník', 'New entry'], 'entry.save' => ['Úprava přihlášky', 'Entry edited'], 'entry.web' => ['Online přihláška', 'Online entry'],
         'entry.web_update' => ['Online přihláška (aktualizace)', 'Online entry (update)'], 'entry.cancel' => ['Odhlášení závodníka', 'Entry withdrawn'], 'entry.restore' => ['Obnovení přihlášky', 'Entry restored'],
         'entry.off' => ['Odhlášení z účtu závodníka', 'Withdrawn from athlete account'], 'entry.racer_events' => ['Změna disciplín z účtu závodníka', 'Events changed from athlete account'],
@@ -221,7 +221,7 @@ final class AuditText
         if ($link !== null && $link !== '') return ($en ? 'club link ' : 'odkaz klubu ') . $link;
         if ($actor === 'sys' || $actor === '') return $en ? 'system (scheduled task)' : 'systém (plánovaná úloha)';
         if (str_starts_with($actor, 'u:')) return $en ? 'deleted user' : 'smazaný uživatel';
-        if (str_starts_with($actor, 'p:')) return $en ? 'timing PIN' : 'PIN časomíry';
+        if (str_starts_with($actor, 'p:')) return $en ? 'deleted PIN' : 'smazaný PIN';
         if (str_starts_with($actor, 'r:')) return $en ? 'athlete account' : 'účet závodníka';
         return $actor;
     }

@@ -548,7 +548,7 @@ final class Notify
             foreach ($accs as $a) {
                 $en = ($a['lang'] ?? 'cs') === 'en';
                 if (self::add('racer', (string)$a['id'], 'new_race', $en ? 'New race: ' . ($race['name_en'] ?: $race['name']) : "Nový závod: {$race['name']}",
-                    $en ? "$when – entries are open." : "$when – přihlášky jsou otevřené.", self::base() . 'prihlaska.php?z=' . rawurlencode((string)$race['slug']), 'new:' . $race['id'])) $n++;
+                    $en ? "$when – entries are open." : "$when – přihlášky jsou otevřené.", self::base() . 'zavod.php?z=' . rawurlencode((string)$race['slug']) . '&tab=reg', 'new:' . $race['id'])) $n++;
             }
             // trenérům (stejný klíč – kdo má zapnutý i „nový závod“, dostane jen jedno)
             $n += self::toCoaches('', ["Nový závod: {$race['name']}", "$when – přihlášky jsou otevřené. Klub přihlásíte v účtu → Můj klub."],

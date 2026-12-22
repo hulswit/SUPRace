@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.44**:
+Verze **2.9.47**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -975,6 +975,22 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.46 na 2.9.47:** Veřejný web → Závodníci: v seznamu po hledání je u závodníka jeho profilová fotka (jen se souhlasem se
+zveřejněním fotky i jména, jako v profilu). Účet závodníka → Fotka: po výběru souboru výřez a přiblížení jako ve staré verzi (posun tažením,
+přiblížení posuvníkem nebo kolečkem myši), uloží se čtverec bez metadat. **Databáze se nemění.**
+
+**Z verze 2.9.45 na 2.9.46:** PINy jako ve staré verzi. Závod → Nastavení → **PINy** (a dál i v záložce Long distance): druh **Časomíra**
+nebo **Správa závodu**, vlastní PIN 4–6 číslic (bez kontroly složitosti; prázdné = náhodný 6místný), PIN jde kdykoli znovu zobrazit 👁
+(zobrazení se zapíše do záznamu změn). **PIN správy** otevře administraci jen tohoto závodu se vším jako pořadatel – přihlášení:
+administrace → „PIN závodu“ → závod → PIN (odkaz `administrace#pin/<závod>` je u PINů). PIN správy vytvoří, zobrazí a smaže jen PINy
+časomíry, zprávu účastníkům neposílá; výsledky potvrdit smí. PINy z dřívějších verzí jsou časomíra a zobrazit nejdou (vytvořte nové).
+**Databáze se mění** (PINy: druh a zašifrovaný PIN) – po nahrání proběhne sama při „Zkontrolovat a ukončit“.
+
+**Z verze 2.9.44 na 2.9.45:** Tabule v režimu Jen výsledky (i střídání výsledků na celé tabuli) ukazuje i průběžné výsledky rozjížděk
+s průběžným umístěním (označené PRŮBĚŽNÉ). Přihláška je na webu závodu záložka „✍ Přihlásit se“ jako ostatní (bez hledání); odkazy z kalendáře,
+z účtu závodníka, z upozornění a odkaz v administraci (Přihlášky → nastavení) vedou na ni. Dřívější adresa `prihlaska.php?z=…` dál funguje.
+**Databáze se nemění.**
 
 **Z verze 2.9.43 na 2.9.44:** Web závodu → Přihlášení: jméno závodníka (se souhlasem se zveřejněním) vede na jeho profil stejně jako
 v rozjížďkách a výsledcích. **Databáze se nemění.**

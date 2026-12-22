@@ -28,45 +28,86 @@ final class TimingApi
         return [
             'pinRaces' => [
                 'auth' => 'public',
+                'args' => ['manage' => ['type' => 'bool', 'opt' => true, 'def' => false]],
                 'ret' => '{ slug: string; name: string }[]',
-                'run' => fn() => Db::all('SELECT DISTINCT r.slug, r.name FROM races r JOIN pins p ON p.race_id = r.id WHERE p.valid_from <= ? AND p.valid_to >= ? ORDER BY r.date_from, r.name', [time(), time()]),
+                // 2.9.46: manage = jen závody s platným PINem správy (přihlášení do administrace)
+                'run' => fn(array $a) => Db::all('SELECT DISTINCT r.slug, r.name FROM races r JOIN pins p ON p.race_id = r.id WHERE p.valid_from <= ? AND p.valid_to >= ?'
+                    . ($a['manage'] ? " AND p.kind = 'manage'" : '') . ' ORDER BY r.date_from, r.name', [time(), time()]),
             ],
             'loginPin' => [
                 'auth' => 'public', 'write' => true, 'maint' => true, 'rate' => [10, 600, 'ip+slug'],
-                'args' => ['slug' => ['type' => 'string', 'max' => 80], 'pin' => ['type' => 'string', 'min' => 4, 'max' => 12]],
+                'args' => ['slug' => ['type' => 'string', 'max' => 80], 'pin' => ['type' => 'string', 'min' => 4, 'max' => 12], 'manage' => ['type' => 'bool', 'opt' => true, 'def' => false]],
                 'ret' => SystemApi::ME,
                 'run' => function (array $a) {
                     $race = Db::one('SELECT id FROM races WHERE slug = ?', [$a['slug']]);
                     $now = time();
                     $pin = null;
-                    foreach ($race ? Db::all('SELECT * FROM pins WHERE race_id = ? AND valid_from <= ? AND valid_to >= ?', [$race['id'], $now, $now]) : [] as $p)
+                    // 2.9.46: do administrace jen PIN správy; v časomíře platí oba druhy
+                    foreach ($race ? Db::all('SELECT * FROM pins WHERE race_id = ? AND valid_from <= ? AND valid_to >= ?' . ($a['manage'] ? " AND kind = 'manage'" : ''), [$race['id'], $now, $now]) : [] as $p)
                         if (password_verify(trim($a['pin']), $p['pin_hash'])) { $pin = $p; break; }
                     if (!$pin) throw ApiError::of('VALIDATION', 'pin.bad');
                     Auth::logout();
                     Auth::loginPin($pin);
                     Db::exec('UPDATE pins SET last_used_at = ? WHERE id = ?', [$now, $pin['id']]);
-                    Audit::log('login.pin', $pin['id'], ['label' => $pin['label']], $pin['race_id']);
+                    Audit::log('login.pin', $pin['id'], ['label' => $pin['label'], 'kind' => $pin['kind']], $pin['race_id']);
                     return SystemApi::me();
                 },
             ],
             'pinsList' => [
                 'auth' => 'race',
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ id: string; label: string; valid_from: number; valid_to: number; last_used_at: number | null }[]',
-                'run' => fn(array $a) => Db::all('SELECT id, label, valid_from, valid_to, last_used_at FROM pins WHERE race_id = ? ORDER BY created_at', [$a['race_id']]),
+                'ret' => '{ id: string; kind: "timing" | "manage"; label: string; valid_from: number; valid_to: number; last_used_at: number | null; can_show: boolean; mine: boolean }[]',
+                'run' => function (array $a) {
+                    $s = Auth::session();
+                    $pinS = ($s['kind'] ?? '') === 'pin';
+                    return array_map(fn($p) => ['id' => $p['id'], 'kind' => $p['kind'] === 'manage' ? 'manage' : 'timing', 'label' => $p['label'], 'valid_from' => (int)$p['valid_from'],
+                        'valid_to' => (int)$p['valid_to'], 'last_used_at' => $p['last_used_at'] === null ? null : (int)$p['last_used_at'],
+                        // PIN zobrazí pořadatel; PIN správy jen PINy časomíry
+                        'can_show' => $p['pin_enc'] !== '' && (!$pinS || $p['kind'] !== 'manage'), 'mine' => $pinS && $s['pin_id'] === $p['id']],
+                        Db::all('SELECT * FROM pins WHERE race_id = ? ORDER BY created_at', [$a['race_id']]));
+                },
             ],
             'pinCreate' => [
                 'auth' => 'race', 'write' => true,
-                'args' => ['race_id' => 'ulid', 'label' => ['type' => 'string', 'min' => 1, 'max' => 80], 'valid_from' => ['type' => 'int', 'min' => 0], 'valid_to' => ['type' => 'int', 'min' => 0]],
+                'args' => ['race_id' => 'ulid', 'label' => ['type' => 'string', 'min' => 1, 'max' => 80], 'valid_from' => ['type' => 'int', 'min' => 0], 'valid_to' => ['type' => 'int', 'min' => 0],
+                    'kind' => ['type' => 'enum', 'values' => ['timing', 'manage'], 'opt' => true, 'def' => 'timing'], 'pin' => ['type' => 'string', 'max' => 12, 'opt' => true, 'def' => '']],
                 'ret' => '{ id: string; pin: string }',
                 'run' => function (array $a) {
+                    $s = Auth::session();
+                    if (($s['kind'] ?? '') === 'pin') {
+                        if ($a['kind'] === 'manage') throw ApiError::of('FORBIDDEN', 'pin.only_timing');   // jako 0.21: PIN správy vytvoří jen PIN časomíry
+                        $own = (int)Db::val('SELECT valid_to FROM pins WHERE id = ?', [$s['pin_id']]);
+                        if ($a['valid_to'] > $own) $a['valid_to'] = $own;   // a nesmí platit déle než PIN, kterým byl vytvořen
+                    }
                     if ($a['valid_to'] <= $a['valid_from']) throw ApiError::of('VALIDATION', 'pin.range');
-                    $pin = (string)random_int(100000, 999999);
+                    if (Db::val('SELECT status FROM races WHERE id = ?', [$a['race_id']]) === 'archive') throw ApiError::of('VALIDATION', 'pin.archived');
+                    $taken = fn(string $p) => (bool)array_filter(array_column(Db::all('SELECT pin_hash FROM pins WHERE race_id = ?', [$a['race_id']]), 'pin_hash'), fn($h) => password_verify($p, $h));
+                    $pin = preg_replace('/\s+/', '', $a['pin']);
+                    if ($pin !== '') {
+                        // 2.9.46 (jako 0.18.15): vlastní PIN 4–6 číslic, bez kontroly složitosti; u závodu musí být jedinečný
+                        if (!preg_match('/^\d{4,6}$/', $pin)) { $m = I18n::t('pin.format'); throw new ApiError('VALIDATION', $m, ['pin' => $m]); }
+                        if ($taken($pin)) { $m = I18n::t('pin.taken'); throw new ApiError('VALIDATION', $m, ['pin' => $m]); }
+                    } else {
+                        do { $pin = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT); } while ($taken($pin));
+                    }
                     $id = Ulid::new();
-                    Db::insert('pins', ['id' => $id, 'race_id' => $a['race_id'], 'label' => $a['label'], 'pin_hash' => password_hash($pin, PASSWORD_DEFAULT),
-                        'valid_from' => $a['valid_from'], 'valid_to' => $a['valid_to'], 'created_by' => Auth::user()['id'] ?? null, 'created_at' => time()]);
-                    Audit::log('pin.new', $id, ['label' => $a['label']], $a['race_id']);
-                    return ['id' => $id, 'pin' => $pin];   // PIN se ukáže jen teď, uložený je jen hash
+                    Db::insert('pins', ['id' => $id, 'race_id' => $a['race_id'], 'kind' => $a['kind'], 'label' => $a['label'], 'pin_hash' => password_hash($pin, PASSWORD_DEFAULT),
+                        'pin_enc' => Auth::sealPin($pin), 'valid_from' => $a['valid_from'], 'valid_to' => $a['valid_to'], 'created_by' => Auth::user()['id'] ?? null, 'created_at' => time()]);
+                    Audit::log('pin.new', $id, ['label' => $a['label'], 'kind' => $a['kind']], $a['race_id']);
+                    return ['id' => $id, 'pin' => $pin];
+                },
+            ],
+            'pinShow' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid', 'id' => 'ulid'],
+                'ret' => '{ pin: string }',
+                'run' => function (array $a) {
+                    $p = Db::one('SELECT * FROM pins WHERE id = ? AND race_id = ?', [$a['id'], $a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    if ((Auth::session()['kind'] ?? '') === 'pin' && $p['kind'] === 'manage') throw new ApiError('FORBIDDEN');
+                    $pin = Auth::openPin((string)$p['pin_enc']);
+                    if ($pin === '') throw ApiError::of('VALIDATION', 'pin.no_show');
+                    Audit::log('pin.show', $p['id'], ['label' => $p['label']], $a['race_id']);   // kdo si PIN zobrazil
+                    return ['pin' => $pin];
                 },
             ],
             'pinDelete' => [
@@ -74,7 +115,10 @@ final class TimingApi
                 'args' => ['race_id' => 'ulid', 'id' => 'ulid'],
                 'ret' => 'null',
                 'run' => function (array $a) {
-                    if (!Db::exec('DELETE FROM pins WHERE id = ? AND race_id = ?', [$a['id'], $a['race_id']])) throw new ApiError('NOT_FOUND');
+                    $s = Auth::session();
+                    $p = Db::one('SELECT kind FROM pins WHERE id = ? AND race_id = ?', [$a['id'], $a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    if (($s['kind'] ?? '') === 'pin' && ($p['kind'] === 'manage' || $s['pin_id'] === $a['id'])) throw ApiError::of('FORBIDDEN', 'pin.only_timing');
+                    Db::exec('DELETE FROM pins WHERE id = ? AND race_id = ?', [$a['id'], $a['race_id']]);
                     Db::exec("DELETE FROM sessions WHERE kind = 'pin' AND pin_id = ?", [$a['id']]);
                     Audit::log('pin.delete', $a['id'], [], $a['race_id']);
                     return null;
@@ -196,7 +240,7 @@ final class TimingApi
         $results = []; $touched = [];
         foreach ($a['events'] as $e) {
             if (Db::val('SELECT 1 FROM events WHERE id = ?', [$e['id']])) { $results[$e['id']] = ['id' => $e['id'], 'ok' => true, 'kind' => 'dup', 'msg' => '']; $touched[$e['event_id']] = true; continue; }
-            $err = $e['type'] === 'confirm' && (Auth::session()['kind'] ?? '') !== 'user' ? I18n::t('res.confirm_pin') : self::check($e, $events);
+            $err = $e['type'] === 'confirm' && (Auth::session()['kind'] ?? '') !== 'user' && !Auth::managePin() ? I18n::t('res.confirm_pin') : self::check($e, $events);
             if ($err) { $results[$e['id']] = ['id' => $e['id'], 'ok' => false, 'kind' => 'error', 'msg' => $err]; continue; }
             // čas zařízení opravený o jeho posun; mimo posledních 12 h (nebo z budoucnosti) = čas serveru
             $at = $e['at_raw'] + $e['offset'];

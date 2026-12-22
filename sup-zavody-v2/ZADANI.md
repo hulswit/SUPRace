@@ -5,6 +5,9 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.47 ✅ fotky v seznamu závodníků, výřez a přiblížení fotky
+- 2.9.46 ✅ PINy: vlastní PIN, zobrazení, PIN správy závodu
+- 2.9.45 ✅ průběžné výsledky na tabuli, přihláška jako záložka webu závodu
 - 2.9.44 ✅ jména v Přihlášených odkazují na profil
 - 2.9.43 ✅ stejná ikona všech veřejných stránek
 - 2.9.42 ✅ dojetá rozjížďka čekající na potvrzení není veřejně „Na vodě“
@@ -91,6 +94,41 @@ Přehled verzí:
 
 
 
+
+## 2.9.47 (22. 12. 2026) – profilové fotky
+
+Požadavek: „Na veřejném webu i v seznamech závodníků po vyhledávání na záložce Závodníci zobrazovat profilový obrázek závodníka.
+U nahrávání profilového obrázku přidat zoomování jako ve staré verzi“
+
+- `Profiles::search` vrací `photo` (náhled `foto.php?id=…&s=1`, jen consent_photo i consent_publish; id osoby ven nejde), `web/web/profile.tsx` seznam s fotkou
+- `web/shared/photocrop.tsx` (`PhotoCropSheet`, `readPhoto`) – port 0.21 SupPhoto: čtvercový výřez, posun tažením, přiblížení 1–4×, JPEG ≤ 800 px; použito v účtu závodníka
+- testy: `profily` (PHP), `k-ucty` (e2e, fixtures/foto.png)
+
+## 2.9.46 (22. 12. 2026) – PINy jako ve staré verzi
+
+Požadavek: „Správa PINů – Mít možnost zadat vlastní pin 4 až 6 číslic, bez kontroly složitosti. Možnost pro pořadatele pin zobrazit.
+PIN i pro správu závodu, jako ve staré verzi“
+
+- migrace `016_piny.php`: `pins.kind` (timing | manage), `pins.pin_enc` (sodium secretbox, klíč z tajemství instalace – `Auth::sealPin / openPin`);
+  přihlášení dál přes `password_verify(pin_hash)`
+- `pinCreate` kind + pin (^\d{4,6}$, jedinečný u závodu), `pinShow` (audit pin.show), `pinsList` kind / can_show / mine, `pinRaces` / `loginPin` manage
+- PIN správy (`Auth::managePin`, `Auth::canRace`): Kernel povolí funkce `auth race` svého závodu + personSearch, clubsList, auditList (jen svůj závod);
+  zakázáno raceMessageSend; PINy jen časomíry (vytvořit / zobrazit / smazat), platnost nejvýš do konce vlastního PINu; potvrzení výsledků
+  (Confirm::admin – zařízení admin a PIN správy), mazání videí
+- administrace: přihlášení „PIN závodu“ (`#pin/<slug>`), PIN relace jen na stránce svého závodu (bez zvonečku, seznamu závodů, Můj účet),
+  `web/admin/pins.tsx` (Nastavení → PINy, Long distance)
+- testy: `piny` (PHP), `d-casomira` (e2e)
+
+## 2.9.45 (22. 12. 2026) – průběžné výsledky na tabuli, přihláška v záložce
+
+Požadavky: „Na tabuli typu Výsledky zobrazovat i průběžné výsledky“; „Na veřejném webu závodu – Přihlásit se nechej jako ostatní záložky v rámci
+webu závodu a ne samostatně“
+
+- tabule (`web/board/main.tsx`): řádky s průběžným umístěním `pos` (rank je do dojetí skupiny null), umístění `rank ?? pos`, medaile jen u konečných
+- `web/reg/form.tsx` – `RegForm({ slug, embedded })` vyčleněný z `web/reg/main.tsx` (ten jen samostatná stránka prihlaska.php)
+- web závodu: záložka `reg` (když jsou přihlášky otevřené), popis závodu nad ní, bez hledání; Toaster
+- odkazy `zavod.php?z=…&tab=reg`: kalendář, účet závodníka, upozornění „přihlášky jsou otevřené“, odkaz v nastavení přihlášek
+- e2e: `h-verejny-web` tabule průběžně, `c-prihlasovani` přihláška v záložce + stará adresa
 
 ## 2.9.44 (22. 12. 2026) – přihlášení s odkazem na profil
 

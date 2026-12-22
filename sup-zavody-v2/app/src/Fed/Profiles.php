@@ -228,9 +228,19 @@ final class Profiles
         foreach (self::index()['persons'] as $p) {
             $hay = strtolower(self::ascii($p['name'] . ' ' . $p['club']));
             foreach ($words as $w) if (!str_contains($hay, $w)) continue 2;
-            $out[] = ['slug' => $p['slug'], 'name' => $p['name'], 'club' => $p['club'], 'nat' => $p['nat'], 'starts' => $p['stats']['starts'], 'last' => $p['last'], 'next' => $p['upcoming'][0]['race'] ?? ''];
+            $out[] = ['slug' => $p['slug'], 'name' => $p['name'], 'club' => $p['club'], 'nat' => $p['nat'], 'starts' => $p['stats']['starts'], 'last' => $p['last'], 'next' => $p['upcoming'][0]['race'] ?? '', 'hid' => $p['hid']];
         }
         usort($out, fn($a, $b) => [$b['starts'], $a['name']] <=> [$a['starts'], $b['name']]);
-        return array_slice($out, 0, $limit);
+        $out = array_slice($out, 0, $limit);
+        // 2.9.47: náhled fotky (jen se souhlasem se zveřejněním fotky i jména, jako v profilu); id osoby ven nejde
+        $pids = self::index()['pids'];
+        $ids = array_values(array_filter(array_map(fn($x) => $pids[$x['hid']] ?? null, $out)));
+        $ph = $ids ? array_column(Db::all('SELECT id, photo FROM persons WHERE consent_photo = 1 AND consent_publish = 1 AND photo IS NOT NULL AND id IN ('
+            . implode(',', array_fill(0, count($ids), '?')) . ')', $ids), 'photo', 'id') : [];
+        return array_map(function ($x) use ($pids, $ph) {
+            $f = $ph[$pids[$x['hid']] ?? ''] ?? null;
+            unset($x['hid']);
+            return $x + ['photo' => Photos::valid($f) ? 'foto.php?id=' . $f . '&s=1' : ''];
+        }, $out);
     }
 }

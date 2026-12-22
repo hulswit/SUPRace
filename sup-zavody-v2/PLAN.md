@@ -74,6 +74,9 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.42 Potvrzení rozjížďky** ✅ | Veřejně „čeká na potvrzení“ místo „Na vodě“, ⚠ v Rozjížďkách | Oprava |
 | **2.9.43 Ikona veřejného webu** ✅ | Jedna ikona všech veřejných stránek, favicon.ico | Úprava |
 | **2.9.44 Přihlášení → profil** ✅ | Jména v Přihlášených vedou na profil | Úprava |
+| **2.9.45 Tabule, přihláška** ✅ | Průběžné výsledky na tabuli, přihláška jako záložka webu závodu | Úprava |
+| **2.9.46 PINy** ✅ | Vlastní PIN, zobrazení PINu, PIN správy závodu | Úprava |
+| **2.9.47 Fotky** ✅ | Fotky v seznamu závodníků, výřez a přiblížení fotky | Úprava |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

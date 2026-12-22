@@ -54,9 +54,9 @@ final class CamApi
         $paired = Camera::pairedIds($raceId);
         $tags = Camera::program(self::race($raceId))['tags'];
         $clips = array_map(fn($c) => $c + ['paired' => isset($paired[$c['id']]) || !empty($tags[$c['id']]), 'tags' => $tags[$c['id']] ?? []], Camera::list($raceId));
-        $s = Auth::session();
+        // can_delete: pořadatel nebo PIN správy (2.9.46), ne PIN časomíry
         return ['clips' => $clips, 'loose' => Camera::loose($raceId), 'summary' => Camera::summary($raceId),
-            'can_delete' => ($s['kind'] ?? '') === 'user' && Auth::canRace($raceId), 'archived' => Db::val('SELECT status FROM races WHERE id = ?', [$raceId]) === 'archive'];
+            'can_delete' => Auth::canRace($raceId), 'archived' => Db::val('SELECT status FROM races WHERE id = ?', [$raceId]) === 'archive'];
     }
 
     public static function fns(): array

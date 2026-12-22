@@ -35,6 +35,11 @@ final class Auth
             if ($now - $s['seen_at'] > 300) Db::exec('UPDATE sessions SET seen_at = ?, expires_at = ? WHERE id = ?', [$now, $now + self::TTL, $s['id']]);
         } else {
             $s['user'] = null;
+            // 2.9.46: druh PINu – timing (časomíra) nebo manage (správa jednoho závodu jako pořadatel)
+            $p = Db::one('SELECT kind, label FROM pins WHERE id = ?', [$s['pin_id']]);
+            if (!$p) return null;
+            $s['pin_kind'] = (string)$p['kind'];
+            $s['pin_label'] = (string)$p['label'];
         }
         return self::$sess = $s;
     }
@@ -67,11 +72,37 @@ final class Auth
      */
     public static function canRace(string $raceId): bool
     {
+        if (self::managePin($raceId)) return true;   // 2.9.46: PIN správy závodu = pořadatel tohoto závodu
         $u = self::user();
         if (!$u) return false;
         if (Db::val('SELECT 1 FROM user_races WHERE user_id = ? AND race_id = ?', [$u['id'], $raceId])) return true;
         return $u['role'] === 'admin' && (bool)Db::val('SELECT external FROM races WHERE id = ?', [$raceId]);
     }
+
+    /** Relace PINu správy (2.9.46); s $raceId jen pro tento závod. */
+    public static function managePin(?string $raceId = null): bool
+    {
+        $s = self::session();
+        return $s !== null && $s['kind'] === 'pin' && ($s['pin_kind'] ?? '') === 'manage' && ($raceId === null || $s['race_id'] === $raceId);
+    }
+
+    /** Čitelný PIN zašifrovaný pro pozdější zobrazení pořadateli (2.9.46). */
+    public static function sealPin(string $pin): string
+    {
+        $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return 'v1:' . base64_encode($n . sodium_crypto_secretbox($pin, $n, self::pinKey()));
+    }
+
+    public static function openPin(string $sealed): string
+    {
+        if (!str_starts_with($sealed, 'v1:')) return '';
+        $raw = base64_decode(substr($sealed, 3), true);
+        if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return '';
+        $p = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), self::pinKey());
+        return $p === false ? '' : $p;
+    }
+
+    private static function pinKey(): string { return hash('sha256', 'race-pin:' . Config::secret(), true); }
 
     /** Správce federace, který závod nespravuje: vidí jen registraci (bez kontaktů a startovného) a výsledky, vše jen ke čtení. */
     public static function fedViewer(string $raceId): bool

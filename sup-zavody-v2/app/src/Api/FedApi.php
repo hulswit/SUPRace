@@ -832,7 +832,7 @@ final class FedApi
             'publicPeople' => [
                 'auth' => 'public', 'rate' => [600, 600],
                 'args' => ['q' => ['type' => 'string', 'max' => 80]],
-                'ret' => '{ rows: { slug: string; name: string; club: string; nat: string; starts: number; last: string | null; next: string }[] }',
+                'ret' => '{ rows: { slug: string; name: string; club: string; nat: string; starts: number; last: string | null; next: string; photo: string }[] }',
                 'run' => fn(array $a) => ['rows' => mb_strlen(trim($a['q'])) < 2 ? [] : \Sup\Fed\Profiles::search($a['q'])],
             ],
             'publicExt' => [

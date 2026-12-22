@@ -26,14 +26,15 @@ final class Confirm
 
     private static function events(array $ev): array
     {
-        return Db::all("SELECT e.id, e.type, e.start_id, e.entrant_id, e.data, e.cursor, e.actor, d.name AS dname FROM events e LEFT JOIN devices d ON d.id = e.device_id
+        return Db::all("SELECT e.id, e.type, e.start_id, e.entrant_id, e.data, e.cursor, e.actor, d.name AS dname, pn.kind AS pkind FROM events e LEFT JOIN devices d ON d.id = e.device_id
+            LEFT JOIN pins pn ON e.actor = 'p:' || pn.id
             WHERE e.event_id = ? ORDER BY e.cursor", [$ev['id']]);
     }
 
-    /** Zápis v administraci = potvrzený (zařízení administrace a přihlášený uživatel, ne PIN). */
+    /** Zápis v administraci = potvrzený (zařízení administrace a přihlášený uživatel nebo PIN správy závodu – 2.9.46; ne PIN časomíry). */
     private static function admin(array $e): bool
     {
-        return $e['dname'] === 'admin' && str_starts_with((string)$e['actor'], 'u:');
+        return $e['dname'] === 'admin' && (str_starts_with((string)$e['actor'], 'u:') || ($e['pkind'] ?? '') === 'manage');
     }
 
     /**
