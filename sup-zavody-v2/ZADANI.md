@@ -5,6 +5,8 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.37 ✅ aplikace 0.12 – test: záznam přes MediaRecorder
+- 2.9.36 ✅ aplikace 0.11 – zpomalené snímání se session parametry (LG G8 jen 15 dávek/s)
 - 2.9.35 ✅ aplikace 0.10 – náhled jen před natáčením (LG G8 se zasekává i s TextureView)
 - 2.9.34 ✅ aplikace 0.9 – zoom, automatické natáčení podle startu, průjezdy jako značky
 - 2.9.33 ✅ aplikace 0.8 – náhled přes TextureView (zaseknutá kamera LG G8)
@@ -82,6 +84,25 @@ Přehled verzí:
 
 
 
+
+## 2.9.37 (22. 12. 2026) – aplikace pro Android 0.12: test přes MediaRecorder
+
+- Test 0.11 LG G8: session parametry přijaté (`control.aeTargetFpsRange`), přesto 15 dávek/s (720p120 → 30 snímků/s, 720p240 → 60).
+  Přímé čtení (ImageReader YUV) zpomalené snímání odmítne: „Surface format(35) is not for preview or hardware video encoding“ – povolený je jen
+  formát PRIVATE (z Javy nečitelný bez NDK).
+- 0.12 (jen test telefonu): volba „Záznam přes MediaRecorder“ – `MediaRecorder` (SURFACE, MPEG_4, H.264, snímky/s = zpomalení, velikost,
+  datový tok) jako záznamový výstup místo vlastního kodéru; po zkoušce časy vzorků ze souboru (MediaExtractor), velikost a pás ze středové čáry
+  (StripMaker). Když LG takto dá 120 / 240 snímků/s, foto finiš pro něj přejde na MediaRecorder.
+
+## 2.9.36 (22. 12. 2026) – aplikace pro Android 0.11: session parametry
+
+- Test 0.10 LG G8, „bez náhledu – jen kodér“: 720p120 – kodér 136 snímků za 4,5 s (30,7/s), uvnitř dávky po 4,17 ms, dávky po ~66–125 ms;
+  výsledky 15/s; 720p240 – 276 snímků (60,6/s), dávka 4, 15 dávek/s. Kodér i bez náhledu dostává jen ~15 dávek/s místo 30–60 → kamera
+  snímá zpomaleně, ale požadavky zpracovává pomalu. Domněnka: HAL bez session parametrů nastaví snímání na výchozí rozsah snímků/s
+  (createConstrainedHighSpeedCaptureSession je nepředá).
+- 0.11: `HsSession.create` – Android 9+ reflexí `SessionConfiguration(SESSION_HIGH_SPEED, OutputConfiguration…)` +
+  `setSessionParameters(CONTROL_AE_TARGET_FPS_RANGE)` → `CameraDevice.createCaptureSession`; jinak stará cesta. Použito v `LiveCam`
+  i v testu (výpis „se session parametry“ a seznam session klíčů kamery). Kodér `priority = 0` (reálný čas).
 
 ## 2.9.35 (22. 12. 2026) – aplikace pro Android 0.10: náhled jen před natáčením
 
