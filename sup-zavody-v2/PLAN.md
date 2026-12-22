@@ -78,6 +78,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.46 PINy** ✅ | Vlastní PIN, zobrazení PINu, PIN správy závodu | Úprava |
 | **2.9.47 Fotky** ✅ | Fotky v seznamu závodníků, výřez a přiblížení fotky | Úprava |
 | **2.9.48 Para jízdy** ✅ | Para jízdy para závodu mimo harmonogram ostatních, vlastní číslování | Úprava |
+| **2.9.49 Oprava migrace** ✅ | Souběžné spuštění migrace databáze bez chyby „duplicate column name“ | Oprava |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

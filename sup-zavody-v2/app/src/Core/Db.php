@@ -101,11 +101,15 @@ final class Db
             $name = basename($f, '.php');
             if (isset($done[$name])) continue;
             $fn = require $f;
-            self::tx(function () use ($fn, $name) {
+            // 2.9.49: souběžné požadavky (telefony časomíry) mohly migraci spustit dvakrát – po získání zámku zápisu se znovu ověří,
+            // jestli ji mezitím neprovedl jiný požadavek
+            $did = self::tx(function () use ($fn, $name) {
+                if (self::val('SELECT 1 FROM migrations WHERE name = ?', [$name])) return false;
                 $fn(self::pdo());
                 self::insert('migrations', ['name' => $name, 'at' => time()]);
+                return true;
             });
-            $ran[] = $name;
+            if ($did) $ran[] = $name;
         }
         return $ran;
     }

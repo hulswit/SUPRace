@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.49 ✅ oprava souběžné migrace databáze (duplicate column name)
 - 2.9.48 ✅ para jízdy samostatně s vlastním číslováním
 - 2.9.47 ✅ fotky v seznamu závodníků, výřez a přiblížení fotky
 - 2.9.46 ✅ PINy: vlastní PIN, zobrazení, PIN správy závodu
@@ -95,6 +96,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.49 (22. 12. 2026) – oprava migrace
+
+Hlášení: „chyba při nasazování 2.9.47 – heatsState: PDOException: duplicate column name: kind @ 016_piny.php:10“.
+
+- Příčina: Db::migrate četl seznam provedených migrací před zámkem; dva souběžné požadavky (telefony časomíry) spustily stejnou migraci a druhý narazil na existující sloupec.
+- Db::migrate po BEGIN IMMEDIATE znovu ověří tabulku migrations a provedenou migraci přeskočí.
+- 016_piny přidává sloupce jen, když chybí (PRAGMA table_info).
 
 ## 2.9.48 (22. 12. 2026) – para jízdy samostatně
 
