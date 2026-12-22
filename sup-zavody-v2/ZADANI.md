@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.39 ✅ seriál v administraci – jedna tabulka, přepínač kategorií i s podkategoriemi
 - 2.9.38 ✅ aplikace 0.13 – upozornění na telefon s pomalým zpomaleným snímáním
 - 2.9.37 ✅ aplikace 0.12 – test: záznam přes MediaRecorder
 - 2.9.36 ✅ aplikace 0.11 – zpomalené snímání se session parametry (LG G8 jen 15 dávek/s)
@@ -85,6 +86,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.39 (22. 12. 2026) – seriál v administraci: jedna tabulka a přepínač kategorií
+
+- Zadání: „V administraci / Seriály nech jen jeden list a přidej filtr kategorie Dívky, Chlapci, … jako v rankingu, ale i s podkategoriemi.
+  Výběr celkově / long… nechej.“
+- `SeriesTables` (web/admin/fed.tsx): skupina (SUP / Prone…) a Celkově / disciplína beze změny; pod tím `#ser-cls` – Seg se všemi tabulkami
+  dané volby (kategorie i podkategorie, podkategorie kurzívou `.segsub`, počet řádků) a jen jedna tabulka `#ser-table` (výchozí první
+  neprázdná; vybraná kategorie zůstane i při změně disciplíny, pokud v ní je). Prázdná kategorie: „Zatím nikdo.“
 
 ## 2.9.38 (22. 12. 2026) – aplikace pro Android 0.13: upozornění na pomalé snímání
 
