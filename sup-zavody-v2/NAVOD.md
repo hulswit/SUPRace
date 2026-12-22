@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.20**:
+Verze **2.9.21**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -522,6 +522,10 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
   když už ho mají všichni, aplikace se zeptá a nepřiřazené časy zahodí. U para jízdy dostane závodník jen čas (pořadí se dopočte).
   V administraci (Závod → Para) je stejné tlačítko u měření: štítek vyberte a stiskněte **Cíl** u závodníka (v tabulce, na dlaždici
   nebo číslem) – zapíše se okamžik původního klepnutí. Nepřiřazené časy si administrace pamatuje i po obnovení stránky.
+- **Úloha telefonu** (od 2.9.21): pod výběrem jízdy přepínač **Start i cíl / Jen start / Jen cíl** (pamatuje se v telefonu).
+  *Jen start* – startér: ▶ Start, Zrušit start a po startu **Další jízda →**; dojezdy ani uložení výsledků se nezobrazují.
+  *Jen cíl* – bez startu: dokud start z telefonu startéra nedorazí, ukazuje *Čeká se na start* (stav se ověřuje každé 2 s), dojezdy jde klepat
+  hned (⚑ Dojezd s přepínačem **⇱ Velké** i bez startu, klepání na závodníky). *Start i cíl* = jeden telefon dělá obojí jako dosud.
 - **Start a cíl na dvou telefonech** (od 2.9.20): čas jízdy = dojezd − start, oba okamžiky v čase serveru. Časomíra si proto hodiny
   telefonu ověřuje sérií malých dotazů na server (po spuštění, každou minutu a těsně před startem rozjížďky) a u rozjížďky s měřením času
   ukazuje **⏱ hodiny ±X ms** – zeleně do ±50 ms, oranžově víc (slabý signál), červeně *neověřené* (bez spojení). Klepnutím se hodiny ověří znovu.
@@ -933,6 +937,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.20 na 2.9.21:** **Úloha telefonu u rozjížděk** – Start i cíl / Jen start / Jen cíl; přepínač **Velké / Malé** u tlačítka Dojezd
+i před startem (dřív chyběl, když startoval jiný telefon). Časomíru v telefonech obnovte. **Databáze se nemění.**
 
 **Z verze 2.9.19 na 2.9.20:** **Přesné hodiny časomíry** pro rozjížďky se startem na jednom a dojezdy na druhém telefonu (dřív mohla
 chyba hodin dosáhnout i desetin sekundy): ověřování hodin proti serveru, ukazatel přesnosti, dojezdy i bez startu na telefonu v cíli

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.21 ✅ úloha telefonu u rozjížděk (start / cíl / obojí), Velké / Malé u Dojezdu i bez startu
 - 2.9.20 ✅ přesné hodiny časomíry (start a cíl na dvou telefonech)
 - 2.9.19 ✅ otáčení telefonu v nainstalované časomíře jako 0.21
 - 2.9.18 ✅ videa z cíle pro závodníky (účet, veřejné výsledky), video z externí kamery se srovnáním času
@@ -67,6 +68,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.21 (22. 12. 2026) – úloha telefonu u rozjížděk
+
+- Zadání: telefon v cíli, když startuje jiný telefon, neměl přepínač velikosti tlačítka Dojezd; dát na výběr startér / cíl / obojí.
+- `heats.tsx`: signál `role` ('both' | 'start' | 'fin', localStorage `sup2-th-role`), seg `#th-role` pod výběrem jízdy. `canStart` / `canFin`:
+  start a zrušení startu jen se startem, Dojezd, klepání, stavy, přiřazení časů, Zpět / Vymazat / Uložit jen s cílem. Jen start: `#th-nextheat`
+  na další neodstartovanou jízdu. Jen cíl bez startu: `#th-wait`, Dojezd i bez startu (velký s „čeká na start“).
+- Přepínač `#th-fsize` (⇱ Velké) přesunut z řádku stopek k tlačítku Dojezd (`.th-finrow`) – je i před startem.
+- Čekání na start (Jen cíl, nebo klepnuté dojezdy bez startu): `poll()` každé 2 s.
 
 ## 2.9.20 (22. 12. 2026) – přesné hodiny časomíry
 
