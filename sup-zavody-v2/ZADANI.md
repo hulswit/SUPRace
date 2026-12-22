@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.27 ✅ aplikace pro Android 0.2 – zkouška s kodérem videa, kratší expozice
 - 2.9.26 ✅ oprava stažení aplikace pro Android (Žádná oprávnění)
 - 2.9.25 ✅ aplikace pro Android – krok 1 test telefonu; oprava kroku vpřed v přehrávači
 - 2.9.24 ✅ foto finiš ze zpomaleného videa (externí kamera, cílová čára, zpomalení)
@@ -73,6 +74,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.27 (22. 12. 2026) – aplikace pro Android 0.2
+
+- Výsledek prvního testu (Xiaomi 24117RK2CG, Android 17): zadní kamera nabízí zpomalené snímání 1920×1080 a 720p až 240 (720p i 480),
+  ale zkouška naměřila 60 snímků/s; čas snímku REALTIME (převod na čas serveru jde), expozice v místnosti 1/243 s; hodiny telefonu +1,1 s
+  proti serveru.
+- Příčina 60 snímků/s: relace jen s náhledem – Camera2 pak smí zpomalené snímání pustit pomaleji (náhled [30, X]). 0.2 přidá kodér H.264
+  (MediaCodec, vstupní plocha) jako záznamový výstup; zakódované snímky jen počítá (kodér zvládl N snímků, Mb/s). Pokusy nastavení kodéru:
+  snímky/s + provozní rychlost, bez provozní rychlosti, 30 + provozní rychlost; když nejde, zkouška jen s náhledem.
+- Volba „Kratší expozice“: `CONTROL_AE_EXPOSURE_COMPENSATION` −2 EV (ruční expozice v relaci zpomaleného snímání nejde).
+- Výpis všech rozsahů snímků/s u každého rozlišení; nejvyšší hodnota bez pevného rozsahu jde zkusit jako proměnná. Verdikt po zkoušce pod 110
+  snímků/s: „Při zkoušce jen N snímků/s“.
 
 ## 2.9.26 (22. 12. 2026) – oprava stažení aplikace pro Android
 

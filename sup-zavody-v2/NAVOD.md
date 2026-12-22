@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.26**:
+Verze **2.9.27**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -956,6 +956,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.26 na 2.9.27:** Aplikace SUP Fotofiniš 0.2 (test telefonu): zkouška zpomaleného snímání teď běží jako skutečný záznam
+(s kodérem videa) – bez něj telefon smí snímat pomaleji (Xiaomi ukázal 60 místo 240 snímků/s). Volba *Kratší expozice*, výpis všech
+rozsahů snímků/s. Aplikaci v telefonu aktualizujte stažením znovu (instaluje se přes starou). **Databáze se nemění.**
 
 **Z verze 2.9.25 na 2.9.26:** Oprava: aplikaci pro Android nešlo stáhnout (*Žádná oprávnění*) – na hostingu, kde web míří na celou složku
 aplikace, je cesta app/ zakázaná. Aplikace je teď ve složce stahnout/ a stahuje se přes aplikace.php. Složku public/app/ na serveru můžete smazat.

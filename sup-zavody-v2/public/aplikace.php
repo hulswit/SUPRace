@@ -38,7 +38,7 @@ ol{padding-left:1.2em}li{margin:.35em 0}.muted{color:#64748b;font-size:14px}
 <p><b>Krok 1 – test telefonu.</b> Aplikace zjistí, jestli telefon umí zpomalené snímání (120 / 240 snímků/s) pro foto finiš přímo v telefonu,
 naměří skutečné snímky/s a ověří hodiny proti tomuto serveru. Nic neukládá ani neodesílá – výsledek jde sdílet jako text.</p>
 <?php if ($size): ?>
-<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.1, <?= $size ?>)</a>
+<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.2, <?= $size ?>)</a>
 <?php else: ?>
 <p class="warn">Aplikace na serveru chybí.</p>
 <?php endif; ?>
