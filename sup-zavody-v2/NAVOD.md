@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.30**:
+Verze **2.9.31**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -629,7 +629,14 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   Aplikace sama pozná, kolik snímků/s video má (*ve videu 240 snímků/s*). Některé telefony ale zpomalené video ukládají jako 30 snímků/s,
   které se přehrává pomalu – pak v řádku videa nastavte **Zpomalení** (240 → 30 = **8×**), časy se přepočítají (*skutečně 240 snímků/s*).
   Změna zpomalení zruší srovnání času – čas srovnejte až po ní. Nová čára smaže dosavadní pás foto finiše.
-- **📱 Aplikace pro Android – krok 1: test telefonu** (od 2.9.25): cíl je foto finiš přímo v telefonu (natočit, poskládat a hned poslat do
+- **📱 Foto finiš v aplikaci pro Android** (od 2.9.31): telefon na stativu natočí dojezd zpomaleně (např. 1280×720 · 480 snímků/s), sám složí
+  pás foto finiše z každého snímku a pošle ho k rozjížďce – bez nošení videa k počítači. Postup: v aplikaci **Přihlásit PINem** (PIN časomíry),
+  vybrat rozjížďku, **Zapnout kameru**, v náhledu přetáhnout body **A** a **B** na cílové bóje (│ ─ předvolby, ↻ otočí obraz, když telefon leží
+  jinak), před dojezdem **⏺ Natáčet**, po dojezdu **⏹ Zastavit** (nejvýš 20 s). Telefon pás složí (asi 1,6× déle, než trval záznam) a pošle;
+  v administraci je pak u rozjížďky v **📷 Foto finiš** (a v 📹 Videa z cíle jako *📱 foto finiš z aplikace*) – značky, návrh pořadí, Použít jako jindy.
+  Časy sloupců jsou serverové (aplikace srovná hodiny proti serveru). Bez rozjížďky (nebo bez přihlášení) se pás spáruje v administraci,
+  resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů) – nahrání na vyžádání přijde později.
+- **📱 Aplikace pro Android – test telefonu** (od 2.9.25, v aplikaci 🔧 Test telefonu): cíl je foto finiš přímo v telefonu (natočit, poskládat a hned poslat do
   aplikace, bez nošení videa k počítači). Nejdřív je potřeba zjistit, které telefony to umějí. **📹 Videa z cíle → 📱 Aplikace pro Android** ukáže
   QR kód stránky **aplikace.php** – v telefonu s Androidem aplikaci **SUP Fotofiniš** stáhněte a nainstalujte (není z Obchodu Play; povolit instalaci
   z prohlížeče, Play Protect → *Přesto nainstalovat*), pak na stránce **Propojit aplikaci s tímto webem**. Aplikace vypíše kamery (zadní / přední,
@@ -956,6 +963,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.30 na 2.9.31:** **Foto finiš v aplikaci pro Android** (aplikace 0.6): přihlášení PINem časomíry, výběr rozjížďky, čára v náhledu,
+⏺ / ⏹ ručně, pás z každého snímku (až 480 snímků/s) se sám odešle k rozjížďce. V administraci se pás bez videa zobrazí s krokováním po
+snímcích. Aplikaci v telefonu stáhněte znovu. **Databáze se nemění.**
 
 **Z verze 2.9.29 na 2.9.30:** Aplikace SUP Fotofiniš 0.5: kodér videa potvrdil plných 480 snímků/s (720p) a 240 (1080p), náhled do aplikace
 ale Xiaomi omezuje na 60. Pás foto finiše se proto skládá z natočeného videa – telefon ho po zkoušce dekóduje snímek po snímku (ukáže,

@@ -54,7 +54,8 @@ final class Camera
             'trig_at' => $r['trig_at'] === null ? null : (int)$r['trig_at'], 'events' => json_decode((string)$r['events'], true) ?: [],
             'fps' => (float)$r['fps'], 'width' => (int)$r['width'], 'height' => (int)$r['height'], 'mime' => (string)$r['mime'], 'size' => (int)$r['size'],
             'received' => (int)$r['received'], 'reason' => (string)$r['reason'], 'status' => (string)$r['status'], 'created_at' => (int)$r['created_at'], 'created_by' => (string)$r['created_by'],
-            'url' => $r['status'] === 'ok' ? 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] : null,
+            // 2.9.31: foto finiš z aplikace pro Android je jen pás (bez videa) → url null
+            'url' => $r['status'] === 'ok' && (string)$r['file'] !== '' ? 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] : null,
             'line' => is_array($meta['line'] ?? null) ? $meta['line'] : null,
             // 2.9.18: video z externí kamery (soubor) – čas odhadnutý ze souboru, srovná se podle dojezdu nebo času snímku
             // 2.9.24: slow = zpomalení videa (zpomalený záznam uložený pomaleji, např. 240 → 30 snímků/s = 8); fps klipu = skutečné snímky/s
@@ -284,6 +285,43 @@ final class Camera
         return self::view(Db::one('SELECT * FROM cam_clips WHERE id = ?', [$id]));
     }
 
+    public const APP_MAX_FPS = 1000;
+
+    /**
+     * 2.9.31: foto finiš z aplikace SUP Fotofiniš pro Android – jen pás (sloupec = snímek 120–480 snímků/s) a časy sloupců, bez videa.
+     * Telefon pás složí sám z natočeného zpomaleného videa (video zůstane v telefonu). Stejné uid = nový pás ke stejnému záznamu.
+     * $in: uid, device, started_at, ended_at (serverový čas ms), frames (s od začátku, jeden na sloupec), fps, width, height, line.
+     */
+    public static function appStrip(string $raceId, array $in, string $mime, string $b64, string $by): array
+    {
+        $uid = (string)($in['uid'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_-]{8,40}$/', $uid)) throw new ApiError('VALIDATION', 'Neplatné označení záznamu.');
+        $st = (int)($in['started_at'] ?? 0); $en = (int)($in['ended_at'] ?? 0);
+        $now = self::$now ?? (int)floor(microtime(true) * 1000);
+        if ($st < $now - 7 * 86_400_000 || $st > $now + 60_000 || $en < $st || $en - $st > 120_000) throw new ApiError('VALIDATION', 'Neplatný čas záznamu (nejvýš 2 minuty).');
+        $frames = array_values(array_filter(self::nums($in['frames'] ?? [], 60000, 3), fn($t) => $t >= 0 && $t <= ($en - $st) / 1000 + 1));
+        if (count($frames) < 2) throw new ApiError('VALIDATION', 'Záznam nemá časy snímků.');
+        $cur = Db::one('SELECT * FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid]);
+        if ($cur && (string)$cur['reason'] !== 'app') throw new ApiError('VALIDATION', 'Označení záznamu už patří videu.');
+        $row = [
+            'started_at' => $st, 'ended_at' => $en, 'frames' => json_encode($frames),
+            'fps' => max(0, min(self::APP_MAX_FPS, round((float)($in['fps'] ?? 0), 2))), 'width' => max(0, min(8000, (int)($in['width'] ?? 0))), 'height' => max(0, min(8000, (int)($in['height'] ?? 0))),
+        ];
+        if ($cur) Db::update('cam_clips', $row, 'id = ?', [(int)$cur['id']]);
+        else Db::insert('cam_clips', $row + [
+            'race_id' => $raceId, 'uid' => $uid, 'device' => mb_substr(trim((string)($in['device'] ?? '')), 0, 60), 'trig_at' => null, 'events' => '[]',
+            'mime' => '', 'size' => 0, 'received' => 0, 'file' => '', 'reason' => 'app', 'status' => 'ok',
+            'meta' => json_encode(['vt' => [], 'line' => self::normLine($in['line'] ?? null), 'app' => true], JSON_UNESCAPED_UNICODE), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
+        ]);
+        $id = (int)Db::val('SELECT id FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid]);
+        $v = self::strip($raceId, $id, $mime, $b64);
+        if ($v['pf'] && $v['pf']['w'] !== count($frames)) {   // sloupce musí sedět s časy
+            self::delete($raceId, $id);
+            throw new ApiError('VALIDATION', 'Pás foto finiše nesedí s časy snímků (' . $v['pf']['w'] . ' sloupců, ' . count($frames) . ' časů).');
+        }
+        return $v + ['new' => !$cur];
+    }
+
     /** Soubor pásu foto finiše: [cesta, mime] nebo null. */
     public static function stripFile(string $raceId, int $id): ?array
     {
@@ -368,6 +406,7 @@ final class Camera
     /** „Video 10:15:03 (12,3 MB)“ */
     public static function label(array $r): string
     {
+        if (($r['reason'] ?? '') === 'app') return 'Foto finiš z aplikace ' . date('H:i:s', intdiv((int)($r['trig_at'] ?? $r['started_at']), 1000));
         return 'Video ' . date('H:i:s', intdiv((int)($r['trig_at'] ?? $r['started_at']), 1000)) . ' (' . number_format((int)$r['size'] / 1048576, 1, ',', '') . ' MB)';
     }
 
@@ -469,7 +508,7 @@ final class Camera
     public static function racerClips(array $race): array
     {
         $rid = (string)$race['id'];
-        $clips = Db::all("SELECT id, started_at, ended_at FROM cam_clips WHERE race_id = ? AND status = 'ok' ORDER BY started_at", [$rid]);
+        $clips = Db::all("SELECT id, started_at, ended_at FROM cam_clips WHERE race_id = ? AND status = 'ok' AND file <> '' ORDER BY started_at", [$rid]);
         $key = $rid . '|' . (int)Db::val('SELECT rev FROM races WHERE id = ?', [$rid]) . '|' . md5(json_encode($clips));
         if (isset(self::$rc[$key])) return self::$rc[$key];
         $out = [];

@@ -115,6 +115,35 @@ final class CamApi
                     return Camera::strip($a['race_id'], $a['id'], $a['mime'], $a['b64']);
                 },
             ],
+            // 2.9.31: foto finiš z aplikace pro Android (jen pás a časy sloupců), volitelně rovnou spárovaný s rozjížďkou
+            'camAppStrip' => [
+                'auth' => 'race', 'pin' => true, 'write' => true, 'tx' => false,
+                'args' => ['race_id' => 'ulid', 'clip' => ['type' => 'object', 'props' => [
+                    'uid' => ['type' => 'string', 'max' => 40], 'device' => ['type' => 'string', 'max' => 60, 'opt' => true, 'def' => ''],
+                    'started_at' => ['type' => 'int', 'min' => 0], 'ended_at' => ['type' => 'int', 'min' => 0], 'frames' => ['type' => 'any'],
+                    'fps' => ['type' => 'int', 'min' => 0, 'max' => Camera::APP_MAX_FPS, 'opt' => true, 'def' => 0],
+                    'width' => ['type' => 'int', 'min' => 0, 'max' => 8000, 'opt' => true, 'def' => 0], 'height' => ['type' => 'int', 'min' => 0, 'max' => 8000, 'opt' => true, 'def' => 0],
+                    'line' => ['type' => 'any', 'opt' => true, 'null' => true, 'def' => null]]],
+                    'start_id' => ['type' => 'ulid', 'opt' => true, 'null' => true, 'def' => null],
+                    'mime' => ['type' => 'string', 'max' => 40], 'b64' => ['type' => 'string', 'max' => 4_000_000]],
+                'ret' => '(' . self::CLIP . ' & { heat: string })',
+                'run' => function (array $a) {
+                    self::writable($a['race_id']);
+                    if ($a['start_id'] !== null && !Db::val('SELECT 1 FROM starts WHERE id = ? AND race_id = ?', [$a['start_id'], $a['race_id']]))
+                        throw new ApiError('VALIDATION', 'Rozjížďka neexistuje (mezitím se nasadilo znovu?).');
+                    $r = Camera::appStrip($a['race_id'], $a['clip'], $a['mime'], $a['b64'], self::who());
+                    if ($r['new']) Audit::log('cam.app', (string)$r['id'], ['detail' => Camera::label(['reason' => 'app', 'trig_at' => null, 'started_at' => $r['started_at']])], $a['race_id']);
+                    unset($r['new']);
+                    $heat = '';
+                    if ($a['start_id'] !== null) {
+                        $race = self::race($a['race_id']);
+                        Camera::pairHeat($race, $r['id'], $a['start_id'], true);
+                        $heat = Camera::program($race)['starts'][$a['start_id']]['label'] ?? '';
+                        Audit::log('cam.pair', (string)$r['id'], ['detail' => Camera::label(['reason' => 'app', 'trig_at' => null, 'started_at' => $r['started_at']]) . ' → ' . $heat], $a['race_id']);
+                    }
+                    return $r + ['heat' => $heat];
+                },
+            ],
             // 2.9.17: rozjížďky k výběru při spárování a údaje rozjížďky pro foto finiš (videa, start, klepnutí časoměřiče)
             'camHeats' => [
                 'auth' => 'race', 'pin' => true,

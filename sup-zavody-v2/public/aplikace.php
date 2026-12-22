@@ -35,10 +35,10 @@ ol{padding-left:1.2em}li{margin:.35em 0}.muted{color:#64748b;font-size:14px}
 </style></head><body><main>
 <h1>📱 SUP Fotofiniš pro Android</h1>
 <div class="card">
-<p><b>Krok 1 – test telefonu.</b> Aplikace zjistí, jestli telefon umí zpomalené snímání (120 / 240 snímků/s) pro foto finiš přímo v telefonu,
-naměří skutečné snímky/s a ověří hodiny proti tomuto serveru. Nic neukládá ani neodesílá – výsledek jde sdílet jako text.</p>
+<p><b>Foto finiš přímo v telefonu.</b> Telefon na stativu natočí dojezd zpomaleně (až 480 snímků/s), sám složí pás foto finiše
+a hned ho pošle k rozjížďce do administrace – bez nošení videa k počítači. Video zůstává v telefonu. Přihlašuje se PINem časomíry.</p>
 <?php if ($size): ?>
-<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.5, <?= $size ?>)</a>
+<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.6, <?= $size ?>)</a>
 <?php else: ?>
 <p class="warn">Aplikace na serveru chybí.</p>
 <?php endif; ?>
@@ -50,8 +50,10 @@ naměří skutečné snímky/s a ověří hodiny proti tomuto serveru. Nic neukl
 <li>Stáhněte aplikaci a otevřete stažený soubor. Telefon se zeptá, jestli smí prohlížeč instalovat aplikace – povolte
 (aplikace není z Obchodu Play; Play Protect může upozornit na neznámou aplikaci → <i>Přesto nainstalovat</i>).</li>
 <li>Vraťte se sem a klepněte na <b>Propojit aplikaci s tímto webem</b> – aplikace si uloží adresu a ověří hodiny.</li>
-<li>V aplikaci vyberte nejvyšší nabízenou volbu (zadní kamera, 240 snímků/s), klepněte na <b>Vyzkoušet</b> a telefon namiřte na pohyb (třeba mávající ruku).</li>
-<li><b>Sdílet výsledek</b> → pošlete text pořadateli. Podle výsledků se rozhodne o dalším kroku (foto finiš přímo v telefonu).</li>
+<li>V aplikaci <b>Přihlásit PINem</b> (PIN časomíry závodu), vyberte rozjížďku a <b>Zapnout kameru</b>.</li>
+<li>Body <b>A</b> a <b>B</b> čáry přetáhněte na cílové bóje. Před dojezdem <b>⏺ Natáčet</b>, po dojezdu <b>⏹ Zastavit</b> – za pár sekund je pás
+v administraci u rozjížďky (📷 Foto finiš).</li>
+<li><b>🔧 Test telefonu</b> v aplikaci ověří, co telefon umí (snímky/s, hodiny).</li>
 </ol>
 </div>
 </main>

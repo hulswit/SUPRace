@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.31 ✅ foto finiš v aplikaci pro Android (krok 2) – pás z telefonu rovnou k rozjížďce
 - 2.9.30 ✅ aplikace pro Android 0.5 – pás z dekódovaného videa, pokus o přímé čtení snímků
 - 2.9.29 ✅ aplikace pro Android 0.4 – snímky přes OpenGL, pás foto finiše v telefonu
 - 2.9.28 ✅ aplikace pro Android 0.3 – zkouška se nezasekne, průběh a diagnostika
@@ -77,6 +78,27 @@ Přehled verzí:
 
 
 
+
+## 2.9.31 (22. 12. 2026) – foto finiš v aplikaci pro Android (krok 2)
+
+- Výsledky 0.5 (Xiaomi): 720p480 – kodér 476,7 snímků/s (2076 snímků za 4,5 s), dekódování a čtení čáry 7,3 s (1,6× déle než záznam),
+  pás ze všech snímků. → foto finiš jde dělat v telefonu. Zadání: posílat jen pás (video případně později na vyžádání), spouštění zatím ručně.
+- Server: `Camera::appStrip` + API `camAppStrip` (PIN smí; uid; started_at / ended_at serverové ms, nejvýš 2 min; frames = čas každého sloupce;
+  fps ≤ 1000; pás přes `strip()` – šířka musí sedět s počtem časů, jinak se záznam smaže; volitelně `start_id` → `pairHeat`). Záznam:
+  `reason = 'app'`, `file = ''`, `mime = ''`, `size = 0`, `meta.app`. `view.url = null` bez souboru; `racerClips` jen se souborem (závodníkům ne);
+  `label` „Foto finiš z aplikace hh:mm:ss“; záznam změn `cam.app`.
+- Administrace: přehrávač pro pás bez videa (`#cv-app-h`): ◀ ▶ po sloupcích, čas sloupce, pás se značkami a návrhem pořadí jako u videa;
+  v seznamu bez MB.
+- Aplikace 0.6: `Api` (api.php s X-Sup, X-CSRF-Token, cookie sup2 v nastavení aplikace – PIN se neukládá; pinRaces / loginPin / camHeats;
+  hodiny cas.php), `LiveCam` (high speed: náhled do `LiveGl` + kodér H.264 bez B-snímků; ⏺ = MediaMuxer od klíčového snímku, ⏹ = uzavřít),
+  `LiveGl` (náhled 640 bodů každých 150 ms v souřadnicích obrazu podle matice SurfaceTexture), `LineView` (čára A–B, otočení zobrazení po 90°),
+  `StripMaker` + `LineGl` (MediaExtractor → dekodér → snímek po snímku čára A → B; souřadnice: matice náhledu → buffer kamery (bez převrácení y)
+  → matice dekodéru – dekódované snímky nemají otočení snímače), `Finish` (obrazovka; časy: časy dekodéru srovnané na časy z kodéru,
+  převod elapsedRealtimeNanos / nanoTime → hodiny telefonu → + posun serveru; kontrola základu času proti okamžiku ⏹, jinak odhad;
+  JPEG ≤ 1,9 MB – nižší kvalita, pak nižší pás; neodeslaný pás → Odeslat znovu / po přihlášení). Video v soukromé složce, posledních 20.
+  Test telefonu pod tlačítkem 🔧.
+- Testy: PHP (PIN, pás bez videa, časy, spárování, stejné uid, nesedící pás, neplatná rozjížďka, 2 min, závodníkům ne); e2e (pás v administraci).
+- Telefon jsem nemohl vyzkoušet – ověří se na místě (hlavně orientace čáry vůči pásu a časy).
 
 ## 2.9.30 (22. 12. 2026) – aplikace pro Android 0.5
 
