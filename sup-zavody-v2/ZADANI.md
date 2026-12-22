@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.23 ✅ přiblížení v obraze kamery, oprava vypnuté kamery
 - 2.9.22 ✅ přiblížení kamery v cíli (širokoúhlý / teleobjektiv přes zoom)
 - 2.9.21 ✅ úloha telefonu u rozjížděk (start / cíl / obojí), Velké / Malé u Dojezdu i bez startu
 - 2.9.20 ✅ přesné hodiny časomíry (start a cíl na dvou telefonech)
@@ -69,6 +70,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.23 (22. 12. 2026) – přiblížení v obraze kamery
+
+- Zadání: přiblížení ovládat interaktivně přímo v zobrazení zapnuté kamery; vypnutá kamera ukazovala přes část poslední snímek.
+- `camera.tsx`: `ZoomBar` v `.cm-view` (pravý dolní roh, nezakryje úchyty čáry) – volby 0,5 / 1 / 2 / 3 / 5× v rozsahu telefonu, ⇕ posuvník
+  (během tažení bez ukládání, po puštění uložit); dvěma prsty na plátně (`touchstart` / `touchmove`, nejvýš ~11 změn za s, tažení čáry se zruší).
+  ⚙ Kamera už jen informace. `stop()`: plátno vymazat a odebrat, `zoomCap` null; `CamView` plátno vkládá jen se zapnutou kamerou.
+- e2e l-kamera: podstrčené schopnosti kamery se zoomem – volby v obraze, posuvník, uložení; po vypnutí žádné plátno.
 
 ## 2.9.22 (22. 12. 2026) – přiblížení kamery
 
