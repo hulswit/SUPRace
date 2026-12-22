@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.29 ✅ aplikace pro Android 0.4 – snímky přes OpenGL, pás foto finiše v telefonu
 - 2.9.28 ✅ aplikace pro Android 0.3 – zkouška se nezasekne, průběh a diagnostika
 - 2.9.27 ✅ aplikace pro Android 0.2 – zkouška s kodérem videa, kratší expozice
 - 2.9.26 ✅ oprava stažení aplikace pro Android (Žádná oprávnění)
@@ -75,6 +76,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.29 (22. 12. 2026) – aplikace pro Android 0.4
+
+- Výsledky 0.3 (Xiaomi): bez kodéru i s ním `CaptureResult` po 16,66 ms (60/s; dávka 8 resp. 16 bez kodéru, 1 s kodérem), ale kodér
+  `c2.qti.avc.encoder` 1080p240 zpracoval za 4,5 s 932 snímků (≈ 207/s včetně náběhu, 54 Mb/s) → snímač běží 240 snímků/s, telefon jen
+  neposílá výsledek ke každému snímku. Zkouška se už nezasekla.
+- 0.4: snímky se měří tam, kde opravdu chodí: `GlStrip` – kamera kreslí do SurfaceTexture s vlastním EGL kontextem (pbuffer 1 × 1);
+  na každý snímek `updateTexImage`, čas `getTimestamp`, vykreslení středové čáry (u = 0,5 v souřadnicích snímače, přes transformační matici)
+  do FBO 1 × N (N = výška ≤ 1080) a `glReadPixels` → sloupec pásu (nejvýš 480 × 5 sloupců). Kodér: časy `presentationTimeUs`.
+  Výpis: výsledky snímání / do aplikace (OpenGL) / z kodéru – snímky/s, medián intervalu, nejdelší mezera, vynechané. Verdikt = nejvyšší.
+  Po zkoušce se ukáže pás foto finiše (sloupec = snímek). Náhled TextureView se už nepoužívá.
+- To je jádro kroku 2: pás foto finiše skládaný přímo v telefonu z každého snímku.
 
 ## 2.9.28 (22. 12. 2026) – aplikace pro Android 0.3
 

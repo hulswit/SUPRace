@@ -60,6 +60,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **2.9.26 Oprava stažení aplikace** ✅ | APK ve stahnout/ (app/ zakázaná kořenovým .htaccess), stažení přes aplikace.php | Oprava |
 | **2.9.27 Android aplikace 0.2** ✅ | Zkouška s kodérem videa (skutečné 240 snímků/s), kratší expozice | Podle testu Xiaomi |
 | **2.9.28 Android aplikace 0.3** ✅ | Zkouška bez zaseknutí, průběh a diagnostika, volba bez kodéru | Oprava |
+| **2.9.29 Android aplikace 0.4** ✅ | Snímky přes OpenGL a z kodéru, pás foto finiše v telefonu | Podle testu 0.3 |
 | **Android aplikace – krok 2: foto finiš v telefonu** | Pás z 120 / 240 fps, čas snímače → čas serveru, nahrání do rozjížďky (PIN) | Podle výsledků testů telefonů |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |
