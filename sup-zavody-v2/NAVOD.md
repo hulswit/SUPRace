@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.24**:
+Verze **2.9.25**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -629,6 +629,13 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   Aplikace sama pozná, kolik snímků/s video má (*ve videu 240 snímků/s*). Některé telefony ale zpomalené video ukládají jako 30 snímků/s,
   které se přehrává pomalu – pak v řádku videa nastavte **Zpomalení** (240 → 30 = **8×**), časy se přepočítají (*skutečně 240 snímků/s*).
   Změna zpomalení zruší srovnání času – čas srovnejte až po ní. Nová čára smaže dosavadní pás foto finiše.
+- **📱 Aplikace pro Android – krok 1: test telefonu** (od 2.9.25): cíl je foto finiš přímo v telefonu (natočit, poskládat a hned poslat do
+  aplikace, bez nošení videa k počítači). Nejdřív je potřeba zjistit, které telefony to umějí. **📹 Videa z cíle → 📱 Aplikace pro Android** ukáže
+  QR kód stránky **aplikace.php** – v telefonu s Androidem aplikaci **SUP Fotofiniš** stáhněte a nainstalujte (není z Obchodu Play; povolit instalaci
+  z prohlížeče, Play Protect → *Přesto nainstalovat*), pak na stránce **Propojit aplikaci s tímto webem**. Aplikace vypíše kamery (zadní / přední,
+  ohnisko, zpomalené snímání, nejkratší expozice), **⏱ Ověřit hodiny proti serveru** (rozdíl a přesnost) a **▶ Vyzkoušet** – 4 s zpomaleného
+  snímání se skutečně naměřenými snímky/s, vynechanými snímky, expozicí a tím, zda jde čas snímku převést na čas serveru. Nahoře je verdikt
+  (✅ 240 / 120 snímků/s, nebo ❌ – pak zůstává zpomalené video z Fotoaparátu). **Sdílet výsledek** pošle text. Aplikace nic neukládá ani neodesílá.
 - **🎬 Video z cíle pro závodníky** (od 2.9.18, jako 0.21.43–0.21.44): k dojezdu v long distance, který má ve videu záběr (video do 3 s od času
   dojezdu), dostane závodník odkaz **🎬 Video z cíle** v účtu (*Moje závody*) a ve **veřejných výsledcích** long distance (🎬 u výsledku – jen se
   souhlasem se zveřejněním jména). Stránka videa ukáže přes video štítek: číslo, jméno, klub a stát a žlutý **čas na trati** od startu vlny (bez
@@ -949,6 +956,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.24 na 2.9.25:** **Aplikace SUP Fotofiniš pro Android – krok 1 (test telefonu)**: stránka aplikace.php se stažením
+a propojením, 📱 v Videa z cíle. Oprava: v přehrávači videí nefungoval krok o snímek vpřed. **Databáze se nemění.**
 
 **Z verze 2.9.23 na 2.9.24:** **Foto finiš ze zpomaleného videa** (120 / 240 snímků/s z Fotoaparátu telefonu): zakreslení cílové čáry
 do videa z externí kamery, rozpoznání snímků/s, nastavení zpomalení pro video uložené pomaleji, foto finiš se sloupcem na každý snímek. **Databáze se nemění.**

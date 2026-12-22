@@ -28,6 +28,8 @@ DirectoryIndex index.php
 </FilesMatch>
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
+  # 2.9.25: aplikace SUP Fotofiniš pro Android
+  AddType application/vnd.android.package-archive .apk
 </IfModule>
 <IfModule mod_headers.c>
   <FilesMatch "^sw\.js$">

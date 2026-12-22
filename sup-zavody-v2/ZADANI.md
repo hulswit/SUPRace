@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.25 ✅ aplikace pro Android – krok 1 test telefonu; oprava kroku vpřed v přehrávači
 - 2.9.24 ✅ foto finiš ze zpomaleného videa (externí kamera, cílová čára, zpomalení)
 - 2.9.23 ✅ přiblížení v obraze kamery, oprava vypnuté kamery
 - 2.9.22 ✅ přiblížení kamery v cíli (širokoúhlý / teleobjektiv přes zoom)
@@ -71,6 +72,24 @@ Přehled verzí:
 
 
 
+
+## 2.9.25 (22. 12. 2026) – aplikace pro Android, krok 1: test telefonu
+
+- Zadání: při závodě zdržuje natočit video, donést k počítači, nahrát a skládat foto finiš – aplikace v telefonu to udělá hned. Krok 1 = zjistit,
+  které telefony to umějí. Chyba: v přehrávači videí funguje krok zpět, ale ne vpřed.
+- `android/`: Java (bez Kotlinu a Gradle – Google Maven tu není dostupný), API 23+ (cíl 34), jedna aktivita bez XML rozvržení.
+  Kamery přes Camera2: `getCameraIdList` + fyzické objektivy (`getPhysicalCameraIds` reflexí) + skrytá ID 0–15; ohnisko ekv. 35 mm, záběr,
+  úroveň HW, `SENSOR_INFO_TIMESTAMP_SOURCE`, ruční expozice, nejkratší expozice, AE max fps, 1080p min. frame duration, high-speed velikosti
+  a pevné rozsahy ≥ 120 → volby zkoušky. Zkouška: `createConstrainedHighSpeedCaptureSession` (jen náhled TextureView), `createHighSpeedRequestList`,
+  `setRepeatingBurst` 4,5 s; z `SENSOR_TIMESTAMP` (bez prvních 0,5 s) skutečné fps, medián intervalu, nejdelší mezera, vynechané snímky;
+  medián `SENSOR_EXPOSURE_TIME` (rozmaz při 5 m/s); rozdíl časové značky proti `elapsedRealtimeNanos` / `nanoTime` → zda jde čas snímku
+  převést na čas serveru. Hodiny: 12 dotazů na cas.php (první zahozen), nejrychlejší třetina, medián posunu, přesnost = min RTT / 2.
+  Odkaz `supfotofinis://nastav?u=` uloží adresu. Výsledek: Sdílet (ACTION_SEND) / Kopírovat. Nic se neukládá na server.
+- `android/build.sh` (aapt, javac -source 8, dalvik-exchange, zipalign, apksigner v1–v3) → `public/app/sup-fotofinis.apk`; `.htaccess` MIME apk.
+- `public/aplikace.php` (veřejná, bez dat závodů, CSP): stažení, propojení (jen v Androidu), postup. Administrace: Videa z cíle → 📱 (`#cv-app`) QR.
+- Oprava kroku vpřed: krok hledal poslední pozici snímku ≤ čas zobrazeného snímku; ten bývá o zlomek ms před uloženou pozicí, takže krok vpřed
+  skončil na tomtéž snímku. Teď nejbližší snímek; bez pozic snímků skok na střed snímku; další klepnutí navazuje na cíl předchozího.
+- Testy: e2e krok vpřed 3× + zpět (s pozicemi snímků i bez), QR a stažení apk; ustálený test párování videa s rozjížďkou.
 
 ## 2.9.24 (22. 12. 2026) – foto finiš ze zpomaleného videa
 
