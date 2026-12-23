@@ -219,7 +219,7 @@ h4.ldgrp::before { content: "(( "; color: var(--hl); }
 @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(242,85,74,.55); } 70% { box-shadow: 0 0 0 8px rgba(242,85,74,0); } 100% { box-shadow: 0 0 0 0 rgba(242,85,74,0); } }
 #p-mob { margin-left: auto; }
 @media (max-width: 640px) { .heatgrid { grid-template-columns: 1fr; } }
-.who.wst { align-items: flex-start; }
+.who.wst { align-items: center; }   /* 2.9.70: číslo na střed řádku jako pořadí */
 .who.wst .nm { line-height: 1.25; }
 .porg { display: inline-flex; align-items: center; gap: 8px; }
 .plogo { height: 26px; max-width: 110px; object-fit: contain; }
@@ -321,3 +321,4 @@ dl.kv { margin: 0; } dl.kv dd { margin: 0; } dl.kv dt { color: var(--muted); }
 .hc-t.prov td:nth-child(2) { font-style: italic; opacity: .85; }
 .hc-cap { padding: 4px 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .hc-cap.prov { color: var(--warn, #b26a00); }
+.hc-t td { vertical-align: middle; }

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.70 ✅ startovní číslo v kartě rozjížďky na střed řádku
 - 2.9.69 ✅ potvrzení rozjížďky v telefonu, foto finiš a video v telefonu, odhlášení a přihlášení účtem v časomíře
 - 2.9.68 ✅ potvrzování výsledků z časomíry jen na žádost (Uložit / K potvrzení), výrazné čekající rozjížďky, dráhy × neoficiální × pořadí na webu
 - 2.9.67 ✅ živá aktualizace rozjížděk v administraci, zapamatovaný pohled
@@ -116,6 +117,10 @@ Přehled verzí:
 
 
 
+
+## 2.9.70 (23. 12. 2026) – zarovnání čísla v kartě rozjížďky
+
+- Veřejný web: `.who.wst` zarovnává číslo, jméno a klub svisle na střed (dřív číslo nahoře), stejně jako pořadí v řádku.
 
 ## 2.9.69 (23. 12. 2026) – potvrzení a foto finiš v telefonu, odhlášení v časomíře
 

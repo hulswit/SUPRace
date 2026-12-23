@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.69**:
+Verze **2.9.70**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -1058,6 +1058,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.69 na 2.9.70:** Veřejný web – v kartách rozjížděk je startovní číslo svisle na středu řádku stejně jako pořadí. **Databáze se nemění.**
 
 **Z verze 2.9.68 na 2.9.69:** **Potvrzení rozjížďky v telefonu** – na všech telefonech upozornění *⚠ K potvrzení: N* se seznamem a skokem na rozjížďku,
 potvrdit smí telefon s účtem pořadatele nebo PINem pro správu. **Foto finiš v telefonu** – pás s kurzorem, průjezdy a klepnutími, video na vyžádání.
