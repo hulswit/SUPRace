@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.58 ✅ zakládání a mazání závodů jen správce (jako 0.21)
 - 2.9.57 ✅ smazání závodu jako 0.21 – tlačítko a dialog s opsáním názvu
 - 2.9.56 ✅ výchozí zásady zpracování osobních údajů převzaté z 0.21
 - 2.9.55 ✅ Můj klub – seznam přihlášek sbalený, čtvercové profilové fotky
@@ -104,6 +105,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.58 (23. 12. 2026) – práva zakládání a mazání závodů jako 0.21
+
+Zadání: „Vrať pravidla pro vytváření a mazání závodů ze staré verze.“
+
+- `raceCreate` a `raceDelete`: auth `admin` (dřív `roles:admin,organizer` a `race`); zrušeno automatické přiřazení zakládajícího pořadatele.
+- Administrace: *Nový závod* jen správce; *Smazat závod…* jen správce – v Nastavení → Závod, u závodu, kde správce není pořadatelem, v Nastavení pod Pořadateli.
+- PHP test `zavody` (pořadatel nezaloží ani nesmaže, správce smaže i cizí závod).
 
 ## 2.9.57 (23. 12. 2026) – smazání závodu jako 0.21
 

@@ -141,7 +141,7 @@ export function RacePage({ id, tab, sub }: { id: string; tab: string; sub?: stri
             <a role="tab" class={sub !== 'zapis' ? 'on' : ''} aria-selected={sub !== 'zapis'} href={`#race/${race.id}/results`}>{t('rt.results')}</a>
             <a role="tab" class={sub === 'zapis' ? 'on' : ''} aria-selected={sub === 'zapis'} href={`#race/${race.id}/results/zapis`} data-m="zapis">{t('ze.title')}</a></div>}</PageHead>
           {sub === 'zapis' && !fv ? <EntryBoard race={race} /> : <><ResultsTab race={race} />{ov?.cup && <CupResults race={race} />}</>}</>
-        : fv ? <><PageHead title={t('rt.settings')} /><AccessCard race={race} onSaved={changed} hint={t('fv.access_hint')} /></>
+        : fv ? <><PageHead title={t('rt.settings')} /><AccessCard race={race} onSaved={changed} hint={t('fv.access_hint')} />{status.value?.me.user?.role === 'admin' && <RaceDeleteCard race={race} />}</>
         : <RaceSettingsPage race={race} sub={sub || 'race'} onSaved={changed} setRace={setRace} />}
       {!fv && openEntry.value && <EntryHost race={race} rows={rows} onSaved={changed} />}
     </div>
@@ -266,7 +266,7 @@ function RaceSettingsPage({ race, sub, onSaved, setRace }: { race: Race; sub: st
         <nav class="submenu card" aria-label={t('rt.settings')}>{menu.map(([k, icon, l]) => <a href={`#race/${race.id}/settings/${k}`} aria-current={k === cur ? 'page' : undefined} data-set={k}><Icon name={icon} size={18} /> {l}</a>)}</nav>
         <div class="stack">
           {cur === 'wizard' ? <WizardPage race={race} setRace={setRace} onSaved={onSaved} />
-            : cur === 'race' ? <><div class="card"><RaceForm race={race} onSaved={r => { setRace(r); onSaved(); }} /></div>{status.value?.me.user && <RaceDeleteCard race={race} />}</>
+            : cur === 'race' ? <><div class="card"><RaceForm race={race} onSaved={r => { setRace(r); onSaved(); }} /></div>{status.value?.me.user?.role === 'admin' && <RaceDeleteCard race={race} />}</>
             : cur === 'reg' ? <RegSettings race={race} onSaved={onSaved} />
             : cur === 'results' ? <ResultsCfg race={race} />
             : cur === 'cup' ? <CupSettings race={race} onSaved={onSaved} />

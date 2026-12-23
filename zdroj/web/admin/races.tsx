@@ -25,7 +25,7 @@ export function RacesView() {
   const [creating, setCreating] = useState(false);
   const [extNew, setExtNew] = useState(false);
   const isAdmin = status.value?.me.user?.role === 'admin';
-  const canCreate = isAdmin || status.value?.me.user?.role === 'organizer';
+  const canCreate = isAdmin;   // 2.9.58: jako 0.21 – závod zakládá jen správce
   const load = () => call('racesList', { external: ext }).then(setRows).catch(toastErr);
   useEffect(() => { load(); }, [ext]);
   const today = new Date().toISOString().slice(0, 10);

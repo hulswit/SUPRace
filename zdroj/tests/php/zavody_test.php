@@ -80,9 +80,9 @@ return [
         T::ok(!isset($found[0]['email']) && !isset($found[0]['phone']), 'hledání bez kontaktů');
         // vlastní závod pořadatele: kontakty přihlášených vidí
         T::eq('adam@example.cz', Kernel::call('entriesList', ['race_id' => $mine['id']])[0]['person']['email']);
-        // nový závod pořadatele dostane rovnou přístup
-        zt_race(['name' => 'Olžin']);
-        T::eq(2, count(Kernel::call('racesList', [])));
+        // 2.9.58 (jako 0.21): nový závod zakládá jen správce
+        T::err('FORBIDDEN', fn() => zt_race(['name' => 'Olžin']));
+        T::eq(1, count(Kernel::call('racesList', [])));
     },
     'Správce bez přiřazení: registrace a výsledky jen ke čtení, bez kontaktů a plateb (jako 0.21.31)' => function () {
         T::fresh();
@@ -131,7 +131,7 @@ return [
         $c = zt_entry($r, ['first_name' => 'Jan', 'last_name' => 'Novák', 'birth_year' => 1999]);
         T::err('VALIDATION', fn() => Kernel::call('personMerge', ['from' => $c['person_id'], 'into' => $a['person_id']]));
     },
-    'Založení s pořadateli a smazání závodu (2.9.51)' => function () {
+    'Založení s pořadateli a smazání závodu (2.9.51, práva jako 0.21 od 2.9.58)' => function () {
         T::fresh();
         $o = Kernel::call('userSave', ['email' => 'olga@example.cz', 'name' => 'Olga', 'role' => 'organizer', 'password' => 'Olga-heslo-12']);
         $oid = $o['id'] ?? Db::val("SELECT id FROM users WHERE email = 'olga@example.cz'");
@@ -140,14 +140,15 @@ return [
         T::eq(0, (int)Db::val('SELECT COUNT(*) FROM user_races WHERE race_id = ?', [$a['id']]), 'výchozí bez pořadatele');
         $b = zt_race(['users' => [$oid]]);
         T::eq([$oid], array_column(Db::all('SELECT user_id FROM user_races WHERE race_id = ?', [$b['id']]), 'user_id'));
-        // pořadatel zakládající závod zůstává pořadatelem
+        // 2.9.58 (jako 0.21): pořadatel závod nezaloží ani nesmaže – ani svůj
         T::as('olga@example.cz', 'Olga-heslo-12');
-        $c = zt_race(['users' => []]);
-        T::eq([$oid], array_column(Db::all('SELECT user_id FROM user_races WHERE race_id = ?', [$c['id']]), 'user_id'));
+        T::err('FORBIDDEN', fn() => zt_race(['users' => []]));
+        $c = $b;
         zt_entry($c, ['first_name' => 'Adam', 'last_name' => 'Adámek'], ['bib' => 5]);
-        // smazání: špatný název, cizí závod, PIN správy nesmí
+        T::err('FORBIDDEN', fn() => Kernel::call('raceDelete', ['race_id' => $b['id'], 'confirm' => 'Jarní sprint']));
+        // správce smaže i závod, kde není pořadatelem
+        T::as('admin@example.cz', 'Admin-heslo-1');
         T::err('VALIDATION', fn() => Kernel::call('raceDelete', ['race_id' => $c['id'], 'confirm' => 'něco']));
-        T::err('FORBIDDEN', fn() => Kernel::call('raceDelete', ['race_id' => $a['id'], 'confirm' => 'Jarní sprint']));
         Kernel::call('raceDelete', ['race_id' => $c['id'], 'confirm' => ' Jarní sprint ']);
         T::eq(null, Db::val('SELECT 1 FROM races WHERE id = ?', [$c['id']]));
         T::eq(0, (int)Db::val('SELECT COUNT(*) FROM entries WHERE race_id = ?', [$c['id']]), 'přihlášky smazané');

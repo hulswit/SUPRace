@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.57**:
+Verze **2.9.58**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -115,7 +115,7 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
   - **Role:** *Správce* (federace: závody, seriály, ranking, osoby, kluby, uživatelé), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (správce klubu – role účtu závodníka, viz Trenéři a kluby).
   - **Závod upravuje jen jeho pořadatel** (od 2.8.1, jako 0.21): správce, který není pořadatelem závodu, v něm vidí jen *Registraci* a *Výsledky*,
     obojí jen ke čtení a bez kontaktů, poznámek, startovného a plateb, a v *Nastavení* přiřazení pořadatelů. Tlačítkem **Stát se pořadatelem**
-    se přiřadí sám a pak vidí a spravuje celý závod. Kdo závod založí, je rovnou jeho pořadatelem (správce se může v Nastavení odebrat).
+    se přiřadí sám a pak vidí a spravuje celý závod. **Závod zakládá a maže jen správce** (od 2.9.58 jako v 0.21); při založení vybere pořadatele.
     Závody mimo aplikaci (jen výsledky pro seriály a ranking) spravuje dál správce.
   - **Vypnutí a změna role:** vypnutý účet se nepřihlásí. Při vypnutí, změně role nebo hesla se uživatel všude odhlásí.
   - **Vlastní účet:** sami sobě správce roli ani účet nevypnete.
@@ -219,7 +219,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     Kategorie a sady čísel se založí podle šablony ČFSAS.
     - Kategorie: Děti, Open, Sport, ParaSup × ženy a muži, Prone ženy a muži.
     - Sady čísel: Děti – Dívky, Děti – Chlapci, Open – Ženy, Open – Muži, Sport, ParaSup.
-  - **Založení pořadatelem:** pořadatel, který závod založí, k němu má rovnou přístup.
+  - **Kdo zakládá a maže** (od 2.9.58 jako v 0.21): jen správce federace. Pořadatel nový závod nezaloží ani nesmaže – požádá správce, který závod založí
+    a přiřadí mu ho; místo smazání může pořadatel závod archivovat.
   - **Průvodce nastavením** (od 2.8.15, jako v 0.21): otevře se sám při **prvním vstupu pořadatele** do závodu založeného v administraci (od 2.9.53 – i když závod založil správce a pořadatele přiřadil později), kdykoli znovu v **Nastavení → Průvodce nastavením**.
     Kroky: 🏁 **Závod** (údaje, disciplíny a u vícedenního závodu, který den se jede která disciplína) → 🏆 **Rozjížďky** (formát sprintu a technicalu, jen když se jedou) → 🌊 **Long distance**
     (startovní vlny po kategoriích, jdou nastavit už před přihláškami) → 💳 **Startovné** → ✍ **Přihlášky** (online přihlášky, GDPR) → ✅ **Hotovo**.
@@ -289,7 +290,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 - **Závod → Nastavení** má vnitřní menu:
   - **Závod:** údaje závodu. Disciplínu s přihláškami nejde odebrat.
     Pod formulářem tlačítko **Smazat závod…** (od 2.9.57 jako v 0.21): dialog, ve kterém se opíše název závodu, a **Smazat natrvalo**
-    (jde až po správném názvu). Před smazáním se udělá záloha, záznam změn zůstává. Smazat může pořadatel závodu nebo správce, ne PIN.
+    (jde až po správném názvu). Před smazáním se udělá záloha, záznam změn zůstává. Smazat může jen správce (od 2.9.58, i u závodu, kde není pořadatelem –
+    tlačítko je pak v Nastavení pod Pořadateli), ne pořadatel ani PIN.
   - **Přihlášky a startovné:** viz Přihlašování a startovné.
   - **Výsledky:** podkategorie a celkové pořadí.
   - **Soutěž klubů:** viz Soutěž klubů.
@@ -992,6 +994,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.57 na 2.9.58:** **Zakládání a mazání závodů jako v 0.21** – nový závod zakládá a závod maže jen správce federace (i závod, kde není pořadatelem); pořadatel tlačítko *Nový závod* ani *Smazat závod…* nemá. **Databáze se nemění.**
 
 **Z verze 2.9.56 na 2.9.57:** **Smazání závodu jako v 0.21** – v Nastavení → Závod jen tlačítko *Smazat závod…*, název se opisuje v dialogu (tlačítko *Smazat natrvalo* je aktivní až po správném názvu). **Databáze se nemění.**
 

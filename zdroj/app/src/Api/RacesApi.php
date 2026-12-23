@@ -81,7 +81,7 @@ final class RacesApi
                 'run' => fn(array $a) => self::get($a['race_id']),
             ],
             'raceCreate' => [
-                'auth' => 'roles:admin,organizer', 'write' => true,
+                'auth' => 'admin', 'write' => true,   // 2.9.58: jako 0.21 – nový závod zakládá jen správce federace (a přiřadí pořadatele)
                 // 2.9.51: users = pořadatelé vybraní při založení (výchozí v administraci žádný); bez users zakladatel (API, starší klienti)
                 'args' => self::editArgs() + ['users' => ['type' => 'array', 'of' => 'ulid', 'max' => 50, 'opt' => true],
                     // 2.9.53: z formuláře v administraci – průvodce nastavením se otevře sám při prvním vstupu pořadatele (import, API bez průvodce)
@@ -95,8 +95,6 @@ final class RacesApi
                     Races::setup($id, $a['events']);
                     $me = Auth::user();
                     $users = isset($a['users']) ? array_values(array_unique($a['users'])) : [$me['id']];
-                    // pořadatel (ne správce), který závod zakládá, zůstává pořadatelem – jinak by k závodu ztratil přístup
-                    if ($me['role'] !== 'admin' && !in_array($me['id'], $users, true)) $users[] = $me['id'];
                     $users = array_values(array_filter($users, fn($u) => (bool)Db::val("SELECT 1 FROM users WHERE id = ? AND active = 1 AND role <> 'coach'", [$u])));
                     foreach ($users as $u) Db::insert('user_races', ['user_id' => $u, 'race_id' => $id]);
                     Audit::log('race.new', $id, ['name' => $a['name'], 'users' => $users], $id);
@@ -144,11 +142,10 @@ final class RacesApi
             ],
             // 2.9.51: smazání závodu (jako 0.21) – pořadatel závodu nebo správce, opsaný název, před smazáním záloha; jen přihlášený uživatel, ne PIN
             'raceDelete' => [
-                'auth' => 'race', 'write' => true,
+                'auth' => 'admin', 'write' => true,   // 2.9.58: jako 0.21 – mazat smí jen správce federace (pořadatel závod archivuje)
                 'args' => ['race_id' => 'ulid', 'confirm' => ['type' => 'string', 'max' => 200]],
                 'ret' => 'null',
                 'run' => function (array $a) {
-                    if (!Auth::user()) throw new ApiError('FORBIDDEN');
                     $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
                     if ((int)$race['external']) throw new ApiError('VALIDATION', 'Závod mimo aplikaci se maže ve Federaci.');
                     if (trim($a['confirm']) !== trim((string)$race['name'])) {
