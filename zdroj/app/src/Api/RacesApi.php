@@ -140,7 +140,7 @@ final class RacesApi
                     return null;
                 },
             ],
-            // 2.9.51: smazání závodu (jako 0.21) – pořadatel závodu nebo správce, opsaný název, před smazáním záloha; jen přihlášený uživatel, ne PIN
+            // 2.9.51: smazání závodu (jako 0.21) – opsaný název, před smazáním záloha; od 2.9.58 jen správce
             'raceDelete' => [
                 'auth' => 'admin', 'write' => true,   // 2.9.58: jako 0.21 – mazat smí jen správce federace (pořadatel závod archivuje)
                 'args' => ['race_id' => 'ulid', 'confirm' => ['type' => 'string', 'max' => 200]],
