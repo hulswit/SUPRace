@@ -39,7 +39,8 @@ export function fedItems(): RailItem[] {
   if (!u) return [];
   const admin = u.role === 'admin';
   const all: [string, string, boolean][] = [
-    ['home', 'overview', true], ['races', 'races', u.role !== 'coach'], ['fed/calendar', 'calendar', admin], ['fed/series', 'series', admin], ['fed/ranking', 'ranking', admin],
+    // 2.9.60: Přehled federace jen správce (pořadateli a rozhodčímu by ukázal totéž co Závody); trenér má v Přehledu svůj účet
+    ['home', 'overview', admin || u.role === 'coach'], ['races', 'races', u.role !== 'coach'], ['fed/calendar', 'calendar', admin], ['fed/series', 'series', admin], ['fed/ranking', 'ranking', admin],
     ['fed/points', 'points', admin], ['persons', 'persons', admin], ['accounts', 'accounts', admin], ['clubs', 'clubs', admin], ['users', 'users', admin], ['org', 'settings', admin], ['ops', 'ops', admin], ['audit', 'audit', admin],
   ];
   return all.filter(x => x[2]).map(([k, icon]) => ({ key: k, href: '#' + k, icon, label: t('n.' + k.replace('fed/', '')) }));

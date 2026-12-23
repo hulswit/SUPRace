@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.60 ✅ Přehled federace v liště jen pro správce (pořadatel a rozhodčí jen Závody)
 - 2.9.59 ✅ průvodce – para závod, štafeta a soutěž klubů zaškrtnutím v kroku Závod
 - 2.9.58 ✅ zakládání a mazání závodů jen správce (jako 0.21)
 - 2.9.57 ✅ smazání závodu jako 0.21 – tlačítko a dialog s opsáním názvu
@@ -106,6 +107,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.60 (23. 12. 2026) – Přehled jen pro správce
+
+Zadání: „Záložka přehled v administraci federace pro pořadatele asi nedává smysl zobrazovat. Nebo tam teoreticky něco uvidí?“
+
+- Pořadateli (a rozhodčímu) Přehled ukazoval jen seznam jeho závodů – totéž co Závody (fedHome je jen pro správce). `fedItems`: `home` jen správce a trenér (trenér má v Přehledu svůj účet); úvodní adresa pořadatele zvýrazní Závody.
+- e2e `j-rozhrani`: pořadatel – v liště jen Závody, bez tlačítka Nový závod.
 
 ## 2.9.59 (23. 12. 2026) – průvodce: para závod, štafeta, soutěž klubů
 

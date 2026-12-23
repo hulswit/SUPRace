@@ -166,3 +166,27 @@ test('platby jako 0.21: QR platba, společná platba, potvrzení, přehled (2.8.
   await expect(page.locator('#printarea .sl-page')).toContainText('Sprint – startovní listina');
   expect(errs).toEqual([]);
 });
+
+test('pořadatel: v liště federace jen Závody, bez Přehledu a bez zakládání závodu (2.9.58, 2.9.60)', async ({ page, browser }) => {
+  await login(page);
+  const api = (fn, args) => page.evaluate(async ([fn, args]) => {
+    const st = await (await fetch('api.php', { method: 'POST', headers: { 'X-Sup': '2', 'Content-Type': 'application/json' }, body: JSON.stringify({ fn: 'status', args: {} }) })).json();
+    const r = await (await fetch('api.php', { method: 'POST', headers: { 'X-Sup': '2', 'Content-Type': 'application/json', 'X-CSRF-Token': st.res.me.csrf }, body: JSON.stringify({ fn, args }) })).json();
+    if (!r.ok) throw new Error(r.error);
+    return r.res;
+  }, [fn, args]);
+  await api('userSave', { email: 'porad-e2e@example.cz', name: 'Pořadatel E2E', role: 'organizer', password: 'Poradatel-heslo-1' });
+  const ctx = await browser.newContext();
+  const q = await ctx.newPage();
+  const errs = watchErrors(q);
+  await q.goto('./administrace');
+  await q.fill('[name=email]', 'porad-e2e@example.cz');
+  await q.fill('[name=password]', 'Poradatel-heslo-1');
+  await q.click('#login [type=submit]');
+  await expect(q.locator('header.topbar')).toBeVisible();
+  await expect(q.locator('nav.rail [data-nav=home]')).toHaveCount(0);
+  await expect(q.locator('nav.rail [data-nav=races]')).toHaveAttribute('aria-current', 'page');
+  await expect(q.locator('#race-add')).toHaveCount(0);
+  expect(errs).toEqual([]);
+  await ctx.close();
+});

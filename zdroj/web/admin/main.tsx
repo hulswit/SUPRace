@@ -37,7 +37,7 @@ function Shell() {
   const r = parts[0];
   const home = admin ? <FedView sub="home" /> : u?.role === 'coach' ? <MeView /> : <RacesView />;
   return (
-    <Frame cur={cur === 'fed/home' ? 'home' : cur} inRace={inRace}>
+    <Frame cur={cur === 'fed/home' ? 'home' : cur === 'home' && !admin && u?.role !== 'coach' ? 'races' : cur} inRace={inRace}>
       {s.warnings.map(w => <div class="banner bad" role="alert">{w}</div>)}
       <LocalBar />
       {inRace ? <RacePage id={parts[1]} tab={parts[2] || 'overview'} sub={parts[3]} />

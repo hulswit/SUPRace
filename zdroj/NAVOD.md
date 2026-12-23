@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.59**:
+Verze **2.9.60**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -104,7 +104,7 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 - **Hledání Ctrl K** (na Macu ⌘K): napište část názvu závodu nebo stránky, šipkami vyberte, Enter otevře.
 - **Lišta vlevo** (na telefonu dole) má dva kontexty:
   - **Správa federace** (správce): Přehled, Závody, Kalendář, Seriály, Ranking, Bodování, Závodníci, Kluby, Uživatelé, Nastavení, Provoz, Záznam změn.
-    Pořadatel vidí Přehled a Závody (jen přiřazené).
+    Pořadatel a rozhodčí vidí jen Závody (přiřazené; od 2.9.60 bez Přehledu, který by ukazoval totéž), trenér Přehled se svým účtem.
   - **Správa závodu** (po otevření závodu): Přehled, Registrace, Sprint, Technical, Long distance, Para, Harmonogram, Štafeta, Soutěž klubů,
     Výsledky, Nastavení. Položka se ukáže, jen když ji závod má (např. Štafeta jen se štafetou, Soutěž klubů jen zapnutá).
     U Registrace je počet přihlášených, tečka upozorňuje na přihlášky ke kontrole.
@@ -995,6 +995,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.59 na 2.9.60:** Pořadatel a rozhodčí nemají v liště administrace položku **Přehled** (zobrazovala totéž co Závody); po přihlášení se otevřou Závody. **Databáze se nemění.**
 
 **Z verze 2.9.58 na 2.9.59:** Průvodce nastavením, krok **Závod**: zaškrtnutím se nastaví **para závod**, **štafeta** a **soutěž klubů** (podrobnosti dál v Nastavení závodu). **Databáze se nemění.**
 
