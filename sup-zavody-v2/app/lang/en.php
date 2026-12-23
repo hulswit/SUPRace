@@ -104,6 +104,7 @@ return [
     'fee.tier_bad' => 'Invalid date.',
     'fee.tier_order' => 'Fee periods must follow each other.',
     'fee.amount_bad' => 'Price list: invalid amount for “{g}”.',
+    'privacy.placeholders' => 'Privacy policy: fill in the details in [*** ***] ({p}), otherwise online registration cannot be turned on.',
     'fee.no_eur' => 'The race has no entry fees in euro (Settings → Entries and fees).',
     'fee.account_bad' => 'Account: enter e.g. 123456789/0800 or an IBAN.',
     'fee.vs_bad' => 'Reference prefix: 1–5 digits.',

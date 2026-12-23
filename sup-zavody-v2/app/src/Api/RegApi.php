@@ -12,6 +12,7 @@ use Sup\Core\Ulid;
 use Sup\Domain\Clubs;
 use Sup\Domain\Fees;
 use Sup\Domain\Persons;
+use Sup\Domain\PrivacyPolicy;
 use Sup\Domain\Races;
 use Sup\Domain\Template;
 
@@ -50,6 +51,18 @@ final class RegApi
     public static function fns(): array
     {
         return [
+            // 2.9.56: výchozí zásady zpracování osobních údajů (jako 0.21) – šablona s doplněnými údaji správce, nebo doplnění údajů do textu
+            'racePrivacyFill' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid', 'text' => ['type' => 'string', 'max' => 20000, 'opt' => true, 'def' => ''],
+                    'gdpr' => ['type' => 'object', 'props' => ['org' => 'string?', 'email' => 'string?', 'term' => 'string?', 'ico' => 'string?', 'addr' => 'string?', 'phone' => 'string?', 'reg' => 'string?']]],
+                'ret' => '{ text: string; missing: string[] }',
+                'run' => function (array $a) {
+                    $r = Db::one('SELECT name FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $txt = PrivacyPolicy::fill($a['text'], (string)$r['name'], $a['gdpr']);
+                    return ['text' => $txt, 'missing' => PrivacyPolicy::placeholders($txt)];
+                },
+            ],
             'raceRegSave' => [
                 'auth' => 'race', 'write' => true,
                 'args' => [
@@ -58,7 +71,7 @@ final class RegApi
                     'reg_until' => ['type' => 'string', 'max' => 16, 'opt' => true, 'def' => ''],
                     'consent_required' => 'bool',
                     'privacy_text' => ['type' => 'string', 'max' => 20000, 'opt' => true, 'def' => ''],
-                    'gdpr' => ['type' => 'object', 'props' => ['org' => 'string?', 'email' => 'string?', 'term' => 'string?', 'policy' => 'string?']],
+                    'gdpr' => ['type' => 'object', 'props' => ['org' => 'string?', 'email' => 'string?', 'term' => 'string?', 'policy' => 'string?', 'ico' => 'string?', 'addr' => 'string?', 'phone' => 'string?', 'reg' => 'string?']],
                     'disc_days' => ['type' => 'array', 'of' => ['type' => 'object', 'props' => ['code' => ['type' => 'string', 'max' => 3], 'day' => ['type' => 'int', 'min' => 1, 'max' => 7]]], 'max' => 7, 'opt' => true],
                     'fees' => ['type' => 'object', 'props' => [
                         'table' => 'any', 'tiers' => ['type' => 'array', 'of' => 'string', 'max' => 6], 'subs' => ['type' => 'array', 'of' => 'string', 'max' => 10],
@@ -81,6 +94,12 @@ final class RegApi
                     $s['consent_required'] = $a['consent_required'];
                     $s['privacy_text'] = $a['privacy_text'];
                     $s['gdpr'] = array_map(fn($v) => trim((string)$v), $a['gdpr']) + (array)($s['gdpr'] ?? []);
+                    // 2.9.56 (jako 0.18.14): s nevyplněnými místy [***…***] v zásadách nejde přihlašovat online
+                    if (PrivacyPolicy::placeholders($s['privacy_text'])) $s['privacy_text'] = PrivacyPolicy::fill($s['privacy_text'], (string)Db::val('SELECT name FROM races WHERE id = ?', [$a['race_id']]), $s['gdpr']);
+                    if ($a['reg_online'] && ($ph = PrivacyPolicy::placeholders($s['privacy_text']))) {
+                        $m = I18n::t('privacy.placeholders', ['p' => implode(', ', array_slice($ph, 0, 3)) . (count($ph) > 3 ? '…' : '')]);
+                        throw new ApiError('VALIDATION', $m, ['privacy_text' => $m]);
+                    }
                     if (isset($a['disc_days'])) {   // 2.9.53: dny disciplín se nastavují ve formuláři závodu; zde jen pro starší klienty
                         $days = [];
                         foreach ($a['disc_days'] as $d) if (in_array($d['code'], $codes, true)) $days[$d['code']] = $d['day'];

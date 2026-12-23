@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Sup\Api\Kernel;
 use Sup\Core\Db;
 use Sup\Domain\Fees;
+use Sup\Domain\PrivacyPolicy;
 
 function pr_race(array $fees = [], array $reg = []): array
 {
@@ -214,5 +215,26 @@ return [
         // závod přes API bez průvodce
         $r4 = Kernel::call('raceCreate', ['name' => 'Bez průvodce', 'date_from' => '2030-08-10', 'status' => 'prep', 'events' => ['S']]);
         T::eq(false, isset(((array)$r4['settings'])['wizard']));
+    },
+    'Výchozí zásady zpracování osobních údajů jako 0.21 (2.9.56)' => function () {
+        T::fresh();
+        $r = pr_race();
+        // šablona s doplněným názvem závodu a údaji správce; nepovinné IČO a telefon se vypustí
+        $x = Kernel::call('racePrivacyFill', ['race_id' => $r['id'], 'gdpr' => ['org' => 'JBC z.s.', 'email' => 'info@jbc.cz']]);
+        T::ok(str_starts_with($x['text'], '# Zásady zpracování osobních údajů'));
+        T::ok(str_contains($x['text'], 'Správcem vašich osobních údajů je JBC z.s., se sídlem [***ADRESA SÍDLA***]'));
+        T::ok(str_contains($x['text'], 'na závod Letní závod'));
+        T::ok(str_contains($x['text'], 'Kontaktní e-mail: info@jbc.cz.'));
+        T::eq(['ADRESA SÍDLA'], $x['missing']);
+        // s nevyplněnými místy nejde online přihlašování zapnout
+        T::err('VALIDATION', fn() => pr_race([], ['privacy_text' => $x['text'], 'gdpr' => ['org' => 'JBC z.s.', 'email' => 'info@jbc.cz']]));
+        // při uložení se místa doplní z údajů správce sama
+        $g = ['org' => 'JBC z.s.', 'email' => 'info@jbc.cz', 'addr' => 'Lipno 1', 'ico' => '123', 'phone' => '+420 777 111 222', 'reg' => 've spolkovém rejstříku u KS Praha', 'term' => '2 roky'];
+        $r2 = pr_race([], ['privacy_text' => PrivacyPolicy::template(), 'gdpr' => $g]);
+        $txt = (string)json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$r2['id']]), true)['privacy_text'];
+        T::eq([], PrivacyPolicy::placeholders($txt));
+        T::ok(str_contains($txt, 'JBC z.s., IČO: 123, se sídlem Lipno 1, zapsaný ve spolkovém rejstříku u KS Praha'));
+        T::ok(str_contains($txt, 'nejdéle však 2 roky od konání'));
+        T::eq('Lipno 1', json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$r2['id']]), true)['gdpr']['addr']);
     },
 ];

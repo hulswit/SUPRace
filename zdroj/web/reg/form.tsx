@@ -254,7 +254,7 @@ export function RegForm({ slug, embedded = false }: { slug: string; embedded?: b
           {errs.consent_publish && <small class="err">{errs.consent_publish}</small>}
           <Check name="consent_photo" label={t('r.c_photo')} checked={f.consent_photo} onChange={v => setF({ ...f, consent_photo: v })} />
           {info.gdpr.org && <p class="small muted">{t('r.controller', { o: [info.gdpr.org, info.gdpr.email].filter(Boolean).join(', ') })}</p>}
-          {info.privacy_text && <details><summary>{t('r.privacy')}</summary><div class="privacy small">{info.privacy_text}</div></details>}
+          {info.privacy_text && <details><summary>{t('r.privacy')}</summary><div class="privacy small">{privacyLines(info.privacy_text)}</div></details>}
         </section>
         <div class="hp" aria-hidden="true"><label>Web<input ref={hp} name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <div><Button type="submit" variant="primary" size="big" busy={busy}>{t(acct && me!.entry && me!.entry.status !== 'cancelled' ? 'r.acct_save' : 'r.submit')}</Button></div>
@@ -263,3 +263,7 @@ export function RegForm({ slug, embedded = false }: { slug: string; embedded?: b
   );
 }
 
+/** 2.9.56: text zásad – řádky začínající # jako nadpisy (výchozí šablona jako 0.21), ostatní beze změny. */
+function privacyLines(txt: string) {
+  return txt.split(/\r?\n/).map(l => /^#{1,6}\s/.test(l) ? <b class="ph">{l.replace(/^#{1,6}\s+/, '')}</b> : <>{l}{'\n'}</>);
+}

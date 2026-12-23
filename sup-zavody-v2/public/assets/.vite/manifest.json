@@ -19,8 +19,8 @@
       "_c-index-Bq_JfE6m.js"
     ]
   },
-  "_c-form-Bveg9pvc.js": {
-    "file": "c-form-Bveg9pvc.js",
+  "_c-form-2Sc4s1d3.js": {
+    "file": "c-form-2Sc4s1d3.js",
     "name": "form",
     "imports": [
       "_c-index-Bq_JfE6m.js",
@@ -123,7 +123,7 @@
     "isEntry": true,
     "imports": [
       "_c-index-Bq_JfE6m.js",
-      "_c-form-Bveg9pvc.js",
+      "_c-form-2Sc4s1d3.js",
       "_c-qrcode-CWKHzRGU.js"
     ]
   },
@@ -185,7 +185,7 @@
       "_c-fq-NRQG-svb.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-videnc-CXnjMxRH.js",
-      "_c-form-Bveg9pvc.js"
+      "_c-form-2Sc4s1d3.js"
     ],
     "css": [
       "web.css"

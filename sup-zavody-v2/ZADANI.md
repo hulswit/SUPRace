@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.56 ✅ výchozí zásady zpracování osobních údajů převzaté z 0.21
 - 2.9.55 ✅ Můj klub – seznam přihlášek sbalený, čtvercové profilové fotky
 - 2.9.54 ✅ účet závodníka na veřejném webu vzhledem jako 0.21 (pás se jménem, záložky, řádky přihlášek)
 - 2.9.53 ✅ startovné v eurech, den disciplín ve formuláři závodu, průvodce při prvním vstupu, čas stojí po ukončení
@@ -102,6 +103,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.56 (23. 12. 2026) – výchozí zásady GDPR jako 0.21
+
+Zadání: „K nastavení závodu převezmi výchozí zásady zpracování osobních údajů ze staré verze.“
+
+- `app/templates/zasady-gdpr.md` (beze změny z 0.21), `Domain\PrivacyPolicy` (template, fill, placeholders – jako 0.21 Race\Privacy).
+- `racePrivacyFill` (auth race): šablona (prázdný text) nebo text s doplněnými místy z údajů správce → `{ text, missing }`.
+- `raceRegSave`: `gdpr` navíc `ico`, `addr`, `phone`, `reg`; místa [***…***] se při uložení doplní z údajů správce; se zbylými místy a zapnutými online přihláškami chyba `privacy.placeholders` (pole `privacy_text`).
+- Nastavení → Přihlášky a startovné (i průvodce): nová pole správce, větší pole zásad, předvyplnění šablonou (bez zásad, přihlášky vypnuté), Vložit výchozí zásady (s potvrzením), Doplnit údaje správce do textu, výpis chybějících míst.
+- Veřejná přihláška: řádky `#` v zásadách jako nadpisy.
+- Testy: PHP „Výchozí zásady…“, e2e `c-prihlasovani` (vložení a doplnění), `b-prevod` (průvodce se sídlem správce).
 
 ## 2.9.55 (23. 12. 2026) – sbalené přihlášky klubu, čtvercové fotky
 

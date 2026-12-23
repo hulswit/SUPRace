@@ -30,6 +30,9 @@ app/
                         Persons (hledání, uložení, shoda, souhlasy), Clubs (norm, aliasy, ensure), Rows (výstupy přes Privacy),
                         ImportV1 (převod z 0.21, mapa ID v1_map pro další etapy),
                         Fees (startovné jako 0.21: ceník, termíny, za disciplínu, na místě, člen, sleva; IBAN, VS, QR SPD/EPC)
+  src/Domain/PrivacyPolicy.php výchozí zásady zpracování osobních údajů (2.9.56, jako 0.21 Race\Privacy): šablona app/templates/zasady-gdpr.md,
+                        doplnění míst [***…***] z údajů správce, kontrola nevyplněných míst před zapnutím online přihlášek
+  app/templates/zasady-gdpr.md šablona výchozích zásad GDPR (převzatá z 0.21)
   src/Domain/Ld.php     long distance: výpočet ze sledu událostí (project: řádky, časy bez čísla, vlny, ukončení, výsledek každé události),
                         pořadí v kategorii, para koeficient, PL podle kategorie prone
   src/Domain/Planner.php plánovač vyřazovacího formátu (převzatý z 0.21 beze změny pravidel)

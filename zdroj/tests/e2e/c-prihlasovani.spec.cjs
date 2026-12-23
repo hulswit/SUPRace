@@ -35,6 +35,15 @@ test('nastavení přihlašování a ceníku', async ({ page }) => {
   await expect(page.getByTestId('toast')).toContainText('Uloženo');
   await page.click('[data-set=reg]');
   await expect(page.locator('#reg-form [name=day_L]')).toHaveCount(0);
+  // 2.9.56: výchozí zásady jako v 0.21 (závod má přihlášky zapnuté, proto se nepředvyplnily) – vložit tlačítkem, údaje správce doplnit
+  await expect(page.locator('#reg-form [name=privacy_text]')).toHaveValue('');
+  await page.click('#priv-def');
+  await expect(page.locator('#reg-form [name=privacy_text]')).toHaveValue(/Správcem vašich osobních údajů je \[\*\*\*NÁZEV POŘADATELE/);
+  await page.fill('#reg-form [name=gdpr_org]', 'JBC SUP & SURF z.s.');
+  await page.fill('#reg-form [name=gdpr_addr]', 'Lipno 1');
+  await page.click('#priv-fill');
+  await expect(page.locator('#reg-form [name=privacy_text]')).toHaveValue(/Správcem vašich osobních údajů je JBC SUP & SURF z\.s\., se sídlem Lipno 1/);
+  await expect(page.locator('#priv-missing')).toContainText('e-mail@organizatora.cz');
   await page.check('#reg-form [name=reg_online]');
   await page.check('#reg-form [name=consent_required]');
   await page.fill('#reg-form [name=gdpr_org]', 'JBC SUP & SURF z.s.');

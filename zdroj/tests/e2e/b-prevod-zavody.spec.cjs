@@ -220,6 +220,7 @@ test('průvodce nastavením nového závodu (2.8.15)', async ({ page }) => {
   await page.check('[name=reg_online]');
   await page.fill('[name=gdpr_org]', 'Klub Lipno');
   await page.fill('[name=gdpr_email]', 'info@lipno.cz');
+  await page.fill('[name=gdpr_addr]', 'Lipno nad Vltavou 1');   // 2.9.56: výchozí zásady – sídlo správce (ostatní místa se doplní samy)
   await page.click('#reg-save');
   await expect(step).toHaveAttribute('data-step', 'done');
   await expect(page.locator('#wz-miss')).toContainText('Startovné');

@@ -10,3 +10,5 @@
 .langsw { font: inherit; font-size: .85rem; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 #reg-as { margin-bottom: var(--gap); }
 .regemb { max-width: 760px; margin: 0; padding: 0; }
+.privacy .ph { display: block; margin: 8px 0 2px; }
+.privacy .ph:first-child { margin-top: 0; font-size: 1.05em; }

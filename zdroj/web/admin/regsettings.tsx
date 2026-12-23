@@ -1,12 +1,16 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { call } from '../shared/api';
 import { addTexts, t } from '../shared/i18n';
-import { Button, Check, Field, fieldErrors, Select, TextArea, toast, toastErr } from '../shared/ui';
+import { ask, Button, Check, Field, fieldErrors, Select, toast, toastErr } from '../shared/ui';
 import { type Race } from './races';
 
 addTexts({
   'rs.title': 'Přihlašování', 'rs.online': 'Online přihláška na webu', 'rs.online_hint': 'Formulář je otevřený, když je stav závodu „Přihlášky“ a nevypršela uzávěrka.',
   'rs.until': 'Uzávěrka online přihlášek', 'rs.consent_req': 'Souhlas se zveřejněním jména je povinný', 'rs.privacy': 'Zásady zpracování osobních údajů (zobrazí se ve formuláři)',
+  'rs.gdpr_ico': 'IČO správce', 'rs.gdpr_addr': 'Sídlo správce', 'rs.gdpr_phone': 'Telefon správce', 'rs.gdpr_reg': 'Zápis v rejstříku', 'rs.gdpr_reg_ph': 've spolkovém rejstříku u … pod sp. zn. …',
+  'rs.priv_def': 'Vložit výchozí zásady', 'rs.priv_fill': 'Doplnit údaje správce do textu', 'rs.priv_def_q': 'Nahradit současný text zásad výchozí šablonou? Vaše úpravy se ztratí (do uložení je vrátí opuštění stránky bez uložení).',
+  'rs.priv_prefilled': 'Předvyplněné výchozí zásady – upravte je pro svůj závod a uložte.', 'rs.priv_hint': 'Údaje v [*** ***] nahraďte skutečnými (doplní se samy z údajů správce výše) a odstraňte, co se vašeho závodu netýká (např. velikost trička, čip, krizový kontakt). Dokud text obsahuje [*** ***], nejde zapnout online přihlašování. Řádky začínající # se na webu zobrazí jako nadpis.',
+  'rs.priv_missing': 'Zbývá doplnit: {p}',
   'rs.gdpr_org': 'Správce údajů (organizace)', 'rs.gdpr_email': 'Kontakt správce (e-mail)', 'rs.gdpr_term': 'Doba uchování', 'rs.gdpr_policy': 'Kde jsou zásady k dispozici',
   'rs.link': 'Odkaz na přihlášku', 'rs.copy': 'Kopírovat', 'rs.copied': 'Odkaz zkopírován.',
   'rs.days': 'Den konání disciplín', 'rs.day': '{n}. den', 'rs.fees': 'Startovné a platba',
@@ -22,6 +26,10 @@ addTexts({
 }, {
   'rs.title': 'Registration', 'rs.online': 'Online entry form on the web', 'rs.online_hint': 'The form is open while the race status is “Registration” and the deadline has not passed.',
   'rs.until': 'Online registration deadline', 'rs.consent_req': 'Consent to publishing the name is required', 'rs.privacy': 'Privacy policy (shown in the form)',
+  'rs.gdpr_ico': 'Controller company ID', 'rs.gdpr_addr': 'Controller address', 'rs.gdpr_phone': 'Controller phone', 'rs.gdpr_reg': 'Registry entry', 'rs.gdpr_reg_ph': 'in the register of associations at … file no. …',
+  'rs.priv_def': 'Insert default policy', 'rs.priv_fill': 'Fill controller details into the text', 'rs.priv_def_q': 'Replace the current policy text with the default template? Your edits will be lost (until you save, leaving the page without saving keeps them).',
+  'rs.priv_prefilled': 'Default policy prefilled – adjust it for your race and save.', 'rs.priv_hint': 'Replace the details in [*** ***] with real ones (they are filled from the controller details above) and remove what does not apply to your race. While the text contains [*** ***], online registration cannot be turned on. Lines starting with # are shown as headings on the web.',
+  'rs.priv_missing': 'Still to fill in: {p}',
   'rs.gdpr_org': 'Data controller (organisation)', 'rs.gdpr_email': 'Controller contact (e-mail)', 'rs.gdpr_term': 'Retention period', 'rs.gdpr_policy': 'Where the policy is available',
   'rs.link': 'Entry form link', 'rs.copy': 'Copy', 'rs.copied': 'Link copied.',
   'rs.days': 'Event day', 'rs.day': 'day {n}', 'rs.fees': 'Fees and payment',
@@ -62,7 +70,22 @@ export function RegSettings({ race, onSaved, part, saveLabel }: { race: Race; on
   const days = Math.max(1, Math.round((new Date((race.date_to || race.date_from) + 'T12:00').getTime() - new Date(race.date_from + 'T12:00').getTime()) / 864e5) + 1);
   const evs = race.events.filter(e => e.code !== 'R');
   const [reg, setReg] = useState({ online: !!s.reg_online, until: s.reg_until ?? '', consent: !!s.consent_required, privacy: s.privacy_text ?? '',
-    org: s.gdpr?.org ?? '', email: s.gdpr?.email ?? '', term: s.gdpr?.term ?? '', policy: s.gdpr?.policy ?? '' });
+    org: s.gdpr?.org ?? '', email: s.gdpr?.email ?? '', term: s.gdpr?.term ?? '', policy: s.gdpr?.policy ?? '',
+    ico: s.gdpr?.ico ?? '', addr: s.gdpr?.addr ?? '', phone: s.gdpr?.phone ?? '', rej: s.gdpr?.reg ?? '' });
+  // 2.9.56: výchozí zásady zpracování osobních údajů jako 0.21 – prázdný text se předvyplní šablonou (dokud nejsou online přihlášky zapnuté)
+  const [prefilled, setPrefilled] = useState(false);
+  const [missing, setMissing] = useState<string[]>([]);
+  const gd = () => ({ org: reg.org, email: reg.email, term: reg.term, ico: reg.ico, addr: reg.addr, phone: reg.phone, reg: reg.rej });
+  const privFill = (text: string) => call('racePrivacyFill', { race_id: race.id, text, gdpr: gd() });
+  useEffect(() => {
+    if (part === 'fees' || (s.privacy_text ?? '').trim() || s.reg_online) return;
+    privFill('').then(x => { setReg(r => r.privacy.trim() ? r : { ...r, privacy: x.text }); setPrefilled(true); setMissing(x.missing); }).catch(() => {});
+  }, [race.id]);
+  const privDefault = async () => {
+    if (reg.privacy.trim() && !await ask(t('rs.priv_def_q'), { danger: true, ok: t('rs.priv_def') })) return;
+    try { const x = await privFill(''); setReg({ ...reg, privacy: x.text }); setMissing(x.missing); } catch (e) { toastErr(e); }
+  };
+  const privComplete = async () => { try { const x = await privFill(reg.privacy); setReg({ ...reg, privacy: x.text }); setMissing(x.missing); } catch (e) { toastErr(e); } };
   const dd: Record<string, number> = Object.fromEntries(evs.map(e => [e.code, s.disc_days?.[e.code] ?? 1]));   // 2.9.53: nastavuje se ve formuláři závodu
   const [tiers, setTiers] = useState<string[]>(f0.tiers ?? []);
   const [subs, setSubs] = useState<string[]>(f0.subs ?? []);
@@ -115,7 +138,7 @@ export function RegSettings({ race, onSaved, part, saveLabel }: { race: Race; on
     try {
       await call('raceRegSave', {
         race_id: race.id, reg_online: reg.online, reg_until: reg.until, consent_required: reg.consent, privacy_text: reg.privacy,
-        gdpr: { org: reg.org, email: reg.email, term: reg.term, policy: reg.policy },
+        gdpr: { ...gd(), policy: reg.policy },
         fees: { table, tiers: tiers.filter(Boolean), subs, per, member: Number(pay.member) || 0, onsite: Number(pay.onsite) || 0, default_pay: pay.default_pay as 'cash' | 'online',
           account: pay.account, iban_intl: pay.iban_intl, swift: pay.swift, recipient: pay.recipient, msg: pay.msg, vs_prefix: pay.vs_prefix, due: pay.due,
           eur: { on: eur.on, table: etable, member: Number(eur.member) || 0, onsite: Number(eur.onsite) || 0, account: eur.account, swift: eur.swift } },
@@ -144,7 +167,21 @@ export function RegSettings({ race, onSaved, part, saveLabel }: { race: Race; on
           <Field label={t('rs.gdpr_term')} name="gdpr_term" value={reg.term} onInput={v => setReg({ ...reg, term: v })} />
           <Field label={t('rs.gdpr_policy')} name="gdpr_policy" value={reg.policy} onInput={v => setReg({ ...reg, policy: v })} />
         </div>
-        <TextArea label={t('rs.privacy')} name="privacy_text" value={reg.privacy} onInput={v => setReg({ ...reg, privacy: v })} rows={4} />
+        <div class="grid2">
+          <Field label={t('rs.gdpr_ico')} name="gdpr_ico" value={reg.ico} onInput={v => setReg({ ...reg, ico: v })} />
+          <Field label={t('rs.gdpr_addr')} name="gdpr_addr" value={reg.addr} onInput={v => setReg({ ...reg, addr: v })} />
+          <Field label={t('rs.gdpr_phone')} name="gdpr_phone" value={reg.phone} onInput={v => setReg({ ...reg, phone: v })} />
+          <Field label={t('rs.gdpr_reg')} name="gdpr_reg" value={reg.rej} placeholder={t('rs.gdpr_reg_ph')} onInput={v => setReg({ ...reg, rej: v })} />
+        </div>
+        <div class="stack" id="rs-priv" style={{ gap: '6px' }}>
+          <div class="row"><b class="small grow">{t('rs.privacy')}</b>
+            {/\[\*{3}/.test(reg.privacy) && <Button size="small" onClick={privComplete} id="priv-fill">{t('rs.priv_fill')}</Button>}
+            <Button size="small" onClick={privDefault} id="priv-def">{t('rs.priv_def')}</Button></div>
+          <textarea name="privacy_text" aria-label={t('rs.privacy')} rows={14} maxLength={20000} value={reg.privacy} onInput={e => setReg({ ...reg, privacy: (e.target as HTMLTextAreaElement).value })} />
+          {errs.privacy_text && <small class="err">{errs.privacy_text}</small>}
+          {missing.length > 0 && /\[\*{3}/.test(reg.privacy) && <small class="warn-text" id="priv-missing">{t('rs.priv_missing', { p: missing.join(', ') })}</small>}
+          <small class="muted" id="priv-hint">{prefilled && <b>{t('rs.priv_prefilled')} </b>}{t('rs.priv_hint')}</small>
+        </div>
       </section>}
 
       {part !== 'reg' && <section class="card stack" id="fees">

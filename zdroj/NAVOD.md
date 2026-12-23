@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.55**:
+Verze **2.9.56**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -341,8 +341,12 @@ Pravidla jsou převzatá z 0.21 beze změny.
   Odkaz `…/prihlaska.php?z=<adresa-závodu>` je tu ke zkopírování; s `&lang=en` se otevře anglicky.
 - **Souhlasy a zásady:**
   - **Souhlas se zveřejněním jména:** může být povinný.
-  - **Zásady:** text zásad zpracování osobních údajů se ve formuláři rozbalí.
-  - **Správce údajů:** organizace, kontakt, doba uchování a místo, kde jsou zásady k dispozici.
+  - **Zásady:** text zásad zpracování osobních údajů se ve formuláři rozbalí (řádky začínající # jako nadpisy).
+  - **Správce údajů:** organizace, kontakt, doba uchování, místo, kde jsou zásady k dispozici, a od 2.9.56 IČO, sídlo, telefon a zápis v rejstříku.
+  - **Výchozí zásady** (od 2.9.56, jako 0.21): u závodu bez zásad a s vypnutými online přihláškami se text předvyplní šablonou; jinak ji vloží
+    tlačítko **Vložit výchozí zásady**. Místa v [*** ***] se doplní z údajů správce (tlačítkem **Doplnit údaje správce do textu** a znovu při uložení);
+    nevyplněné IČO, telefon a zápis v rejstříku se z věty vypustí. Co se závodu netýká (velikost trička, čip, krizový kontakt), smažte.
+    **Dokud text obsahuje [*** ***], nejde zapnout online přihlašování** (aplikace vypíše, co chybí).
 - **Den konání disciplín** (od 2.9.53 v **Nastavení → Závod** pod disciplínami a v prvním kroku průvodce): u vícedenního závodu podle něj počítá ceník počet dnů.
 - **Startovné** (stejná pravidla jako v 0.21):
   - **Ceník:** řádek = kategorie (Děti, Open, Sport, ParaSup) a vybrané věkové podkategorie (Junior, Master 40+ …).
@@ -986,6 +990,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.55 na 2.9.56:** **Výchozí zásady zpracování osobních údajů jako v 0.21** (Nastavení → Přihlášky a startovné, i krok Přihlášky v průvodci): šablona s doplněním údajů správce (nová pole IČO, sídlo, telefon, zápis v rejstříku), tlačítka Vložit výchozí zásady a Doplnit údaje správce; s nevyplněnými místy [*** ***] nejde zapnout online přihlašování. Na webu se nadpisy zásad zobrazí tučně. Nový soubor `app/templates/zasady-gdpr.md`. **Databáze se nemění.**
 
 **Z verze 2.9.54 na 2.9.55:** Můj klub (i odkaz pro klub): u závodů, kde má klub přihlášky, je jejich seznam **sbalený** (rozbalí se klepnutím). Profilové fotky na veřejném webu (účet, profil, hledání závodníků, výřez fotky) jsou **čtvercové** jako v 0.21. Průvodce nastavením se po „Stát se pořadatelem“ otevře hned (dřív nahodile později). **Databáze se nemění.**
 
