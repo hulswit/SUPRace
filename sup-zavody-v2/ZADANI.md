@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.66 ✅ detail závodníka vpravo v Registraci
 - 2.9.65 ✅ stálá startovní čísla a vlastní čísla s rozsahy sad
 - 2.9.64 ✅ registrace ovladatelná klávesnicí
 - 2.9.63 ✅ přidání závodníka v registraci s propojením na databázi jako v 0.21, hlavička veřejného profilu jako v 0.21
@@ -112,6 +113,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.66 (23. 12. 2026) – detail závodníka v Registraci
+
+Zadání: „V registraci přidej detail závodníka vpravo jako ve staré verzi“
+
+- Jako 0.21 (race.js showDetail): na okně od 1100 px klepnutí na řádek otevře panel vpravo (sticky), tabulka skryje podkategorii, ročník, stát a startovné.
+- Panel: číslo v barvě sady, jméno, klub · kategorie · podkategorie, štítky (stav, platba, zdroj, člen), upozornění na neplatné číslo, ročník s věkem, disciplíny, stát, stálé číslo, startovné (VS, úhrada, datum), e-mail, telefon, souhlasy, přihlášen (#pořadí), tým, poznámka.
+- Akce: Upravit, Zaplaceno / Zrušit platbu, QR platba, Potvrzení (A4), Odhlásit / Obnovit; správce bez přiřazení jen čte.
+- Dvojklik (na řádek z prvního klepnutí) nebo Enter = karta, šipky přepínají závodníka v panelu, Esc zavře; na úzkém okně klepnutí = karta jako dosud.
+- Databáze se nemění.
 
 ## 2.9.65 (23. 12. 2026) – stálá startovní čísla, vlastní čísla
 

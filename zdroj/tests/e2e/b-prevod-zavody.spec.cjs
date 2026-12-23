@@ -89,6 +89,20 @@ test('závod: přihlášky – hledání, filtr, nová, číslo, odhlášení, n
   await expect(page.locator('#entries tr.kcur')).toHaveAttribute('data-k', '1');
   await page.keyboard.press('Escape');
   await expect(page.locator('#entries tr.kcur')).toHaveCount(0);
+  // 2.9.66: klepnutí na řádek = detail vpravo (jako 0.21), šipky přepínají, Upravit otevře kartu, Esc zavře
+  await page.locator('#entries tr', { hasText: 'Adámek' }).click();
+  await expect(page.locator('#en-det #ed-name')).toHaveText(/Adámek/);
+  await expect(page.locator('#en-det')).toContainText('1990');
+  await expect(page.locator('#en-lay')).toHaveClass(/open/);
+  const first = await page.locator('#en-det #ed-name').textContent();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#en-det #ed-name')).not.toHaveText(first);
+  await page.click('#ed-edit');
+  await expect(page.locator('#entry-form')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#entry-form')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#en-det')).toHaveCount(0);
 
   // nová přihláška (2.9.63 jako 0.21): zvláštní pole hledání v databázi; přihlášená osoba je označená a otevře svou přihlášku
   await page.click('#en-add');
@@ -130,11 +144,11 @@ test('závod: přihlášky – hledání, filtr, nová, číslo, odhlášení, n
   if (process.env.SHOT) await page.screenshot({ path: '/home/claude/out/v2-entries.png', fullPage: true });
 
   // odhlášení a obnovení
-  await row.click();
+  await row.dblclick();
   await page.click('#en-cancel');
   await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(2);
   await page.click('#q-cancelled');
-  await page.locator('#entries tr', { hasText: 'Zelená' }).click();
+  await page.locator('#entries tr', { hasText: 'Zelená' }).dblclick();
   await page.click('#en-restore');
   await page.click('#q-all');
   await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(3);
@@ -188,7 +202,7 @@ test('stálá a vlastní startovní čísla (2.9.65)', async ({ page }) => {
   const adam = page.locator('#entries tr', { hasText: 'Adámek' });
   await expect(adam.locator('[data-bibwarn]')).toHaveAttribute('title', /12/);
   await expect(page.locator('#q-badbib')).toContainText('1');
-  await adam.click();
+  await adam.dblclick();
   await expect(page.locator('#perm-info')).toContainText('12');
   await page.fill('#entry-form [name=bib]', '12');
   await page.click('#entry-form [type=submit]');
@@ -214,7 +228,7 @@ test('stálá a vlastní startovní čísla (2.9.65)', async ({ page }) => {
   await page.click('#bibs-save');
   await expect(page.getByTestId('toast')).toContainText('Uloženo');
   await page.click('[data-nav=entries]');
-  await page.locator('#entries tr', { hasText: 'Adámek' }).click();
+  await page.locator('#entries tr', { hasText: 'Adámek' }).dblclick();
   await page.check('#entry-form [name=perm_off]');
   await page.fill('#entry-form [name=bib]', '5');
   await page.click('#entry-form [type=submit]');

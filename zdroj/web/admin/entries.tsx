@@ -30,7 +30,10 @@ addTexts({
   'rg.title': 'Registrace', 'rg.v_list': 'Přihlášky', 'rg.v_pay': 'Platby', 'rg.entered': 'přihlášených', 'rg.check': 'ke kontrole', 'rg.unpaid': 'nezaplaceno', 'rg.nobib': 'bez čísla',
   'rg.nocons': 'bez souhlasu se zveřejněním', 'rg.cancelled': 'odhlášených', 'rg.club_all': 'Všechny kluby', 'rg.sort': 'Řadit', 'rg.s_bib': 'Řadit: číslo', 'rg.s_name': 'Řadit: jméno',
   'rg.s_club': 'Řadit: klub', 'rg.s_new': 'Řadit: nejnovější', 'rg.group': 'Seskupit do kategorií', 'rg.g_all': 'Muži i ženy', 'rg.g_M': 'Muži', 'rg.g_F': 'Ženy', 'rg.sub': 'Podkat.',
-  'rg.nat': 'Stát', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': '↑ ↓ pohyb · Enter otevřít · mezerník vybrat · / hledat · Esc zrušit',
+  'rg.nat': 'Stát', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít',
+  'ed.title': 'Detail závodníka', 'ed.close': 'Zavřít detail (Esc)', 'ed.noclub': 'bez klubu', 'ed.price': 'cena?', 'ed.member': 'člen', 'ed.age': '{n} let', 'ed.perm': 'Stálé číslo', 'ed.perm_off': 'jiné číslo pro tento závod',
+  'ed.consents': 'Souhlasy', 'ed.c_pub': 'zveřejnění jména', 'ed.c_gdpr': 'zpracování údajů', 'ed.c_photo': 'fotka', 'ed.entered': 'Přihlášen', 'ed.edit': 'Upravit', 'ed.unpay': 'Zrušit platbu', 'ed.rcpt': 'Potvrzení',
+  'ed.hint': 'Dvojklik na řádek nebo Enter otevře kartu přímo, šipky přepínají závodníky, Esc zavře panel.',
   'pay.due': 'Předepsáno', 'pay.n': '{n} závodníků', 'pay.paid': 'Zaplaceno', 'pay.how': 'převodem {o} · hotově {c}{k}', 'pay.unpaid': 'Nezaplaceno', 'pay.unpaid_n': '{n} závodníků',
   'pay.free': 'Osvobozeno', 'pay.free_s': 'startovné 0', 'pay.search': 'Hledat jméno, VS…', 'pay.st_all': 'Vše', 'pay.st_yes': 'Zaplacené', 'pay.st_no': 'Nezaplacené',
   'pay.m_all': 'Každý způsob', 'pay.m_online': 'převodem', 'pay.m_cash': 'hotově', 'pay.m_none': 'neuvedeno', 'pay.h_transfer': 'převodem', 'pay.h_cash': 'hotově', 'pay.h_card': 'kartou', 'pay.paid_how': 'Uhrazeno', 'pay.planned': 'Zvolený způsob', 'pay.how_all': 'Každá úhrada', 'pay.b_transfer': 'Převodem', 'pay.b_cash': 'Hotově', 'pay.who': 'Závodník', 'pay.fee': 'Startovné', 'pay.method': 'Způsob',
@@ -39,7 +42,10 @@ addTexts({
   'rg.title': 'Registration', 'rg.v_list': 'Entries', 'rg.v_pay': 'Payments', 'rg.entered': 'entered', 'rg.check': 'to check', 'rg.unpaid': 'unpaid', 'rg.nobib': 'no bib',
   'rg.nocons': 'no consent to publish', 'rg.cancelled': 'cancelled', 'rg.club_all': 'All clubs', 'rg.sort': 'Sort', 'rg.s_bib': 'Sort: bib', 'rg.s_name': 'Sort: name',
   'rg.s_club': 'Sort: club', 'rg.s_new': 'Sort: newest', 'rg.group': 'Group by category', 'rg.g_all': 'Men and women', 'rg.g_M': 'Men', 'rg.g_F': 'Women', 'rg.sub': 'Subcat.',
-  'rg.nat': 'Country', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': '↑ ↓ move · Enter open · Space select · / search · Esc clear',
+  'rg.nat': 'Country', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close',
+  'ed.title': 'Athlete details', 'ed.close': 'Close details (Esc)', 'ed.noclub': 'no club', 'ed.price': 'price?', 'ed.member': 'member', 'ed.age': '{n} years', 'ed.perm': 'Permanent number', 'ed.perm_off': 'different number for this race',
+  'ed.consents': 'Consents', 'ed.c_pub': 'publishing name', 'ed.c_gdpr': 'data processing', 'ed.c_photo': 'photo', 'ed.entered': 'Entered', 'ed.edit': 'Edit', 'ed.unpay': 'Cancel payment', 'ed.rcpt': 'Receipt',
+  'ed.hint': 'Double-click a row or press Enter to open the card, arrows switch athletes, Esc closes the panel.',
   'pay.due': 'Due', 'pay.n': '{n} competitors', 'pay.paid': 'Paid', 'pay.how': 'transfer {o} · cash {c}{k}', 'pay.unpaid': 'Unpaid', 'pay.unpaid_n': '{n} competitors',
   'pay.free': 'Exempt', 'pay.free_s': 'fee 0', 'pay.search': 'Search name, ref…', 'pay.st_all': 'All', 'pay.st_yes': 'Paid', 'pay.st_no': 'Unpaid',
   'pay.m_all': 'Any method', 'pay.m_online': 'transfer', 'pay.m_cash': 'cash', 'pay.m_none': 'not set', 'pay.h_transfer': 'by transfer', 'pay.h_cash': 'in cash', 'pay.h_card': 'by card', 'pay.paid_how': 'Paid', 'pay.planned': 'Chosen method', 'pay.how_all': 'Any payment', 'pay.b_transfer': 'Transfer', 'pay.b_cash': 'Cash', 'pay.who': 'Competitor', 'pay.fee': 'Fee', 'pay.method': 'Method',
@@ -158,6 +164,7 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
   // 2.9.64: ovládání tabulky klávesnicí – šipky posouvají zvýrazněný řádek, Enter otevře přihlášku, mezerník zaškrtne, / hledání, Esc zruší
   const flat = useMemo(() => sections.flatMap(x => x.rows), [sections]);
   const [cur, setCur] = useState(-1);
+  const [det, setDet] = useState(false);   // 2.9.66: panel s detailem závodníka vpravo (jako 0.21)
   const curRef = useRef(-1); curRef.current = cur;
   useEffect(() => { if (cur >= flat.length) setCur(flat.length ? flat.length - 1 : -1); }, [flat.length]);
   useEffect(() => {
@@ -190,7 +197,7 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
         case 'Enter': if (c >= 0 && flat[c] && !ro) { ev.preventDefault(); setEdit(flat[c]); } break;
         case ' ': if (c >= 0 && flat[c] && !ro) { ev.preventDefault(); toggleOne(flat[c].id); } break;
         case '/': ev.preventDefault(); document.getElementById('en-q')?.focus(); break;
-        case 'Escape': if (c >= 0) { ev.preventDefault(); curRef.current = -1; setCur(-1); } break;
+        case 'Escape': if (c >= 0 || det) { ev.preventDefault(); curRef.current = -1; setCur(-1); setDet(false); } break;
       }
     };
   }
@@ -212,6 +219,7 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
         <Stat n={counts.nocons} label={t('rg.nocons')} on={quick === 'nocons'} onClick={() => tog('nocons')} id="q-nocons" />
         {counts.cancelled > 0 && <Stat n={counts.cancelled} label={t('rg.cancelled')} on={quick === 'cancelled'} onClick={() => tog('cancelled')} id="q-cancelled" />}
       </div>
+      <div class={'reglay' + (det && cur >= 0 && flat[cur] ? ' open' : '')} id="en-lay">
       <div class="card stack">
         <div class="toolbar">
           <label class="field grow"><span class="sr-only">{t('en.search')}</span>
@@ -250,9 +258,9 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
         {rows && !list.length && <p class="muted">{t('en.none')}</p>}
         {list.length > 0 && (
           <div class="tablewrap">
-            <table class="table reg" id="entries">
+            <table class="table reg" id="entries" onDblClick={ev => { if (ro || (ev.target as HTMLElement).closest('input')) return; const x = flat[curRef.current]; if (x) setEdit(x); }}>
               <thead><tr>{!ro && <th><input type="checkbox" aria-label={t('en.sel_all')} checked={allSel} onChange={toggleAll} id="en-all" /></th>}<th class="num">{t('en.bib')}</th><th>{t('en.name')}</th>
-                <th>{t('rg.sub')}</th><th class="num hide-s">{t('en.year')}</th><th>{t('en.events')}</th><th class="hide-s">{t('rg.nat')}</th><th>{t('en.status')}</th>{!ro && <th class="num">{t('en.fee')}</th>}</tr></thead>
+                <th class="hide-det">{t('rg.sub')}</th><th class="num hide-s hide-det">{t('en.year')}</th><th>{t('en.events')}</th><th class="hide-s hide-det">{t('rg.nat')}</th><th>{t('en.status')}</th>{!ro && <th class="num hide-det">{t('en.fee')}</th>}</tr></thead>
               {sections.map(sec => (
                 <tbody>
                   {sec.name && <tr class="grp"><td colSpan={ro ? 7 : 9}><span class="swatch-s" style={{ background: sec.color || 'transparent' }} /> {sec.name} <small>{sec.rows.length}</small></td></tr>}
@@ -260,17 +268,18 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
                     const c = e.category_id ? cats[e.category_id] : null;
                     const k = flat.indexOf(e);
                     return (
-                      <tr key={e.id} data-k={k} aria-selected={k === cur || undefined} class={(ro ? '' : 'click') + (e.status === 'cancelled' ? ' off' : '') + (k === cur ? ' kcur' : '')} onClick={() => { setCur(k); if (!ro) setEdit(e); }}>
+                      <tr key={e.id} data-k={k} aria-selected={k === cur || undefined} class={(ro ? '' : 'click') + (e.status === 'cancelled' ? ' off' : '') + (k === cur ? ' kcur' : '')} onClick={ev => { if (ev.detail > 1) return; curRef.current = k; setCur(k); if (wide()) setDet(true); else if (!ro) setEdit(e); }}
+>
                         {!ro && <td onClick={ev => ev.stopPropagation()}><input type="checkbox" aria-label={e.person.last_name} checked={sel.has(e.id)} onChange={() => toggleOne(e.id)} /></td>}
                         <td class="num nowrap"><Bib n={e.bib} color={e.group_id ? groups[e.group_id]?.color : null} />{e.bib_warn && <span class="bibwarn" title={e.bib_warn} aria-label={e.bib_warn} data-bibwarn>⚠</span>}</td>
                         <td><b>{e.person.last_name} {e.person.first_name}</b><div class="small muted">{e.person.club || '—'}{!grouped && c ? ' · ' + catName(c) : ''}</div></td>
-                        <td>{c && <SubBadge sub={subOf(c.code, e.person.birth_year, year)} />}</td>
-                        <td class="num mono hide-s">{e.person.birth_year}</td>
+                        <td class="hide-det">{c && <SubBadge sub={subOf(c.code, e.person.birth_year, year)} />}</td>
+                        <td class="num mono hide-s hide-det">{e.person.birth_year}</td>
                         <td><DiscChips codes={e.events} /></td>
-                        <td class="small hide-s nowrap">{e.person.nation && <><Flag code={e.person.nation} /> {e.person.nation}</>}</td>
+                        <td class="small hide-s hide-det nowrap">{e.person.nation && <><Flag code={e.person.nation} /> {e.person.nation}</>}</td>
                         <td><EntryStatus status={e.status} />
                           {!e.consent_publish && <span class="muted small" title={t('rg.nocons')}> ⊘</span>}</td>
-                        {!ro && <td class="num nowrap mono" title={e.fee.text}>{e.fee.missing ? <Badge kind="warn">?</Badge> : (e.fee.amount ?? 0) === 0 ? <span class="muted">{t('rg.free')}</span>
+                        {!ro && <td class="num nowrap mono hide-det" title={e.fee.text}>{e.fee.missing ? <Badge kind="warn">?</Badge> : (e.fee.amount ?? 0) === 0 ? <span class="muted">{t('rg.free')}</span>
                           : <>{money(e.fee.amount ?? 0, e.fee.cur)} {e.paid ? <span class="paidok" aria-label={t('pay.paid')}>✓</span> : <span class="paidno" aria-hidden="true">•</span>}</>}</td>}
                       </tr>);
                   })}
@@ -280,6 +289,8 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
           </div>
         )}
       </div>
+      {det && cur >= 0 && flat[cur] && <EntryDetail race={race} e={flat[cur]} rows={all} ro={ro} onEdit={() => setEdit(flat[cur])} onClose={() => { setDet(false); setCur(-1); }} reload={reload} />}
+      </div>
       {!ro && edit && <EntrySheet race={race} entry={edit === 'new' ? null : edit} clubs={clubs} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
       {sl && rows && <StartListSheet race={race} rows={rows} filtered={list} noPay={ro} onClose={() => setSl(false)} />}
       {tool === 'bulk' && <BulkSheet race={race} onClose={() => setTool('')} reload={reload} />}
@@ -287,6 +298,67 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
       {tool === 'edit' && <EditSheet race={race} ids={[...sel]} clubs={clubNames} onClose={() => setTool('')} reload={() => { setSel(new Set()); reload(); }} />}
       {tool === 'nums' && <ByNumbersSheet list={list} onClose={() => setTool('')} onPick={ids => { setSel(new Set(ids)); setTool(''); }} />}
     </div>
+  );
+}
+
+/** 2.9.66: široké okno – klepnutí na řádek otevře detail vpravo (jako 0.21), jinak rovnou kartu přihlášky. */
+const wide = () => window.matchMedia('(min-width: 1100px)').matches;
+const SRC: Record<string, [string, string]> = { admin: ['pořadatel', 'organiser'], web: ['web', 'web'], bulk: ['hromadně', 'bulk'], club: ['klub', 'club'], racer: ['účet závodníka', 'athlete account'],
+  link: ['odkaz klubu', 'club link'], import: ['převod', 'import'], offline: ['notebook', 'laptop'], file: ['soubor', 'file'] };
+
+/** Detail závodníka v Registraci (panel vpravo, jako 0.21): údaje, kontakty, startovné, souhlasy, rychlé akce. */
+function EntryDetail({ race, e, rows, ro, onEdit, onClose, reload }: { race: Race; e: Entry; rows: Entry[]; ro: boolean; onEdit: () => void; onClose: () => void; reload: () => void }) {
+  const [qr, setQr] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const p = e.person;
+  const c = race.categories.find(x => x.id === e.category_id);
+  const g = race.groups.find(x => x.id === e.group_id);
+  const year = raceYear(race);
+  const sub = c ? subOf(c.code, p.birth_year, year) : '';
+  const fee = e.fee.amount ?? 0;
+  const off = e.status === 'cancelled';
+  const rs = race.settings as { fees?: { recipient?: string }; gdpr?: { org?: string } };
+  const recipient = rs.fees?.recipient || rs.gdpr?.org || status.value?.org?.name || '';
+  const fmtD = (d: string) => d ? new Date(d + 'T12:00:00').toLocaleDateString(lang.value === 'en' ? 'en-GB' : 'cs-CZ') : '';
+  const fmtTs = (x: number) => new Date(x * 1000).toLocaleString(lang.value === 'en' ? 'en-GB' : 'cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const run = async (f: () => Promise<unknown>, msg: string) => { setBusy(true); try { await f(); toast(msg); reload(); } catch (er) { toastErr(er); } finally { setBusy(false); } };
+  const row = (k: string, v: preact.ComponentChildren) => v === '' || v === null || v === undefined || v === false ? null : <div class="dl"><span>{k}</span><span>{v}</span></div>;
+  const yes = (on: boolean, txt: string) => <span class={on ? 'good-text' : 'muted'}>{on ? '✓' : '✕'} {txt}</span>;
+  const src = SRC[e.source];
+  return (
+    <aside class="detpanel" id="en-det" aria-label={t('ed.title')}>
+      <div class="det-h"><Bib n={e.bib} color={g?.color} />
+        <div class="grow"><h3 id="ed-name">{p.last_name} {p.first_name}</h3>
+          <div class="muted small">{p.club || t('ed.noclub')} · {c ? catName(c) : t('rg.no_cat')}{sub && c && sub !== c.code ? ' · ' + sub : ''}</div></div>
+        <button type="button" class="btn small" id="ed-close" aria-label={t('ed.close')} title={t('ed.close')} onClick={onClose}>✕</button></div>
+      <div class="row det-b"><EntryStatus status={e.status} />
+        {!ro && (e.fee.missing ? <Badge kind="warn">{t('ed.price')}</Badge> : e.paid ? <Badge kind="good">{t('pay.paid')}</Badge> : fee ? <Badge kind="warn">{t('pay.unpaid')}</Badge> : <Badge>{t('rg.free')}</Badge>)}
+        <Badge>{src ? src[lang.value === 'en' ? 1 : 0] : e.source}</Badge>
+        {p.member && <Badge kind="good">{t('ed.member')}{p.member_no ? ' ' + p.member_no : ''}</Badge>}</div>
+      {e.bib_warn && <div class="banner warn small">⚠ {e.bib_warn}</div>}
+      <div class="det-kv">
+        {row(t('en.year'), p.birth_year ? <>{p.birth_year} <span class="muted">({t('ed.age', { n: year - p.birth_year })})</span></> : '')}
+        {row(t('en.events'), <DiscChips codes={e.events} />)}
+        {row(t('rg.nat'), p.nation ? <><Flag code={p.nation} /> {p.nation}</> : '')}
+        {e.perm_no != null && row(t('ed.perm'), <>{e.perm_no}{e.perm_off ? <span class="muted"> · {t('ed.perm_off')}</span> : ''}</>)}
+        {!ro && row(t('en.fee'), e.fee.missing ? <Badge kind="warn">?</Badge> : <><b>{money(fee, e.fee.cur)}</b>{e.vs_eff ? <> · VS <span class="mono">{e.vs_eff}</span></> : ''}{e.paid ? ` · ${e.paid_how ? t('pay.h_' + e.paid_how) : ''} ${fmtD(e.paid_at)}` : ''}</>)}
+        {row(t('f.email'), p.email ? <a href={'mailto:' + p.email}>{p.email}</a> : '')}
+        {row(t('f.phone'), p.phone ? <a href={'tel:' + p.phone} class="mono">{p.phone}</a> : '')}
+        {row(t('ed.consents'), <span class="det-c">{yes(e.consent_publish, t('ed.c_pub'))}{yes(p.consent_gdpr, t('ed.c_gdpr'))}{yes(e.consent_photo, t('ed.c_photo'))}</span>)}
+        {row(t('ed.entered'), <>{fmtTs(e.created_at)} <span class="muted">#{e.seq}</span></>)}
+        {e.team_name && row(t('f.team_name'), e.team_name)}
+        {row(t('f.note'), e.note ?? '')}
+      </div>
+      {!ro && <div class="det-act">
+        <Button variant="primary" onClick={onEdit} id="ed-edit">{t('ed.edit')}</Button>
+        {!off && fee > 0 && <Button busy={busy} id="ed-paid" onClick={() => run(() => call('entriesBulk', { race_id: race.id, ids: [e.id], action: e.paid ? 'unpaid' : 'paid' }), e.paid ? t('pay.undone') : t('pay.done'))}>{e.paid ? t('ed.unpay') : '✓ ' + t('pay.mark')}</Button>}
+        {!off && fee > 0 && !e.paid && <Button onClick={() => setQr(true)} id="ed-qr">{t('pay.qr_entry')}</Button>}
+        {e.paid && fee > 0 && <Button onClick={() => printReceipts(race, [e.id], rows, recipient)} id="ed-rcpt">🖨 {t('ed.rcpt')}</Button>}
+        <Button busy={busy} id="ed-rm" onClick={() => run(() => call('entryCancel', { race_id: race.id, id: e.id, cancel: !off }), t(off ? 'en.restored' : 'en.cancelled'))}>{off ? t('en.restore') : t('en.cancel')}</Button>
+      </div>}
+      <p class="muted small" style={{ margin: 0 }}>{t('ed.hint')}</p>
+      {qr && <PaySheet race={race} ids={[e.id]} rows={[e]} onClose={() => setQr(false)} onChanged={reload} />}
+    </aside>
   );
 }
 

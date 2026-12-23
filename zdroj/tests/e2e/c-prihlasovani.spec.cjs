@@ -135,7 +135,7 @@ test('pořadatel: nová přihláška z webu se startovným, hromadně zaplaceno,
   await page.click('#en-bibs');
   await expect(page.getByTestId('toast')).toContainText('Přiděleno čísel');
   await expect(page.locator('#entries tr', { hasText: 'Veselá' }).locator('.bib')).not.toHaveText('–');
-  await page.locator('#entries tr', { hasText: 'Veselá' }).click();
+  await page.locator('#entries tr', { hasText: 'Veselá' }).dblclick();
   await expect(page.locator('#entry-fee')).toContainText('Open, 2 dny');
   await expect(page.locator('#entry-form [name=vs]')).toHaveAttribute('placeholder', /^327\d{4}$/);
   expect(errs).toEqual([]);

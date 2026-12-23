@@ -662,3 +662,20 @@ fieldset.fmtctl { border: 0; padding: 0; margin: 0; min-width: 0; } fieldset.fmt
 input.w-num { width: 7em; }
 .bad-text { color: var(--bad, #c62828); }
 .bibwarn { color: var(--warn, #b26a00); cursor: help; margin-left: 4px; }
+/* 2.9.66: detail závodníka vpravo v Registraci (jako 0.21) */
+.reglay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.reglay.open { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
+.reglay.open #entries .hide-det { display: none; }
+.detpanel { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow-y: auto; border: 1px solid var(--line, rgba(127,127,127,.3)); background: var(--card, #fff); padding: 14px; display: grid; gap: 10px; }
+.det-h { display: flex; gap: 10px; align-items: flex-start; }
+.det-h .bib { font-size: 18px; min-width: 46px; padding: 8px 6px; text-align: center; }
+.det-h h3 { margin: 0; font: 700 22px/1.1 var(--display, inherit); text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
+.det-b { gap: 4px; flex-wrap: wrap; }
+.det-kv { display: grid; }
+.det-kv .dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line, rgba(127,127,127,.25)); font-size: 14px; }
+.det-kv .dl > span:first-child { color: var(--muted); font-size: 12px; font-weight: 700; padding-top: 1px; }
+.det-kv .dl > span:last-child { overflow-wrap: anywhere; }
+.det-c { display: grid; gap: 2px; font-size: 13px; }
+.det-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.det-act .btn { width: 100%; }
+@media (max-width: 1099px) { .reglay.open { grid-template-columns: minmax(0, 1fr); } }
