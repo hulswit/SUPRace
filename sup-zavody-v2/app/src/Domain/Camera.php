@@ -350,6 +350,88 @@ final class Camera
         return self::view(Db::one('SELECT * FROM cam_clips WHERE id = ?', [(int)$r['id']]));
     }
 
+    /**
+     * 2.9.74: otočení videa pro přehrávání (o +90° po směru hodinových ručiček) – zapíše matici otočení do hlavičky MP4 / MOV (tkhd
+     * stopy videa), obraz se nepřekódovává. Spolu s videem se otočí cílová čára (čára přes video, foto finiš z videa). Pás foto finiše
+     * se nemění. Vrací nové otočení (0, 90, 180, 270).
+     */
+    public static function rotate(string $raceId, int $id): int
+    {
+        $f = self::file($raceId, $id) ?? throw new ApiError('NOT_FOUND');
+        [$r, $path] = $f;
+        if (!in_array(self::ext((string)$r['mime']), ['mp4', 'mov'], true)) throw new ApiError('VALIDATION', 'Otočit jde jen video MP4 nebo MOV.');
+        $fh = @fopen($path, 'r+b') ?: throw new \RuntimeException('Video nejde otevřít.');
+        try {
+            $at = self::tkhdMatrix($fh, 0, (int)filesize($path), 0) ?? throw new ApiError('VALIDATION', 'Ve videu se nenašla hlavička stopy (tkhd).');
+            fseek($fh, $at);
+            $m = unpack('N9', (string)fread($fh, 36));
+            $s = fn($v) => $v >= 0x80000000 ? $v - 0x100000000 : $v;
+            [$a, $b] = [$s($m[1]), $s($m[2])];
+            $cur = $a > 0 ? 0 : ($b > 0 ? 90 : ($a < 0 ? 180 : 270));
+            $deg = ($cur + 90) % 360;
+            $one = 0x10000; $neg = 0xFFFF0000;
+            $mat = match ($deg) { 0 => [$one, 0, 0, 0, $one, 0, 0, 0, 0x40000000], 90 => [0, $one, 0, $neg, 0, 0, 0, 0, 0x40000000],
+                180 => [$neg, 0, 0, 0, $neg, 0, 0, 0, 0x40000000], default => [0, $neg, 0, $one, 0, 0, 0, 0, 0x40000000] };
+            fseek($fh, $at);
+            fwrite($fh, pack('N9', ...$mat));
+        } finally { fclose($fh); }
+        $meta = json_decode((string)($r['meta'] ?? ''), true) ?: [];
+        if (is_array($meta['line'] ?? null)) {   // čára otočená s videem o 90° po směru hodin: (x, y) → (1 − y, x)
+            $l = $meta['line'];
+            $meta['line'] = ['ax' => round(1 - (float)$l['ay'], 4), 'ay' => (float)$l['ax'], 'bx' => round(1 - (float)$l['by'], 4), 'by' => (float)$l['bx']] + $l;
+        }
+        $meta['rot'] = $deg;
+        Db::update('cam_clips', ['meta' => json_encode($meta, JSON_UNESCAPED_UNICODE), 'width' => (int)$r['height'], 'height' => (int)$r['width']], 'id = ?', [$id]);
+        return $deg;
+    }
+
+    /** Pozice matice v tkhd stopy videa (moov → trak → tkhd se šířkou > 0), nebo null. */
+    private static function tkhdMatrix($fh, int $from, int $to, int $depth): ?int
+    {
+        $pos = $from;
+        while ($pos + 8 <= $to) {
+            fseek($fh, $pos);
+            $h = (string)fread($fh, 16);
+            if (strlen($h) < 8) return null;
+            $size = unpack('N', substr($h, 0, 4))[1]; $type = substr($h, 4, 4); $hl = 8;
+            if ($size === 1) { $size = (int)unpack('J', substr($h, 8, 8))[1]; $hl = 16; }
+            elseif ($size === 0) $size = $to - $pos;
+            if ($size < $hl || $pos + $size > $to) return null;
+            if (($type === 'moov' || $type === 'trak') && $depth < 2) {
+                $hit = self::tkhdMatrix($fh, $pos + $hl, $pos + $size, $depth + 1);
+                if ($hit !== null) return $hit;
+            } elseif ($type === 'tkhd' && $depth === 2) {
+                fseek($fh, $pos + $hl);
+                $ver = ord((string)fread($fh, 1));
+                $mat = $pos + $hl + ($ver === 1 ? 52 : 40);
+                fseek($fh, $mat + 36);
+                $w = unpack('N', (string)fread($fh, 4))[1];
+                if ($w > 0 && $mat + 44 <= $pos + $size) return $mat;
+            }
+            $pos += $size;
+        }
+        return null;
+    }
+
+    /** 2.9.74: stav záznamů z aplikace podle uid (jen záznamy z aplikace tohoto závodu); heat = spárovaná rozjížďka. */
+    public static function appStatus(string $raceId, array $uids): array
+    {
+        $uids = array_values(array_unique(array_filter($uids, fn($u) => is_string($u) && preg_match('/^[A-Za-z0-9_-]{8,40}$/', $u))));
+        if (!$uids) return [];
+        $rows = Db::all("SELECT * FROM cam_clips WHERE race_id = ? AND reason = 'app' AND uid IN (" . implode(',', array_fill(0, count($uids), '?')) . ')', [$raceId, ...$uids]);
+        $heat = [];
+        if ($rows) {
+            $ids = array_map(fn($r) => (int)$r['id'], $rows);
+            foreach (Db::all('SELECT h.clip_id, s.event_id, s.grp, s.round, s.heat FROM heat_videos h JOIN starts s ON s.id = h.start_id WHERE h.race_id = ? AND h.clip_id IN ('
+                . implode(',', array_fill(0, count($ids), '?')) . ')', [$raceId, ...$ids]) as $h) $heat[(int)$h['clip_id']] = '✓';
+        }
+        return array_map(function ($r) use ($heat) {
+            $meta = json_decode((string)($r['meta'] ?? ''), true) ?: [];
+            return ['uid' => (string)$r['uid'], 'id' => (int)$r['id'], 'strip' => is_array($meta['pf'] ?? null), 'video' => (string)$r['file'] !== '',
+                'received' => (int)$r['received'], 'size' => (int)$r['size'], 'heat' => $heat[(int)$r['id']] ?? ''];
+        }, $rows);
+    }
+
     /** Soubor pásu foto finiše: [cesta, mime] nebo null. */
     public static function stripFile(string $raceId, int $id): ?array
     {

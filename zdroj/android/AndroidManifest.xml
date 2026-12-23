@@ -2,8 +2,8 @@
 <!-- SUP Fotofiniš – krok 1: test telefonu (2.9.25) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="cz.supzavody.fotofinis"
-    android:versionCode="14"
-    android:versionName="0.14">
+    android:versionCode="15"
+    android:versionName="0.15">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -39,5 +39,10 @@
             android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
             android:screenOrientation="fullSensor"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" />
+        <!-- 0.15: uložené záznamy – odeslání pásu a nahrání videa na vyžádání -->
+        <activity
+            android:name=".RecordsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
     </application>
 </manifest>

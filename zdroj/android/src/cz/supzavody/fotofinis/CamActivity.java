@@ -49,7 +49,6 @@ import java.util.Locale;
  * nad tím stav a hotový pás. Po ⏹ telefon složí pás z každého snímku a pošle ho k rozjížďce (camAppStrip). Video zůstává v telefonu.
  */
 public class CamActivity extends Activity {
-    static final int KEEP = 20;
     static final long MAX_JPG = 1900 * 1024;
 
     SharedPreferences prefs;
@@ -68,6 +67,7 @@ public class CamActivity extends Activity {
     boolean recording, busy;
     long recT0;
     String curUid;
+    int recRot;   // 0.15: otočení náhledu při ⏺ (video se pak přehrává ve stejné poloze)
     DisplayManager.DisplayListener dl;
     /** 0.8: náhled přes TextureView (ff_tv) – když se náhled přes OpenGL zasekne, aplikace jednou sama přepne. */
     TextureView tv;
@@ -572,10 +572,25 @@ public class CamActivity extends Activity {
         }
     };
 
-    File dir() {
-        File d = new File(getFilesDir(), "zaznamy");
-        if (!d.isDirectory()) d.mkdirs();
-        return d;
+    File dir() { return Records.dir(this); }
+
+    /** Otočení snímače (kolik stupňů po směru hodinových ručiček otočit obraz snímače do přirozené polohy telefonu). */
+    int sensorDeg() {
+        try {
+            android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+            Integer so = cm.getCameraCharacteristics(o.id).get(android.hardware.camera2.CameraCharacteristics.SENSOR_ORIENTATION);
+            return so == null ? 0 : so;
+        } catch (Throwable e) { return 0; }
+    }
+
+    /** Bod čáry (0–1) v obrazu náhledu → v obrazu videa otočeném o deg po směru hodinových ručiček. */
+    static float[] rotPt(float x, float y, int deg) {
+        switch (((deg % 360) + 360) % 360) {
+            case 90: return new float[]{1 - y, x};
+            case 180: return new float[]{1 - x, 1 - y};
+            case 270: return new float[]{y, 1 - x};
+            default: return new float[]{x, y};
+        }
     }
 
     static String uid() {
@@ -592,7 +607,8 @@ public class CamActivity extends Activity {
         float[] l = view.line;
         if (Math.hypot(l[2] - l[0], l[3] - l[1]) < 0.05) { statusV.setText("Cílová čára je příliš krátká."); return false; }
         curUid = uid();
-        try { cam.startRec(new File(dir(), curUid + ".mp4").getAbsolutePath()); }
+        recRot = view.rot;
+        try { cam.startRec(new File(dir(), curUid + ".mp4").getAbsolutePath(), (sensorDeg() + view.rot) % 360); }
         catch (Exception e) { statusV.setText("✗ Záznam nejde spustit: " + e.getMessage()); return false; }
         recording = true;
         autoEnd = 0;
@@ -688,19 +704,31 @@ public class CamActivity extends Activity {
                 .put("uid", uid).put("device", dev.substring(0, Math.min(60, dev.length())))
                 .put("started_at", started).put("ended_at", ended).put("frames", fr).put("fps", (int) Math.round(Math.min(1000, fps)))
                 .put("width", c.o.size.getWidth()).put("height", c.o.size.getHeight()).put("events", evs)
-                .put("line", new JSONObject().put("ax", line[0]).put("ay", line[1]).put("bx", line[2]).put("by", line[3]));
+                .put("line", lineJson(line, recRot));
         JSONObject args = new JSONObject().put("clip", clip).put("mime", "image/jpeg").put("b64", Base64.encodeToString(jpg, Base64.NO_WRAP));
         if (heat != null) args.put("start_id", heat);
         // 0.14: časy snímků ve videu (snímky videa = sloupce pásu) pro pozdější nahrání videa
         JSONArray vt = new JSONArray();
         for (int i = 0; i < W; i++) vt.put(Math.round((dec[i] - dec[0]) / 1e5) / 1e4);
+        // 0.15: pás a klip zůstávají v telefonu – seznam 🗂 Záznamy ho odešle kdykoli později (i k jiné rozjížďce)
+        String hl = "";
+        if (heat != null) for (String[] h : heats) if (h[0].equals(heat)) hl = h[1];
+        try { java.io.FileOutputStream fo = new java.io.FileOutputStream(new File(dir(), uid + ".jpg")); try { fo.write(jpg); } finally { fo.close(); } } catch (Exception ignored) { }
         VideoUp.write(dir(), uid, new JSONObject().put("uid", uid).put("started_at", started).put("ended_at", ended).put("fps", (int) Math.round(fps))
-                .put("frames", W).put("events", xs.length).put("heat", heat == null ? JSONObject.NULL : heat).put("vt", vt).put("sent", false).put("video", false));
+                .put("frames", W).put("events", xs.length).put("heat", heat == null ? JSONObject.NULL : heat).put("heat_name", hl).put("vt", vt).put("sent", false).put("video", false)
+                .put("race_id", api.loggedIn() ? api.raceId : "").put("race_name", api.loggedIn() ? api.raceName : "").put("clip", clip)
+                .put("size", new File(dir(), uid + ".mp4").length()).put("rot", (sensorDeg() + recRot) % 360).put("w", c.o.size.getWidth()).put("h", c.o.size.getHeight()));
         showVid(null);
         Finish.Store.pending = args;
         Finish.Store.pendingInfo = new java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(new java.util.Date(started));
         prune();
         sendPending(api, this);
+    }
+
+    /** Čára v souřadnicích přehrávaného videa (otočeného jako náhled při natáčení) – pro čáru přes video v administraci. */
+    static JSONObject lineJson(float[] l, int rot) throws Exception {
+        float[] a = rotPt(l[0], l[1], rot), b = rotPt(l[2], l[3], rot);
+        return new JSONObject().put("ax", a[0]).put("ay", a[1]).put("bx", b[0]).put("by", b[1]);
     }
 
     /** JPEG nejvýš MAX_JPG: nižší kvalita, pak nižší pás. */
@@ -800,11 +828,6 @@ public class CamActivity extends Activity {
 
     void showRetry(final boolean on) { ui.post(new Runnable() { public void run() { retryBtn.setVisibility(on ? View.VISIBLE : View.GONE); } }); }
 
-    /** Ponechat posledních KEEP záznamů videa (i s jejich údaji .json). */
-    void prune() {
-        File[] f = dir().listFiles(new java.io.FileFilter() { public boolean accept(File x) { return x.getName().endsWith(".mp4"); } });
-        if (f == null || f.length <= KEEP) return;
-        Arrays.sort(f, new Comparator<File>() { public int compare(File x, File y) { return Long.compare(y.lastModified(), x.lastModified()); } });
-        for (int i = KEEP; i < f.length; i++) { String n = f[i].getName(); f[i].delete(); new File(dir(), n.substring(0, n.length() - 4) + ".json").delete(); }
-    }
+    /** 0.15: nejvýš Records.KEEP záznamů – nejdřív se mažou ty s videem už na serveru. */
+    void prune() { Records.prune(this); }
 }

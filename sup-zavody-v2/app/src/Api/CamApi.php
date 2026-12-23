@@ -144,6 +144,13 @@ final class CamApi
                     return $r + ['heat' => $heat];
                 },
             ],
+            // 2.9.74: stav záznamů z aplikace (seznam Záznamy v telefonu): je pás na serveru, je tam video, kolik se ho nahrálo
+            'camAppStatus' => [
+                'auth' => 'race', 'pin' => true,
+                'args' => ['race_id' => 'ulid', 'uids' => ['type' => 'array', 'max' => 200, 'of' => ['type' => 'string', 'max' => 40]]],
+                'ret' => '{ uid: string; id: number; strip: boolean; video: boolean; received: number; size: number; heat: string }[]',
+                'run' => fn(array $a) => Camera::appStatus($a['race_id'], $a['uids']),
+            ],
             // 2.9.73: video k foto finiši z aplikace – ohlášení (pak camChunk po částech)
             'camAppVideo' => [
                 'auth' => 'race', 'pin' => true, 'write' => true, 'tx' => false,
@@ -190,6 +197,18 @@ final class CamApi
                     $msg = Camera::extSet($a['race_id'], $a['id'], $a['slow'], $a['line']);
                     Audit::log('cam.ext', (string)$a['id'], ['detail' => $msg], $a['race_id']);
                     return self::listOf($a['race_id']) + ['message' => $msg];
+                },
+            ],
+            // 2.9.74: otočení videa o 90° (hlavička MP4 / MOV) – video z aplikace pro Android nebo kamery uložené na bok
+            'camRotate' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'id' => ['type' => 'int', 'min' => 1]],
+                'ret' => '{ rot: number }',
+                'run' => function (array $a) {
+                    self::writable($a['race_id']);
+                    $deg = Camera::rotate($a['race_id'], $a['id']);
+                    Audit::log('cam.rotate', (string)$a['id'], ['detail' => 'otočeno na ' . $deg . '°'], $a['race_id']);
+                    return ['rot' => $deg];
                 },
             ],
             // 2.9.18: srovnání času videa z externí kamery (pořadatel a časomíra)

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.73**:
+Verze **2.9.74**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -722,6 +722,14 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů). **⬆ Nahrát video** (od 2.9.73, aplikace 0.14) – tlačítko se objeví po odeslání pásu a nahraje
   video k tomuto záznamu po částech (po výpadku stačí klepnout znovu, naváže); na mobilních datech se aplikace nejdřív zeptá (video má desítky MB).
   Pak jde video přehrát s kurzorem foto finiše v administraci i v časomíře (🎬 Foto finiš a video).
+  **🗂 Záznamy** (od 2.9.74, aplikace 0.15) na úvodní obrazovce aplikace: seznam uložených záznamů (nejnovější nahoře) s náhledem pásu, rozjížďkou,
+  délkou, snímky/s, průjezdy a stavem *Pás ✓ odeslán / ⚠ neodeslán* a *Video ✓ na serveru / jen v telefonu / ⬆ %* (stav se ověří na serveru).
+  Klepnutím detail: pás, **přehrání videa** (▶, 0,25× / 1×, |◀ ▶| po snímku, posuvník s časem), **📤 Odeslat pás** (i k jiné rozjížďce nebo znovu),
+  **⬆ Nahrát video**, **🗑 Smazat**. Nahoře **⬆ Nahrát všechna videa** (s volbou *jen přes Wi-Fi*; neodeslaný pás se pošle napřed). Telefon drží
+  nejvýš 50 záznamů – při překročení maže nejdřív nejstarší s videem už na serveru. Záznam z jiného závodu se do přihlášeného závodu neposílá.
+  **Otočení videa:** od aplikace 0.15 má video v hlavičce otočení jako náhled při natáčení (na výšku zůstane na výšku). Video, které se nahrálo
+  naležato (dřívější verze aplikace, kamera uložená na bok), otočí v přehrávači administrace **↻ Otočit** (o 90° po směru hodin; mění se jen hlavička
+  souboru, cílová čára přes video se otočí s ním, pás foto finiše zůstává).
 - **📱 Aplikace pro Android – test telefonu** (od 2.9.25, v aplikaci 🔧 Test telefonu): cíl je foto finiš přímo v telefonu (natočit, poskládat a hned poslat do
   aplikace, bez nošení videa k počítači). Nejdřív je potřeba zjistit, které telefony to umějí. **📹 Videa z cíle → 📱 Aplikace pro Android** ukáže
   QR kód stránky **aplikace.php** – v telefonu s Androidem aplikaci **SUP Fotofiniš** stáhněte a nainstalujte (není z Obchodu Play; povolit instalaci
@@ -1065,6 +1073,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.73 na 2.9.74:** Aplikace pro Android 0.15: **🗂 Záznamy** – procházení uložených foto finišů a videí, přehrání, odeslání pásu a nahrání videa na vyžádání (i všech najednou přes Wi-Fi). Video se nahrává ve správné poloze (dřív na výšku natočené video bylo naležato); už nahrané video otočí v administraci **↻ Otočit**. **Aplikaci v telefonu stáhněte znovu** (verze 0.15). Časomíru obnovovat není potřeba. **Databáze se nemění.**
 
 **Z verze 2.9.72 na 2.9.73:** **Foto finiš na celou výšku** (⛶ v časomíře – i otočený na šířku – a v administraci). **Video z aplikace pro Android** na vyžádání (⬆ Nahrát video po odeslání pásu). Časomíru v telefonech obnovte, **aplikaci v telefonu stáhněte znovu** (verze 0.14). **Databáze se nemění.**
 

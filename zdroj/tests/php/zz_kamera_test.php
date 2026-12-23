@@ -347,5 +347,27 @@ return [
         $c3 = Kernel::call('camAppStrip', ['race_id' => $rid, 'clip' => ['uid' => 'app-01JVIDEO002'] + $clip, 'mime' => 'image/jpeg', 'b64' => base64_encode($jpg)]);
         Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO002', 'size' => 5000, 'mime' => 'video/mp4', 'vt' => [0, 0.1]]);
         T::eq([], Kernel::call('camGet', ['race_id' => $rid, 'id' => $c3['id']])['vt']);
+        // 2.9.74: stav záznamů pro seznam v aplikaci
+        $st = Kernel::call('camAppStatus', ['race_id' => $rid, 'uids' => ['app-01JVIDEO001', 'app-01JVIDEO002', 'app-NEZNAMY0001', 'x']]);
+        usort($st, fn($a, $b) => strcmp($a['uid'], $b['uid']));
+        T::eq([['app-01JVIDEO001', true, true], ['app-01JVIDEO002', true, false]], array_map(fn($x) => [$x['uid'], $x['strip'], $x['video']], $st));
+        T::eq([5000, 0], [$st[0]['received'], $st[1]['received']]);
+        T::eq('✓', $st[0]['heat'], 'spárováno s rozjížďkou');
+        // 2.9.74: otočení videa – matice v tkhd, čára s videem
+        $mat = fn($d) => pack('N9', ...$d);
+        $tkhd = "\0\0\0\0" . str_repeat("\0", 36) . $mat([0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000]) . pack('NN', 1280 << 16, 720 << 16);
+        $box = fn($t, $b) => pack('N', strlen($b) + 8) . $t . $b;
+        $mp4 = $box('ftyp', 'isom') . $box('moov', $box('mvhd', str_repeat("\0", 100)) . $box('trak', $box('tkhd', $tkhd) . $box('mdia', 'x'))) . $box('mdat', str_repeat('v', 300));
+        $c4 = Kernel::call('camAppStrip', ['race_id' => $rid, 'clip' => ['uid' => 'app-01JVIDEO004', 'line' => ['ax' => 0.2, 'ay' => 0.1, 'bx' => 0.3, 'by' => 0.9]] + $clip, 'mime' => 'image/jpeg', 'b64' => base64_encode($jpg)]);
+        $v4 = Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO004', 'size' => strlen($mp4), 'mime' => 'video/mp4']);
+        Kernel::call('camChunk', ['race_id' => $rid, 'id' => $v4['id'], 'offset' => 0, 'b64' => base64_encode($mp4)]);
+        T::err('FORBIDDEN', fn() => Kernel::call('camRotate', ['race_id' => $rid, 'id' => $v4['id']]), 'PIN časomíry neotáčí');
+        T::as('admin@example.cz', 'Admin-heslo-1');
+        T::eq(90, Kernel::call('camRotate', ['race_id' => $rid, 'id' => $v4['id']])['rot']);
+        $raw = file_get_contents(Camera::file($rid, $v4['id'])[1]);
+        T::eq([0, 0x10000, 0, 0xFFFF0000, 0], array_slice(array_values(unpack('N9', substr($raw, strpos($raw, 'tkhd') + 4 + 40, 36))), 0, 5), 'matice 90°');
+        $g = Kernel::call('camGet', ['race_id' => $rid, 'id' => $v4['id']]);
+        T::eq(['ax' => 0.9, 'ay' => 0.2, 'bx' => 0.1, 'by' => 0.3], array_intersect_key($g['line'], array_flip(['ax', 'ay', 'bx', 'by'])));
+        T::eq([180, 270, 0], array_map(fn() => Kernel::call('camRotate', ['race_id' => $rid, 'id' => $v4['id']])['rot'], [1, 2, 3]), 'dokola');
     },
 ];

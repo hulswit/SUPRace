@@ -22,6 +22,7 @@ addTexts({
   'cv.archived': 'Závod je archivovaný – videa z cíle už nejsou potřeba a zabírají místo na serveru. Doporučujeme je smazat (Smazat vše dole).',
   'cv.load': 'Načítám video… {p} %', 'cv.load_err': 'Video nejde načíst: {e}', 'cv.prep': 'Připravuji video k posouvání {p} %…', 'cv.frame_prev': '◀ snímek', 'cv.frame_next': 'snímek ▶',
   'cv.ov': 'čas a cílová čára', 'cv.tframe': 'čas snímku', 'cv.passes': 'Průjezdy:', 'cv.speed': 'Rychlost', 'cv.meta': '{r} · {fps} snímků/s · {w}×{h} · nahrál {by}',
+  'cv.rot': 'Otočit', 'cv.rot_t': 'Otočit video o 90° po směru hodinových ručiček (video natočené na výšku se nahrálo naležato)',
   'cv.dl': '⬇ Stáhnout', 'cv.burn': '⬇ S časem a čarou', 'cv.burn_t': 'Video se v prohlížeči přepočítá s časem a cílovou čárou – trvá tak dlouho jako video.', 'cv.burning': 'Přepočítávám… {p} %',
   'cv.del': 'Smazat', 'cv.del_q': 'Smazat video {t}?', 'cv.seek': 'Posun ve videu', 'cv.loose_t': '🎬 Průjezdy kamerou bez dojezdu', 'cv.loose_h': 'Kamera zaznamenala průjezd cílovou čárou, ale do 2 s není zapsaný žádný dojezd ani čas bez čísla.',
   'cv.video': '🎬 Video', 'cv.add_free': '+ Čas bez čísla', 'cv.add_free_q': 'Zapsat čas bez čísla {t} z průjezdu kamerou?', 'cv.title': '🎬 Videa z cíle', 'cv.fin_at': 'dojezd {t} · snímek {d}',
@@ -66,6 +67,7 @@ addTexts({
   'cv.archived': 'The race is archived – finish videos are no longer needed and take space on the server. We recommend deleting them (Delete all below).',
   'cv.load': 'Loading video… {p} %', 'cv.load_err': 'The video cannot be loaded: {e}', 'cv.prep': 'Preparing the video for seeking {p} %…', 'cv.frame_prev': '◀ frame', 'cv.frame_next': 'frame ▶',
   'cv.ov': 'time and finish line', 'cv.tframe': 'frame time', 'cv.passes': 'Crossings:', 'cv.speed': 'Speed', 'cv.meta': '{r} · {fps} fps · {w}×{h} · uploaded by {by}',
+  'cv.rot': 'Rotate', 'cv.rot_t': 'Rotate the video 90° clockwise (a portrait video was uploaded lying on its side)',
   'cv.dl': '⬇ Download', 'cv.burn': '⬇ With time and line', 'cv.burn_t': 'The browser re-encodes the video with the time and finish line – takes as long as the video.', 'cv.burning': 'Re-encoding… {p} %',
   'cv.del': 'Delete', 'cv.del_q': 'Delete video {t}?', 'cv.seek': 'Seek in video', 'cv.loose_t': '🎬 Camera crossings without a finish', 'cv.loose_h': 'The camera recorded a finish line crossing, but no finish or time without bib was recorded within 2 s.',
   'cv.video': '🎬 Video', 'cv.add_free': '+ Time without bib', 'cv.add_free_q': 'Record time without bib {t} from the camera crossing?', 'cv.title': '🎬 Finish videos', 'cv.fin_at': 'finish {t} · frame {d}',
@@ -175,7 +177,7 @@ export type Proposal = { order: string[]; times: Record<string, number> | null; 
 type PfProps = { marks: Mark[]; setMarks: (m: Mark[]) => void; heat?: HeatCtx; onSelect?: (clip: number, t: number) => void };
 
 /** Přehrávač jednoho videa. at = serverový čas (ms), na který se nastaví; free = tlačítko „Čas bez čísla z tohoto snímku“. */
-export function Player({ race, id, canDel, at, use, onDeleted, pfx, extra, onList }: { race: Race; id: number; canDel: boolean; at?: number | null; use?: Use; onDeleted?: (l: List) => void;
+export function Player({ race, id, canDel, canRot, at, use, onDeleted, pfx, extra, onList }: { race: Race; id: number; canDel: boolean; canRot?: boolean; at?: number | null; use?: Use; onDeleted?: (l: List) => void;
   pfx?: PfProps; extra?: ComponentChildren; onList?: (l: List) => void }) {
   const [syncNo, setSyncNo] = useState('');
   // 2.9.24: zakreslení cílové čáry do videa z externí kamery (pro foto finiš)
@@ -193,6 +195,7 @@ export function Player({ race, id, canDel, at, use, onDeleted, pfx, extra, onLis
   const [ov, setOv] = useState(ovDefault());
   const [rate, setRate] = useState(1);
   const [burnP, setBurnP] = useState<number | null>(null);
+  const [ver, setVer] = useState(0);   // 2.9.74: po otočení videa načíst znovu
   const v = useRef<HTMLVideoElement>(null), cv = useRef<HTMLCanvasElement>(null), seek = useRef<HTMLInputElement>(null);
   const st = useRef({ mt: null as number | null, prepped: false, preparing: false, dragging: false });
 
@@ -203,11 +206,11 @@ export function Player({ race, id, canDel, at, use, onDeleted, pfx, extra, onLis
       if (off) return;
       setC(r);
       if (!r.url) { setLoad(''); return; }   // 2.9.31: foto finiš z aplikace – jen pás, bez videa
-      try { const u = await fetchVideo(r.url!, r.id, r.size, p => { if (!off) setLoad(t('cv.load', { p })); }); if (!off) { setSrc(u); setLoad(''); } }
+      try { const u = await fetchVideo(r.url! + (ver ? '&r=' + ver : ''), r.id, r.size, p => { if (!off) setLoad(t('cv.load', { p })); }); if (!off) { setSrc(u); setLoad(''); } }
       catch (e) { if (!off) setLoad(t('cv.load_err', { e: e instanceof Error ? e.message : String(e) })); }
     }).catch(e => { if (!off) { toastErr(e); setLoad(''); } });
     return () => { off = true; };
-  }, [race.id, id]);
+  }, [race.id, id, ver]);
 
   // délka podle snímků uložených s klipem (prohlížeč u videa z telefonu často zná jen délku přečtené části)
   const fps = c?.fps || 30;
@@ -439,6 +442,9 @@ export function Player({ race, id, canDel, at, use, onDeleted, pfx, extra, onLis
       </div>}
       <div class="cv-ctl small muted">
         <span class="grow">{t('cv.meta', { r: t(c.reason === 'cross' ? 'cv.r_cross' : c.reason === 'ext' ? 'ex.ext' : 'cv.r_manual'), fps: Math.round(fps) + (slow > 1 ? ' (' + t('ex.slow_b', { s: slow }) + ')' : ''), w: c.width, h: c.height, by: c.created_by })}</span>
+        {canRot && /mp4|quicktime/.test(c.mime) && <Button size="small" id="cv-rot" title={t('cv.rot_t')} onClick={async () => {
+          try { await call('camRotate', { race_id: race.id, id: c.id }); const u = cache.get(c.id); if (u) { URL.revokeObjectURL(u); cache.delete(c.id); } fullCache.delete(c.id); setVer(Date.now()); }
+          catch (e) { toastErr(e); } }}>↻ {t('cv.rot')}</Button>}
         <a class="btn small" href={c.url! + '&dl=1'} download id="cv-dl">{t('cv.dl')}</a>
         <Button size="small" onClick={doBurn} disabled={!src || burnP !== null} title={t('cv.burn_t')} id="cv-burn">{burnP !== null ? t('cv.burning', { p: burnP }) : t('cv.burn')}</Button>
         {canDel && <Button size="small" variant="danger" onClick={del} id="cv-del">{t('cv.del')}</Button>}
@@ -761,7 +767,7 @@ function Browser({ race, list, setList, at, pick, use, page, heat, heatId, filte
           <button type="button" class={'chip' + (!onlyHeat && !filt ? ' on' : '')} data-cvf="" onClick={() => { setOnlyHeat(false); setFilt(''); }}>{t('cv.f_all')} <small>{list.clips.length}</small></button>
           {FILTERS.map(([k, l]) => { const n = cnt(k); return n ? <button type="button" class={'chip' + (!onlyHeat && filt === k ? ' on' : '')} data-cvf={k} onClick={() => { setOnlyHeat(false); setFilt(k); }}>{l.startsWith('cv.') ? t(l) : l} <small>{n}</small></button> : null; })}
         </div>
-        {sel !== null && <Player key={sel + ':' + (cur?.started_at ?? 0)} race={race} id={sel} onList={setList} canDel={list.can_delete && !heat} at={seekTo} use={use} onDeleted={l => { toast(t('cv.deleted', { n: 1 })); setList(l); }}
+        {sel !== null && <Player key={sel + ':' + (cur?.started_at ?? 0)} race={race} id={sel} onList={setList} canDel={list.can_delete && !heat} canRot={list.can_delete} at={seekTo} use={use} onDeleted={l => { toast(t('cv.deleted', { n: 1 })); setList(l); }}
           pfx={heat ? { marks, setMarks, heat, onSelect: (clip, ms) => { setSeekTo(ms); setSel(clip); } } : undefined}
           extra={cur && <PairRow race={race} clip={cur} setList={setList} heatId={heatId} />} />}
         <div class="cv-list" id="cv-list">{shown.length ? shown.map(c => <button type="button" class={'cv-row' + (c.id === sel ? ' on' : '')} data-cv={c.id} onClick={() => { setSeekTo(null); setSel(c.id); }}>

@@ -269,6 +269,7 @@ class LiveCam {
             if (rec && bi.size > 0 && (bi.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
                 if (mux == null && outFmt != null && file != null) {
                     mux = new MediaMuxer(file, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+                    if (hint != 0) mux.setOrientationHint(hint);   // 0.15: otočení videa pro přehrávání (snímač + poloha telefonu)
                     track = mux.addTrack(outFmt);
                     mux.start();
                 }
@@ -296,7 +297,10 @@ class LiveCam {
     }
 
     /** ⏺ – nový soubor MP4 v soukromé složce aplikace (způsob 2: přepnutí na zpomalené snímání bez náhledu). */
-    void startRec(final String path) throws Exception {
+    int hint;
+
+    void startRec(final String path, final int rot) throws Exception {
+        hint = ((rot % 360) + 360) % 360 / 90 * 90;
         if (!ready()) throw new Exception("Kamera ještě není připravená.");
         final Exception[] err = new Exception[1];
         final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);

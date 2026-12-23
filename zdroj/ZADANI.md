@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.74 ✅ 🗂 Záznamy v aplikaci, správná poloha videa, ↻ Otočit video
 - 2.9.73 ✅ foto finiš na celou výšku, video z aplikace pro Android na vyžádání
 - 2.9.72 ✅ vlajka i u domácího státu, výraznější výběr v tmavé časomíře
 - 2.9.71 ✅ výchozí státní příslušnost pro závodníky bez státu (nastavitelná, jinak CZE)
@@ -120,6 +121,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.74 (23. 12. 2026) – záznamy v aplikaci, poloha videa
+
+- Aplikace 0.15: `Records` (seznam, úklid KEEP 50 – nejdřív s videem na serveru, odeslání pásu z uloženého `<uid>.jpg` a klipu v `<uid>.json`, stav ze serveru), `RecordsActivity` (seznam, detail s VideoView – rychlost přes PlaybackParams, krok po snímku podle vt, seekTo SEEK_CLOSEST reflexí; nahrát vše s jen Wi-Fi), tlačítko 🗂 Záznamy na úvodní obrazovce.
+- Poloha videa: `LiveCam.startRec(path, rot)` → `MediaMuxer.setOrientationHint((SENSOR_ORIENTATION + view.rot) % 360)`; čára klipu otočená o view.rot do souřadnic přehrávaného videa (pás dál z neotočeného obrazu – byl správně).
+- Server: `camAppStatus` (uid → pás, video, přijato, spárováno), `camRotate` + `Camera::rotate` (matice v tkhd stopy videa +90°, čára v meta, šířka ↔ výška; audit `cam.rotate`); admin ↻ Otočit v přehrávači (pořadatel / PIN správy).
 
 ## 2.9.73 (23. 12. 2026) – foto finiš na celou výšku, video z aplikace
 

@@ -49,7 +49,7 @@ class Finish {
     final LinearLayout root;
     TextView raceV, clockV, pendV, measV;
     Spinner camS;
-    Button openBtn;
+    Button openBtn, recBtn;
     final List<MainActivity.Opt> opts = new ArrayList<MainActivity.Opt>();
 
     Finish(MainActivity a) {
@@ -87,6 +87,8 @@ class Finish {
         openBtn.setTextColor(Color.WHITE); openBtn.setBackgroundColor(Color.rgb(8, 145, 178));
         openBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { open(); } });
         root.addView(openBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.dp(64)));
+        // 0.15: uložené záznamy (pás, video) – odeslání a nahrání na vyžádání
+        recBtn = a.button(root, "🗂 Záznamy", new View.OnClickListener() { public void onClick(View v) { a.startActivity(new Intent(a, RecordsActivity.class)); } });
         pendV = a.text(root, "", 13, true);
         TextView hint = a.text(root, "Kamera se otevře přes celou obrazovku a otáčí se s telefonem. Rozjížďku vyberete nahoře, čáru A–B přetáhnete "
                 + "v obraze, ⏺ / ⏹ dole. Pás se po zastavení sám složí a odešle k rozjížďce.", 12, false);
@@ -107,6 +109,10 @@ class Finish {
 
     void resume() {
         showMeas();
+        java.util.List<Records.Rec> l = Records.list(a);
+        int todo = 0;
+        for (Records.Rec x : l) if ((x.hasVideo() && !x.video()) || (!x.sent() && x.jpg.isFile())) todo++;
+        recBtn.setText("🗂 Záznamy (" + l.size() + ")" + (todo > 0 ? " · " + todo + " k odeslání" : ""));
         showRace();
         pendV.setText(Store.pending != null ? "⚠ Neodeslaný pás " + Store.pendingInfo + " – odešle se po přihlášení nebo v kameře." : "");
     }
