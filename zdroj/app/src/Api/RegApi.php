@@ -28,7 +28,7 @@ final class RegApi
         'last_name' => ['type' => 'string', 'min' => 1, 'max' => 80],
         'gender' => ['type' => 'enum', 'values' => ['M', 'F']],
         'birth_year' => ['type' => 'int', 'min' => 1900, 'max' => 2100],
-        'nation' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => 'CZE'],
+        'nation' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => ''],
         'club' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
         'member_no' => ['type' => 'string', 'max' => 30, 'opt' => true, 'def' => ''],
         'email' => ['type' => 'email', 'min' => 3],
@@ -115,7 +115,7 @@ final class RegApi
             'regInfo' => [
                 'auth' => 'public',
                 'args' => ['slug' => ['type' => 'string', 'max' => 80]],
-                'ret' => '{ race: { name: string; name_en: string | null; date_from: string; date_to: string | null; place: string | null; description: string; public_url: string; slug: string }; open: boolean; why: "" | "off" | "closed" | "status" | "offline"; until: string; consent_required: boolean; privacy_text: string; gdpr: Record<string, string>; events: { code: string; name: string; name_en: string | null; day: number }[]; categories: { code: string; gender: "M" | "F"; name: string; name_en: string | null; para: boolean }[]; kids_max_age: number; year: number; para_race: boolean; online_pay: boolean; eur: boolean; online_pay_eur: boolean; default_pay: "cash" | "online"; org: string }',
+                'ret' => '{ race: { name: string; name_en: string | null; date_from: string; date_to: string | null; place: string | null; description: string; public_url: string; slug: string }; open: boolean; why: "" | "off" | "closed" | "status" | "offline"; until: string; consent_required: boolean; privacy_text: string; gdpr: Record<string, string>; events: { code: string; name: string; name_en: string | null; day: number }[]; categories: { code: string; gender: "M" | "F"; name: string; name_en: string | null; para: boolean }[]; kids_max_age: number; year: number; para_race: boolean; online_pay: boolean; eur: boolean; online_pay_eur: boolean; default_pay: "cash" | "online"; org: string; nat: string }',
                 'run' => function (array $a) {
                     [$race, $s] = self::race($a['slug']);
                     $f = Fees::settings($s);
@@ -130,7 +130,7 @@ final class RegApi
                         'categories' => array_map(fn($c) => ['para' => (bool)$c['para']] + $c,
                             Db::all("SELECT code, gender, name, name_en, para FROM categories WHERE race_id = ? AND prone = 0 AND gender IN ('M','F') ORDER BY sort", [$race['id']])),
                         'kids_max_age' => self::KIDS_MAX_AGE, 'year' => Races::year($race), 'para_race' => self::paraRace($s),
-                        'online_pay' => Fees::iban($f['account']) !== '', 'eur' => Fees::eurOn($f), 'online_pay_eur' => Fees::eurOn($f) && Fees::canPay($f, 'EUR'), 'default_pay' => $f['default_pay'], 'org' => (string)(Config::get('org', [])['name'] ?? ''),
+                        'online_pay' => Fees::iban($f['account']) !== '', 'eur' => Fees::eurOn($f), 'online_pay_eur' => Fees::eurOn($f) && Fees::canPay($f, 'EUR'), 'default_pay' => $f['default_pay'], 'org' => (string)(Config::get('org', [])['name'] ?? ''), 'nat' => \Sup\Fed\People::nat(),
                     ];
                 },
             ],
@@ -221,7 +221,7 @@ final class RegApi
             if ($in['phone'] !== '') $set['phone'] = $in['phone'];
             if ($in['nation'] !== '') $set['nation'] = strtoupper($in['nation']);
             if ($in['para_class'] !== '') $set['para_class'] = $in['para_class'];
-            if (!(int)$p['member'] && $in['club'] !== '') $set['club_id'] = Clubs::isNone($in['club']) ? null : Clubs::ensure($in['club'], strtoupper($in['nation']) ?: 'CZE');
+            if (!(int)$p['member'] && $in['club'] !== '') $set['club_id'] = Clubs::isNone($in['club']) ? null : Clubs::ensure($in['club'], strtoupper($in['nation']) ?: \Sup\Fed\People::nat());
             if ($p['birth_year'] === null) $set['birth_year'] = $in['birth_year'];
             Db::update('persons', $set, 'id = ?', [$own]);
         } elseif ($pid) {
@@ -234,7 +234,7 @@ final class RegApi
                 elseif (Clubs::norm((string)$p[$k]) !== Clubs::norm((string)$v)) $noteAdd[] = I18n::t('reg.diff_' . $k) . ': ' . $v;
             }
             if ($in['club'] !== '' && !Clubs::isNone($in['club'])) {
-                if (!$p['club_id']) $fill['club_id'] = Clubs::ensure($in['club'], strtoupper($in['nation']) ?: 'CZE');
+                if (!$p['club_id']) $fill['club_id'] = Clubs::ensure($in['club'], strtoupper($in['nation']) ?: \Sup\Fed\People::nat());
                 elseif (Clubs::find($in['club']) !== $p['club_id']) $noteAdd[] = I18n::t('reg.diff_club') . ': ' . $in['club'];
             }
             if ($fill) Db::update('persons', $fill + ['updated_at' => $now], 'id = ?', [$pid]);

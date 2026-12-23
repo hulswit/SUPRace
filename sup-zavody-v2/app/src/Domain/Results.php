@@ -57,12 +57,13 @@ final class Results
         $sets = array_column(Db::all('SELECT id, color FROM start_groups WHERE race_id = ?', [$race['id']]), 'color', 'id');
         $en = I18n::lang() === 'en';
         $out = [];
+        $home = \Sup\Fed\People::nat();   // 2.9.71: závodník bez státu = výchozí státní příslušnost
         foreach (Db::all("SELECT e.id, e.bib, e.status, e.consent_publish, e.group_id, c.id AS cat_id, c.code, c.name AS cat_name, c.name_en AS cat_en,
             p.first_name, p.last_name, p.gender, p.birth_year, p.nation, p.member_no, cl.name AS club
             FROM entries e JOIN persons p ON p.id = e.person_id LEFT JOIN categories c ON c.id = e.category_id LEFT JOIN clubs cl ON cl.id = p.club_id
             WHERE e.race_id = ?", [$race['id']]) as $e) {
             $consent = (bool)$e['consent_publish'];
-            $pv = Privacy::view('person', ['first_name' => $e['first_name'], 'last_name' => $e['last_name'], 'club' => $e['club'], 'nation' => $e['nation'],
+            $pv = Privacy::view('person', ['first_name' => $e['first_name'], 'last_name' => $e['last_name'], 'club' => $e['club'], 'nation' => $e['nation'] ?: $home,
                 'birth_year' => $e['birth_year'], 'member_no' => $e['member_no']], $view, ['consent' => $consent]);
             $age = $e['birth_year'] ? $year - (int)$e['birth_year'] : null;
             $sub = Fees::subcategory((string)$e['code'], $age);
@@ -70,7 +71,7 @@ final class Results
                 'club' => $pv['club'] ?? null, 'nat' => $pv['nation'] ?? null, 'birth_year' => $pv['birth_year'] ?? null, 'member_no' => $pv['member_no'] ?? null,
                 'cat_id' => $e['cat_id'], 'cat' => $en && $e['cat_en'] ? $e['cat_en'] : $e['cat_name'], 'code' => (string)$e['code'],
                 'sub' => isset($pv['first_name']) ? $sub : null, 'sub_real' => $sub, 'color' => $sets[$e['group_id'] ?? ''] ?? '#dddddd',
-                'cancelled' => $e['status'] === 'cancelled', 'consent' => $consent, 'nat_real' => strtoupper((string)$e['nation']), 'gender' => (string)$e['gender']];
+                'cancelled' => $e['status'] === 'cancelled', 'consent' => $consent, 'nat_real' => strtoupper((string)($e['nation'] ?: $home)), 'gender' => (string)$e['gender']];
         }
         return $out;
     }

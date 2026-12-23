@@ -1,3 +1,4 @@
+import { homeNat, natOf } from '../shared/home';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call, type Args, type Ret } from '../shared/api';
 import { Flag } from '../shared/flag';
@@ -30,7 +31,7 @@ addTexts({
   'rg.title': 'Registrace', 'rg.v_list': 'Přihlášky', 'rg.v_pay': 'Platby', 'rg.entered': 'přihlášených', 'rg.check': 'ke kontrole', 'rg.unpaid': 'nezaplaceno', 'rg.nobib': 'bez čísla',
   'rg.nocons': 'bez souhlasu se zveřejněním', 'rg.cancelled': 'odhlášených', 'rg.club_all': 'Všechny kluby', 'rg.sort': 'Řadit', 'rg.s_bib': 'Řadit: číslo', 'rg.s_name': 'Řadit: jméno',
   'rg.s_club': 'Řadit: klub', 'rg.s_new': 'Řadit: nejnovější', 'rg.group': 'Seskupit do kategorií', 'rg.g_all': 'Muži i ženy', 'rg.g_M': 'Muži', 'rg.g_F': 'Ženy', 'rg.sub': 'Podkat.',
-  'rg.nat': 'Stát', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít',
+  'rg.nat': 'Stát', 'rg.nat_def': 'výchozí', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít',
   'ed.title': 'Detail závodníka', 'ed.close': 'Zavřít detail (Esc)', 'ed.noclub': 'bez klubu', 'ed.price': 'cena?', 'ed.member': 'člen', 'ed.age': '{n} let', 'ed.perm': 'Stálé číslo', 'ed.perm_off': 'jiné číslo pro tento závod',
   'ed.consents': 'Souhlasy', 'ed.c_pub': 'zveřejnění jména', 'ed.c_gdpr': 'zpracování údajů', 'ed.c_photo': 'fotka', 'ed.entered': 'Přihlášen', 'ed.edit': 'Upravit', 'ed.unpay': 'Zrušit platbu', 'ed.rcpt': 'Potvrzení',
   'ed.hint': 'Dvojklik na řádek nebo Enter otevře kartu přímo, šipky přepínají závodníky, Esc zavře panel.',
@@ -42,7 +43,7 @@ addTexts({
   'rg.title': 'Registration', 'rg.v_list': 'Entries', 'rg.v_pay': 'Payments', 'rg.entered': 'entered', 'rg.check': 'to check', 'rg.unpaid': 'unpaid', 'rg.nobib': 'no bib',
   'rg.nocons': 'no consent to publish', 'rg.cancelled': 'cancelled', 'rg.club_all': 'All clubs', 'rg.sort': 'Sort', 'rg.s_bib': 'Sort: bib', 'rg.s_name': 'Sort: name',
   'rg.s_club': 'Sort: club', 'rg.s_new': 'Sort: newest', 'rg.group': 'Group by category', 'rg.g_all': 'Men and women', 'rg.g_M': 'Men', 'rg.g_F': 'Women', 'rg.sub': 'Subcat.',
-  'rg.nat': 'Country', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close',
+  'rg.nat': 'Country', 'rg.nat_def': 'default', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close',
   'ed.title': 'Athlete details', 'ed.close': 'Close details (Esc)', 'ed.noclub': 'no club', 'ed.price': 'price?', 'ed.member': 'member', 'ed.age': '{n} years', 'ed.perm': 'Permanent number', 'ed.perm_off': 'different number for this race',
   'ed.consents': 'Consents', 'ed.c_pub': 'publishing name', 'ed.c_gdpr': 'data processing', 'ed.c_photo': 'photo', 'ed.entered': 'Entered', 'ed.edit': 'Edit', 'ed.unpay': 'Cancel payment', 'ed.rcpt': 'Receipt',
   'ed.hint': 'Double-click a row or press Enter to open the card, arrows switch athletes, Esc closes the panel.',
@@ -276,7 +277,7 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
                         <td class="hide-det">{c && <SubBadge sub={subOf(c.code, e.person.birth_year, year)} />}</td>
                         <td class="num mono hide-s hide-det">{e.person.birth_year}</td>
                         <td><DiscChips codes={e.events} /></td>
-                        <td class="small hide-s hide-det nowrap">{e.person.nation && <><Flag code={e.person.nation} /> {e.person.nation}</>}</td>
+                        <td class="small hide-s hide-det nowrap"><><Flag code={natOf(e.person.nation)} /> <span class={e.person.nation ? '' : 'muted'}>{natOf(e.person.nation)}</span></></td>
                         <td><EntryStatus status={e.status} />
                           {!e.consent_publish && <span class="muted small" title={t('rg.nocons')}> ⊘</span>}</td>
                         {!ro && <td class="num nowrap mono hide-det" title={e.fee.text}>{e.fee.missing ? <Badge kind="warn">?</Badge> : (e.fee.amount ?? 0) === 0 ? <span class="muted">{t('rg.free')}</span>
@@ -339,7 +340,7 @@ function EntryDetail({ race, e, rows, ro, onEdit, onClose, reload }: { race: Rac
       <div class="det-kv">
         {row(t('en.year'), p.birth_year ? <>{p.birth_year} <span class="muted">({t('ed.age', { n: year - p.birth_year })})</span></> : '')}
         {row(t('en.events'), <DiscChips codes={e.events} />)}
-        {row(t('rg.nat'), p.nation ? <><Flag code={p.nation} /> {p.nation}</> : '')}
+        {row(t('rg.nat'), <><Flag code={natOf(p.nation)} /> {natOf(p.nation)}{!p.nation && <small class="muted"> ({t('rg.nat_def')})</small>}</>)}
         {e.perm_no != null && row(t('ed.perm'), <>{e.perm_no}{e.perm_off ? <span class="muted"> · {t('ed.perm_off')}</span> : ''}</>)}
         {!ro && row(t('en.fee'), e.fee.missing ? <Badge kind="warn">?</Badge> : <><b>{money(fee, e.fee.cur)}</b>{e.vs_eff ? <> · VS <span class="mono">{e.vs_eff}</span></> : ''}{e.paid ? ` · ${e.paid_how ? t('pay.h_' + e.paid_how) : ''} ${fmtD(e.paid_at)}` : ''}</>)}
         {row(t('f.email'), p.email ? <a href={'mailto:' + p.email}>{p.email}</a> : '')}
@@ -469,7 +470,7 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
   const [personId, setPersonId] = useState<string | null>(entry?.person_id ?? null);
   const [f, setF] = useState({
     first_name: p?.first_name ?? '', last_name: p?.last_name ?? '', gender: p?.gender ?? 'M', birth_year: p?.birth_year ? String(p.birth_year) : '',
-    nation: p?.nation ?? 'CZE', club: p?.club ?? '', member_no: p?.member_no ?? '', email: p?.email ?? '', phone: p?.phone ?? '', para_class: p?.para_class ?? '',
+    nation: p ? p.nation : homeNat.value, club: p?.club ?? '', member_no: p?.member_no ?? '', email: p?.email ?? '', phone: p?.phone ?? '', para_class: p?.para_class ?? '',
     consent_gdpr: p?.consent_gdpr ?? false,
   });
   const [e, setE] = useState({
@@ -531,7 +532,7 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
   };
   const unpick = () => {
     setPersonId(null); catTouched.current = false; setPp({});
-    setF({ ...f, first_name: '', last_name: '', birth_year: '', gender: 'M', club: '', member_no: '', nation: 'CZE' });
+    setF({ ...f, first_name: '', last_name: '', birth_year: '', gender: 'M', club: '', member_no: '', nation: homeNat.value });
     setTimeout(() => document.getElementById('pk-q')?.focus(), 0);
   };
   const choose = (i: number) => {

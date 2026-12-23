@@ -13,6 +13,7 @@ return [
     'err.INSTALLED' => 'The application is already installed.',
     'err.NOT_INSTALLED' => 'The application is not installed yet.',
     'val.required' => 'Field {f} is required.',
+    'org.bad_nat' => 'Enter the country as a three-letter code (e.g. CZE, SVK).',
     'val.type' => 'Field {f} has a wrong format.',
     'val.max' => 'Field {f} is too long (max {n}).',
     'val.min' => 'Field {f} is too short (min {n}).',

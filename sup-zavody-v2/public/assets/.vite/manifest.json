@@ -19,11 +19,12 @@
       "_c-index-DiU3dclH.js"
     ]
   },
-  "_c-form-BWNqn1Do.js": {
-    "file": "c-form-BWNqn1Do.js",
+  "_c-form-BFV0_I2D.js": {
+    "file": "c-form-BFV0_I2D.js",
     "name": "form",
     "imports": [
       "_c-index-DiU3dclH.js",
+      "_c-home-IY3N2XC4.js",
       "_c-qrcode-CWKHzRGU.js"
     ],
     "css": [
@@ -38,6 +39,13 @@
     ],
     "css": [
       "fq.css"
+    ]
+  },
+  "_c-home-IY3N2XC4.js": {
+    "file": "c-home-IY3N2XC4.js",
+    "name": "home",
+    "imports": [
+      "_c-index-DiU3dclH.js"
     ]
   },
   "_c-index-DiU3dclH.js": {
@@ -93,6 +101,7 @@
       "_c-index-DiU3dclH.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-sound-BT-M_tMi.js",
+      "_c-home-IY3N2XC4.js",
       "_c-fq-D2ex_Ctz.js",
       "_c-videnc-CXnjMxRH.js",
       "_c-flag-DBJma2Mh.js"
@@ -123,7 +132,8 @@
     "isEntry": true,
     "imports": [
       "_c-index-DiU3dclH.js",
-      "_c-form-BWNqn1Do.js",
+      "_c-form-BFV0_I2D.js",
+      "_c-home-IY3N2XC4.js",
       "_c-qrcode-CWKHzRGU.js"
     ]
   },
@@ -180,12 +190,13 @@
     "isEntry": true,
     "imports": [
       "_c-index-DiU3dclH.js",
+      "_c-home-IY3N2XC4.js",
       "_c-flag-DBJma2Mh.js",
       "_c-common-Dybnyj4T.js",
       "_c-fq-D2ex_Ctz.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-videnc-CXnjMxRH.js",
-      "_c-form-BWNqn1Do.js"
+      "_c-form-BFV0_I2D.js"
     ],
     "css": [
       "web.css"

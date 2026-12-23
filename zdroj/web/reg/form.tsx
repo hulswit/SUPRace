@@ -1,3 +1,4 @@
+import { homeNat, setHomeNat } from '../shared/home';
 // Formulář přihlášky na závod – samostatná stránka prihlaska.php i záložka Přihlásit se na webu závodu (2.9.45).
 import './reg.css';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -47,7 +48,7 @@ type Done = Ret<'regSubmit'>;
 const money = (v: number | null, cur = 'CZK') => v === null ? '' : v.toLocaleString(lang.value === 'en' ? 'en-GB' : 'cs-CZ') + (cur === 'EUR' ? ' €' : ' Kč');
 const fmtDate = (d: string | null) => d ? new Date(d.length === 10 ? d + 'T12:00' : d).toLocaleDateString(lang.value === 'en' ? 'en-GB' : 'cs-CZ') : '';
 const nm = (o: { name: string; name_en: string | null }) => (lang.value === 'en' && o.name_en) || o.name;
-const EMPTY = { first_name: '', last_name: '', gender: '' as '' | 'M' | 'F', birth_year: '', nation: 'CZE', club: '', member_no: '', email: '', phone: '',
+const EMPTY = { first_name: '', last_name: '', gender: '' as '' | 'M' | 'F', birth_year: '', nation: homeNat.value, club: '', member_no: '', email: '', phone: '',
   category: '', events: [] as string[], para_class: '', note: '', pay_method: '', currency: 'CZK', consent_gdpr: false, consent_publish: false, consent_photo: false };
 
 function Qr({ text }: { text: string }) {
@@ -76,14 +77,14 @@ export function RegForm({ slug, embedded = false }: { slug: string; embedded?: b
   useEffect(() => {
     if (!slug) { setErr(t('r.not_found')); return; }
     Promise.all([call('regInfo', { slug }), call('racerMe', { slug }).catch(() => null)]).then(([i, m]) => {
-      setInfo(i); if (!embedded) document.title = i.race.name;
+      setInfo(i); setHomeNat(i.nat); if (!embedded) document.title = i.race.name;
       setF(x => ({ ...x, pay_method: i.online_pay ? i.default_pay : 'cash' }));
       // 2.9.1: přihlášený závodník – údaje z účtu, případně stávající přihláška
       if (m?.csrf) setCsrf(m.csrf);
       setMe(m);
       const p = m?.logged ? m.person : null;
       if (p) setF(x => ({ ...x, first_name: p.first_name, last_name: p.last_name, gender: p.gender === 'X' ? '' : p.gender, birth_year: p.birth_year ? String(p.birth_year) : '',
-        nation: p.nation || 'CZE', club: p.club, member_no: p.member_no, email: m!.email, phone: p.phone, para_class: p.para_class, consent_gdpr: p.consent_gdpr,
+        nation: p.nation || homeNat.value, club: p.club, member_no: p.member_no, email: m!.email, phone: p.phone, para_class: p.para_class, consent_gdpr: p.consent_gdpr,
         consent_publish: p.consent_publish, consent_photo: p.consent_photo,
         ...(m!.entry && m!.entry.status !== 'cancelled' ? { category: m!.entry.category, events: m!.entry.events, pay_method: m!.entry.pay_method || x.pay_method,
           consent_publish: m!.entry.consent_publish, consent_photo: m!.entry.consent_photo, ...(m!.entry.currency === 'EUR' && i.eur ? { currency: 'EUR' } : {}) } : {}) }));
@@ -94,7 +95,7 @@ export function RegForm({ slug, embedded = false }: { slug: string; embedded?: b
   useEffect(() => {
     if (!info?.eur || curTouched.current) return;
     const n = f.nation.trim().toUpperCase();
-    const c = n && n !== 'CZE' ? 'EUR' : !n && lang.value === 'en' ? 'EUR' : 'CZK';
+    const c = n && n !== homeNat.value ? 'EUR' : !n && lang.value === 'en' ? 'EUR' : 'CZK';
     if (c !== f.currency) setF(x => ({ ...x, currency: c }));
   }, [info, f.nation, lang.value]);
   const age = info && f.birth_year ? info.year - Number(f.birth_year) : null;

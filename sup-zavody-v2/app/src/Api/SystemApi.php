@@ -19,7 +19,7 @@ use Sup\Ops\Offline;
 final class SystemApi
 {
     public const ME = '{ kind: "user" | "pin" | null; csrf: string; user: { id: string; email: string; name: string; role: "admin" | "organizer" | "judge" | "coach"; lang: "cs" | "en" } | null; race: { id: string; slug: string; name: string } | null; pin: { kind: "timing" | "manage"; label: string } | null }';
-    private const ORG = '{ name: string; color: string; ink: string; accent: string; langs: ("cs" | "en")[]; logo: string }';
+    private const ORG = '{ name: string; color: string; ink: string; accent: string; langs: ("cs" | "en")[]; logo: string; nat: string }';
 
     public static function fns(): array
     {
@@ -91,12 +91,20 @@ final class SystemApi
                     'color' => ['type' => 'string', 'max' => 7],
                     'accent' => ['type' => 'string', 'max' => 7, 'opt' => true, 'def' => Org::ACCENT],
                     'langs' => ['type' => 'array', 'of' => ['type' => 'enum', 'values' => I18n::LANGS], 'max' => 2],
+                    // 2.9.71: výchozí státní příslušnost závodníků bez státu (prázdné = CZE); null = beze změny
+                    'nat' => ['type' => 'string', 'max' => 3, 'opt' => true, 'null' => true, 'def' => null],
                 ],
                 'ret' => self::ORG,
                 'run' => function (array $a) {
                     if (!preg_match('/^#[0-9a-fA-F]{6}$/', $a['color'])) throw new ApiError('VALIDATION', '', ['color' => I18n::t('val.type', ['f' => 'color'])]);
                     if (!preg_match('/^#[0-9a-fA-F]{6}$/', $a['accent'])) throw new ApiError('VALIDATION', '', ['accent' => I18n::t('val.type', ['f' => 'accent'])]);
                     $langs = array_values(array_unique(['cs', ...$a['langs']]));
+                    if ($a['nat'] !== null) {
+                        $nat = strtoupper(trim($a['nat']));
+                        if ($nat !== '' && !preg_match('/^[A-Z]{3}$/', $nat)) throw new ApiError('VALIDATION', '', ['nat' => I18n::t('org.bad_nat')]);
+                        $fed = (array)Config::get('fed', []);
+                        if (($fed['nat'] ?? '') !== $nat) { $fed['nat'] = $nat; Config::set('fed', $fed); Audit::log('fed.settings', null, ['nat' => $nat ?: 'CZE']); }
+                    }
                     Config::set('org', ['name' => $a['name'], 'color' => strtolower($a['color']), 'accent' => strtolower($a['accent']), 'langs' => $langs] + array_intersect_key(Config::get('org', []), ['logo' => 1]));
                     Audit::log('org.save', null, ['name' => $a['name'], 'color' => $a['color'], 'accent' => $a['accent'], 'langs' => $langs]);
                     return Org::public();

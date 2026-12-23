@@ -1,3 +1,4 @@
+import { homeNat } from '../shared/home';
 import { render, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Ret } from '../shared/api';
@@ -161,7 +162,7 @@ export function MedalsView({ race, v }: { race: Race; v: RView }) {
     <div class="medbox">
       <div class="medh"><b>{title}</b>{m.sub && <> <SubBadge sub={m.sub} /></>}{!m.complete && <> <Badge kind="warn">{t('md.prov')}</Badge></>}</div>
       {m.rows.map(r => { const p = P[r.id]; return <div class={'medr m' + r.rank}><span class="medal">{r.rank}</span>
-        <span class="grow"><Racer id={p?.team ? null : r.id} bib={p?.bib ?? null} color={p?.color} first={p?.first} last={p?.last} club={p?.club} extra={p?.nat && p.nat !== 'CZE' ? <Flag code={p.nat} /> : undefined} /></span>
+        <span class="grow"><Racer id={p?.team ? null : r.id} bib={p?.bib ?? null} color={p?.color} first={p?.first} last={p?.last} club={p?.club} extra={p?.nat && p.nat !== homeNat.value ? <Flag code={p.nat} /> : undefined} /></span>
         <small class="muted mono">{r.res}</small></div>; })}
     </div>);
   return (

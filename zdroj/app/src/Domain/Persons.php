@@ -38,7 +38,7 @@ final class Persons
         $row = [
             'first_name' => trim($p['first_name']), 'last_name' => trim($p['last_name']), 'gender' => $p['gender'],
             'birth_year' => $p['birth_year'] ?? null, 'nation' => strtoupper($p['nation'] ?? ''),
-            'club_id' => Clubs::ensure($p['club'] ?? '', strtoupper($p['nation'] ?? '') ?: 'CZE'),
+            'club_id' => Clubs::ensure($p['club'] ?? '', strtoupper($p['nation'] ?? '') ?: \Sup\Fed\People::nat()),
             'member_no' => ($p['member_no'] ?? '') ?: null, 'email' => ($p['email'] ?? '') ?: null, 'phone' => ($p['phone'] ?? '') ?: null,
             'para_class' => ($p['para_class'] ?? '') ?: null, 'updated_at' => $now,
         ];

@@ -1,3 +1,4 @@
+import { homeNat } from '../shared/home';
 import { useEffect, useState } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
 import { Flag } from '../shared/flag';
@@ -103,7 +104,7 @@ export function ResGroup({ g, P, hit }: { g: Grp; P: View['people']; hit: (id: s
         <tbody>{rows.map(r => { const p = P[r.id]; return (
           <tr class={r.rank !== null && r.rank <= 3 && !r.status ? 'pod p' + r.rank : ''}>
             <td class="num mono"><b>{r.rank !== null ? r.rank + '.' : ''}</b></td>
-            <td colSpan={2}><Racer id={p?.team ? null : r.id} bib={p?.bib ?? null} color={p?.color} first={p?.first} last={p?.last} club={p?.club} extra={p?.nat && p.nat !== 'CZE' ? <Flag code={p.nat} /> : undefined} /></td>
+            <td colSpan={2}><Racer id={p?.team ? null : r.id} bib={p?.bib ?? null} color={p?.color} first={p?.first} last={p?.last} club={p?.club} extra={p?.nat && p.nat !== homeNat.value ? <Flag code={p.nat} /> : undefined} /></td>
             <td>{p?.sub && <SubBadge sub={p.sub} />}</td>
             <td class="mono small"><ResStatus s={r.status} /> {r.res}</td>
             <td class="mono small hide-s">{r.gap}</td>

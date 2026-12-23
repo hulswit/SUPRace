@@ -367,7 +367,7 @@ final class Racers
             return true;
         }
         $pid = Persons::save(null, ['first_name' => $d['first_name'], 'last_name' => $d['last_name'], 'gender' => $d['gender'] ?? 'X', 'birth_year' => $d['birth_year'] ?? null,
-            'nation' => 'CZE', 'email' => $a['email']], 'web');
+            'nation' => \Sup\Fed\People::nat(), 'email' => $a['email']], 'web');
         Db::exec('UPDATE persons SET consent_gdpr = 1 WHERE id = ?', [$pid]);
         Persons::consent($pid, 'gdpr', true, 'account');
         self::attach($a['id'], $pid, 'nový závodník');

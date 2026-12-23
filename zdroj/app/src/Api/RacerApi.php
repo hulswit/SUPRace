@@ -125,7 +125,7 @@ final class RacerApi
                     $ph = trim($a['phone']);
                     if ($ph !== (string)$p['phone']) $set['phone'] = $ph === '' ? null : $ph;
                     if (!(int)$p['member'] && isset($a['club'])) {
-                        $club = Clubs::isNone(trim($a['club'])) ? null : Clubs::ensure(trim($a['club']), $nat ?: 'CZE');
+                        $club = Clubs::isNone(trim($a['club'])) ? null : Clubs::ensure(trim($a['club']), $nat ?: \Sup\Fed\People::nat());
                         if ($club !== $p['club_id']) $set['club_id'] = $club;
                     }
                     $sent = false;

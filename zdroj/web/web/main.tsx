@@ -1,3 +1,4 @@
+import { homeNat, setHomeNat } from '../shared/home';
 import { ProfilePage, profUrl } from './profile';
 import { AccountPage } from './account';
 import { ClubLinkPage } from './club';
@@ -58,7 +59,7 @@ function Who({ c, id, club = true }: { c: Ctx; id: string; club?: boolean }) {
   const f = c.follow.includes(id);
   return <span class="who">
     <Bib n={p?.bib ?? null} color={p?.color} />
-    <span class="grow"><span class="nm">{p?.prof && !printMode ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{club && p?.club && <span class="muted small"> · {p.club}</span>}{p?.nat && p.nat !== HOME && <> <Flag code={p.nat} /></>}</span>
+    <span class="grow"><span class="nm">{p?.prof && !printMode ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{club && p?.club && <span class="muted small"> · {p.club}</span>}{p?.nat && p.nat !== homeNat.value && <> <Flag code={p.nat} /></>}</span>
     {!printMode && p?.name && <button type="button" class={'star' + (f ? ' on' : '')} aria-pressed={f} title={f ? t('p.unfollow') : t('p.follow')} onClick={() => c.toggle(id)}>{f ? '★' : '☆'}</button>}
   </span>;
 }
@@ -68,13 +69,13 @@ function WhoStack({ c, id }: { c: Ctx; id: string }) {
   const f = c.follow.includes(id);
   return <span class="who wst">
     <Bib n={p?.bib ?? null} color={p?.color} />
-    <span class="grow"><span class="nm">{p?.prof ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{p?.nat && p.nat !== HOME && <> <Flag code={p.nat} /></>}
+    <span class="grow"><span class="nm">{p?.prof ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{p?.nat && p.nat !== homeNat.value && <> <Flag code={p.nat} /></>}
       {p?.club && <div class="muted small">{p.club}</div>}</span>
     {f && <span class="star on" title={t('p.following')}>★</span>}
   </span>;
 }
 const State = ({ g }: { g: { complete: boolean } }) => <span class={'rflag ' + (g.complete ? 'fin' : 'prov')}>{g.complete ? t('p.final') : t('p.prov')}</span>;
-const HOME = 'CZE';
+
 
 /** Skupina výsledků jako 0.21: pořadí (v redukovaném i původní), číslo, jméno s klubem, podkategorie, stát, výsledek s penalizací, ztráta; podkategorie pod tím. */
 function GroupTable({ c, g, gap = true, disc }: { c: Ctx; g: Group; gap?: boolean; disc?: string }) {
@@ -385,7 +386,7 @@ function RacePage({ slug }: { slug: string }) {
   const toggleMobile = () => setMobile(m => { try { localStorage.setItem('sup2-mobile', m ? '0' : '1'); } catch { /* */ } return !m; });
   const [q, setQ] = useState('');
   const [follow, setFollow] = useState<string[]>(loadFollow);
-  useEffect(() => { if (d) { applyOrg(d.org.color, d.org.accent); document.title = raceName(d.race) + ' · ' + d.org.name; } }, [d?.org.color, d?.race.name, lang.value]);
+  useEffect(() => { if (d) { setHomeNat(d.org.nat); applyOrg(d.org.color, d.org.accent); document.title = raceName(d.race) + ' · ' + d.org.name; } }, [d?.org.color, d?.race.name, lang.value]);
   // 2.9.9: odkaz na aktuální pohled (záložka, disciplína, stát) jako 0.21 – jde poslat dál
   useEffect(() => {
     if (!d || printMode) return;

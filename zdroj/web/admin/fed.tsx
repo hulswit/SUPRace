@@ -1,3 +1,4 @@
+import { homeNat } from '../shared/home';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
@@ -185,7 +186,7 @@ function FedCalendar() {
           <table class="table"><tbody>{list.map(i => (
             <tr class={'click' + (i.external ? ' ext' : '')} onClick={() => go('race/' + i.id)}>
               <td class="nowrap small">{fmtRange(i.date_from, i.date_to)}</td>
-              <td><b>{i.name}</b> <span class="muted small">{i.place}{i.country && i.country !== 'CZE' && <> <Flag code={i.country} /></>}</span>
+              <td><b>{i.name}</b> <span class="muted small">{i.place}{i.country && i.country !== homeNat.value && <> <Flag code={i.country} /></>}</span>
                 <div class="row small">{i.cups.map(c => <Badge kind={c.main ? 'info' : ''}>{c.short} {c.fq ? t('fd.upto', { v: c.pts }) : c.pts}{c.final ? ' ' + t('fd.final') : ''}</Badge>)}
                   {i.external && <Badge>{t('fd.ext')}</Badge>}{i.hidden && <Badge kind="warn">{t('fd.hidden')}</Badge>}</div></td>
               <td class="small">{i.discs.join(' ')}</td>
@@ -332,7 +333,7 @@ export function SeriesTables({ tables, races, subs }: { tables: STable[]; races:
           <table class="table"><thead><tr><th>{t('fd.rank')}</th><th>{t('fd.name')}</th><th class="num">{t('fd.sum')}</th><th class="hide-s">{t('fd.detail')}</th></tr></thead>
             <tbody>{tb.rows.map(r => { const k = tb.cls + '|' + (r.p ?? r.name) + r.rank; return (<>
               <tr class="click" onClick={() => setOpenP(openP === k ? '' : k)}><td>{r.rank}.</td>
-                <td><b>{r.name ?? '—'}</b> {r.nat && r.nat !== 'CZE' && <Flag code={r.nat} />}<div class="muted small">{r.club}{r.year ? ' · ' + r.year : ''}</div></td>
+                <td><b>{r.name ?? '—'}</b> {r.nat && r.nat !== homeNat.value && <Flag code={r.nat} />}<div class="muted small">{r.club}{r.year ? ' · ' + r.year : ''}</div></td>
                 <td class="num"><b>{fmtN(r.sum)}</b></td><td class="hide-s"><ResList rows={r.res} names={names} /></td></tr>
               {openP === k && <tr><td /><td colSpan={3}><ul class="plain small">{r.res.map(x => <li class={x.c ? '' : 'struck'}>{names[x.r] ?? '?'} · {DISCS[x.d] ?? x.d} · {x.pl}. → <b>{x.v}</b></li>)}</ul></td></tr>}
             </>); })}</tbody></table>}

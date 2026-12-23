@@ -199,7 +199,7 @@ final class ClubEntries
         }
         $done = [];
         foreach ($plan as [$p, $cat, $evIds, $cur, $label]) {
-            $pid = $p['id'] ?? Persons::save(null, $p['new'] + ['nation' => 'CZE', 'club' => $k['club']], 'club', $race['id']);
+            $pid = $p['id'] ?? Persons::save(null, $p['new'] + ['nation' => \Sup\Fed\People::nat(), 'club' => $k['club']], 'club', $race['id']);
             if (!$p['id']) Db::exec('UPDATE persons SET club_id = ? WHERE id = ?', [$k['club_id'], $pid]);
             $id = EntryToolsApi::enter($race, $pid, $cat, $evIds, ['pay_method' => $pay, 'vs' => $vs ?: null, 'via' => $k['via'], 'currency' => $currency], $cur, $consent, 'club');
             if ($cur) Db::exec("UPDATE entries SET source = 'club' WHERE id = ?", [$id]);

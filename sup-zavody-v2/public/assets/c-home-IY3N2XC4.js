@@ -1,0 +1,1 @@
+import{y as o}from"./c-index-DiU3dclH.js";const a=(()=>{try{return JSON.parse(document.getElementById("boot")?.textContent||"{}")}catch{return{}}})(),e=o(a.org?.nat||"CZE"),r=t=>{t&&(e.value=t)},s=t=>(t||"").toUpperCase()||e.value;export{e as h,s as n,r as s};

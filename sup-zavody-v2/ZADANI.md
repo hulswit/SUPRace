@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.71 ✅ výchozí státní příslušnost pro závodníky bez státu (nastavitelná, jinak CZE)
 - 2.9.70 ✅ startovní číslo v kartě rozjížďky na střed řádku
 - 2.9.69 ✅ potvrzení rozjížďky v telefonu, foto finiš a video v telefonu, odhlášení a přihlášení účtem v časomíře
 - 2.9.68 ✅ potvrzování výsledků z časomíry jen na žádost (Uložit / K potvrzení), výrazné čekající rozjížďky, dráhy × neoficiální × pořadí na webu
@@ -117,6 +118,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.71 (23. 12. 2026) – výchozí státní příslušnost
+
+- `orgSave` má `nat` (null = beze změny, '' = CZE), ukládá do `Config fed.nat` (dřív jen z převodu 0.21, bez UI); `Org::public()` vrací `nat`, je v boot datech stránek, `status`, `publicRace.org` a `regInfo`.
+- Účinný stát `person.nation ?: People::nat()`: `Results::people` (výsledky, redukované pořadí, veřejný web, export), `PayApi` (e-mail v angličtině), noví závodníci (účet, klub), `Clubs::ensure`; uložený prázdný stát zůstává prázdný.
+- Frontend: `web/shared/home.ts` (`homeNat`, `natOf`) místo napevno `CZE` – vlajky, výchozí stát formulářů, € pro cizince v přihlášce.
 
 ## 2.9.70 (23. 12. 2026) – zarovnání čísla v kartě rozjížďky
 

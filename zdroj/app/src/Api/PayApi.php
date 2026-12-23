@@ -101,7 +101,7 @@ final class PayApi
                 if ($bin !== false && strlen($bin) <= 400000 && str_starts_with($bin, "\x89PNG") && @getimagesizefromstring($bin))
                     $files[] = ['name' => 'qr-platba-' . preg_replace('/\D/', '', $vs) . '.png', 'mime' => 'image/png', 'data' => $bin];
             }
-            $en = (bool)array_filter($byVs[$vs], fn($e) => !$e['paid'] && !in_array((string)$e['person']['nation'], ['', 'CZE', 'SVK'], true));
+            $en = (bool)array_filter($byVs[$vs], fn($e) => !$e['paid'] && !in_array((string)($e['person']['nation'] ?: \Sup\Fed\People::nat()), ['CZE', 'SVK'], true));
             $text = self::mailText($race, $one, $en, (bool)$files);
             foreach ($rcpt as $em) Mailer::send($em, 'Platba startovného – ' . $race['name'] . ($en ? ' / Entry fee payment' : ''), $text, $files);
             $sent[] = ['name' => $one['name'], 'to' => implode(', ', $rcpt), 'vs' => $vs];

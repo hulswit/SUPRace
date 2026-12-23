@@ -1,3 +1,4 @@
+import { setHomeNat } from '../shared/home';
 import { loadState, NotifList, NotifSettings, type NState } from '../shared/notify';
 import { useEffect, useState } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
@@ -64,20 +65,22 @@ function UserSheet({ user, onClose, onSaved }: { user: Partial<User>; onClose: (
   );
 }
 
+addTexts({ 'f.home_nat': 'Výchozí státní příslušnost', 'f.home_nat_hint': 'Třípísmenný kód (CZE, SVK…). Platí pro závodníky bez zadaného státu (výsledky, redukované pořadí, soutěž klubů, startovné v €, nové osoby a kluby); u domácího státu se vlajka nezobrazuje. Prázdné = CZE.' },
+  { 'f.home_nat': 'Default nationality', 'f.home_nat_hint': 'Three-letter code (CZE, SVK…). Used for competitors without a country (results, reduced ranking, club cup, fees in €, new persons and clubs); no flag is shown for the home country. Empty = CZE.' });
 addTexts({ 'lg.title': 'Logo', 'lg.none': 'bez loga', 'lg.up': 'Nahrát logo', 'lg.del': 'Odebrat', 'lg.saved': 'Logo je nahrané.', 'lg.deleted': 'Logo je odebrané.',
   'lg.hint': 'PNG, JPG, WEBP, GIF nebo SVG do 1 MB; nejlépe průhledné pozadí. Zobrazí se v hlavičce administrace, na veřejných stránkách a na tabuli.' },
 { 'lg.title': 'Logo', 'lg.none': 'no logo', 'lg.up': 'Upload logo', 'lg.del': 'Remove', 'lg.saved': 'The logo has been uploaded.', 'lg.deleted': 'The logo has been removed.',
   'lg.hint': 'PNG, JPG, WEBP, GIF or SVG up to 1 MB; a transparent background works best. Shown in the admin header, on public pages and on the board.' });
 export function OrgView() {
   const o = status.value!.org!;
-  const [f, setF] = useState({ name: o.name, color: o.color, accent: o.accent, en: o.langs.includes('en') });
+  const [f, setF] = useState({ name: o.name, color: o.color, accent: o.accent, en: o.langs.includes('en'), nat: o.nat === 'CZE' ? '' : o.nat });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (/^#[0-9a-f]{6}$/i.test(f.color)) applyOrg(f.color, f.accent); }, [f.color, f.accent]);
   useEffect(() => () => applyOrg(status.value!.org!.color, status.value!.org!.accent), []);
   const save = async (e: Event) => {
     e.preventDefault(); setBusy(true); setErrs({});
-    try { await call('orgSave', { name: f.name, color: f.color, accent: f.accent, langs: f.en ? ['cs', 'en'] : ['cs'] }); await reload(); toast(t('saved')); }
+    try { const r = await call('orgSave', { name: f.name, color: f.color, accent: f.accent, langs: f.en ? ['cs', 'en'] : ['cs'], nat: f.nat.trim().toUpperCase() }); setHomeNat(r.nat); await reload(); toast(t('saved')); }
     catch (er) { setErrs(fieldErrors(er)); toastErr(er); } finally { setBusy(false); }
   };
   return (
@@ -96,6 +99,7 @@ export function OrgView() {
         <small class="hint">{t('f.accent_hint')}</small>
       </label>
       <label class="check"><input type="checkbox" checked={f.en} onChange={e => setF({ ...f, en: (e.target as HTMLInputElement).checked })} /> {t('f.langs_en')}</label>
+      <Field label={t('f.home_nat')} name="nat" value={f.nat} placeholder="CZE" maxLength={3} onInput={v => setF({ ...f, nat: v.toUpperCase() })} error={errs.nat} hint={t('f.home_nat_hint')} />
       <div><Button type="submit" variant="primary" busy={busy}>{t('save')}</Button></div>
     </form>
     <LogoCard />

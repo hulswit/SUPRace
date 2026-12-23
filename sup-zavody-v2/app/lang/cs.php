@@ -13,6 +13,7 @@ return [
     'err.INSTALLED' => 'Aplikace už je nainstalovaná.',
     'err.NOT_INSTALLED' => 'Aplikace ještě není nainstalovaná.',
     'val.required' => 'Pole {f} je povinné.',
+    'org.bad_nat' => 'Stát zadejte třípísmenným kódem (např. CZE, SVK).',
     'val.type' => 'Pole {f} má špatný formát.',
     'val.max' => 'Pole {f} je příliš dlouhé (nejvýš {n}).',
     'val.min' => 'Pole {f} je příliš krátké (aspoň {n}).',

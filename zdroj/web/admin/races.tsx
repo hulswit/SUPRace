@@ -1,3 +1,4 @@
+import { homeNat } from '../shared/home';
 import { useEffect, useState } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
 import { addTexts, lang, t } from '../shared/i18n';
@@ -99,7 +100,7 @@ addTexts({ 'races.w_next': 'Nadcházející', 'races.w_past': 'Proběhlé', 'rac
 export function RaceForm({ race, onSaved, onCancel, saveLabel, wizard }: { race?: Race; onSaved: (r: Race) => void; onCancel?: () => void; saveLabel?: string; wizard?: boolean }) {
   const s = (race?.settings ?? {}) as { description?: string; public_url?: string; disc_days?: Record<string, number> };
   const [f, setF] = useState({
-    name: race?.name ?? '', name_en: race?.name_en ?? '', place: race?.place ?? '', country: race?.country ?? 'CZE',
+    name: race?.name ?? '', name_en: race?.name_en ?? '', place: race?.place ?? '', country: race?.country ?? homeNat.value,
     date_from: race?.date_from ?? '', date_to: race?.date_to ?? '', status: race?.status ?? 'prep',
     events: race ? race.events.map(e => e.code) : ['S', 'T', 'L'], description: s.description ?? '', public_url: s.public_url ?? '',
     year: race ? String(raceYear(race)) : '',

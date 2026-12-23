@@ -191,7 +191,7 @@ final class ImportV1
             if ($p['merged_into'] !== null) continue;
             $nat = strtoupper(trim((string)$p['nat']));
             $club = (int)($p['club_id'] ?? 0) && isset($this->map['club'][$p['club_id']]) ? $this->map['club'][$p['club_id']]
-                : Clubs::ensure((string)$p['club'], $nat ?: 'CZE', (int)$p['created_at']);
+                : Clubs::ensure((string)$p['club'], $nat, (int)$p['created_at']);
             $id = $this->id((int)$p['created_at']);
             Db::insert('persons', [
                 'id' => $id, 'first_name' => trim($p['first_name']), 'last_name' => trim($p['last_name']),

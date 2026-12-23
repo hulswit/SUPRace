@@ -1,3 +1,4 @@
+import { homeNat } from '../shared/home';
 // Veřejný kalendář federace: závody (malý kalendář, filtry), seriály s pořadím, ranking, výsledky závodu mimo aplikaci.
 import { FqLine } from '../shared/fq';
 import { useEffect, useMemo, useState, useLayoutEffect } from 'preact/hooks';
@@ -253,7 +254,7 @@ function Tables({ tables, races, subs }: { tables: Tb[]; races: { id: string; na
           {!tb.rows.length ? <p class="muted small">{t('f.nobody')}</p> :
           <table class="table res"><tbody>{tb.rows.map((r, i) => { const k = tb.cls + i; return (<>
             <tr onClick={() => setOpen(open === k ? '' : k)} class="click"><td class="num">{r.rank}.</td>
-              <td><b>{r.prof ? <a href={profUrl(r.prof)} class="plink" onClick={e => e.stopPropagation()}>{r.name}</a> : r.name ?? t('f.hidden_name')}</b>{r.club && <span class="muted small"> · {r.club}</span>}{r.nat && r.nat !== 'CZE' && <> <Flag code={r.nat} /></>}</td>
+              <td><b>{r.prof ? <a href={profUrl(r.prof)} class="plink" onClick={e => e.stopPropagation()}>{r.name}</a> : r.name ?? t('f.hidden_name')}</b>{r.club && <span class="muted small"> · {r.club}</span>}{r.nat && r.nat !== homeNat.value && <> <Flag code={r.nat} /></>}</td>
               <td class="num"><b>{fmtN(r.sum)}</b></td>
               <td class="hide-s"><span class="reslist">{r.res.map(x => <span class={x.c ? 'c' : 'x'}>{x.v}</span>)}</span></td></tr>
             {open === k && <tr><td /><td colSpan={3}><ul class="plain small">{r.res.map(x => <li class={x.c ? '' : 'struck'}>{names[x.r] ?? '?'} · {DISC[x.d] ?? x.d} · {x.pl}. → <b>{x.v}</b></li>)}</ul></td></tr>}
@@ -355,7 +356,7 @@ export function ExtResults({ slug }: { slug: string }) {
       <div class="chips">{d.discs.map(x => <button type="button" class={'chip' + (cur && x.disc === cur.disc ? ' on' : '')} onClick={() => { setDisc(x.disc); setQ('d', x.disc); }}>{DISC[x.disc] ?? x.disc}</button>)}</div>
       {cur?.groups.map(g => <section class="grp"><h3>{g.group}</h3>
         <table class="table res"><tbody>{g.rows.map(r => <tr><td class="num">{r.place !== null ? r.place + '.' : r.status}</td>
-          <td><b>{r.name ?? t('f.hidden_name')}</b>{r.club && <span class="muted small"> · {r.club}</span>}{r.nat && r.nat !== 'CZE' && <> <Flag code={r.nat} /></>}</td>
+          <td><b>{r.name ?? t('f.hidden_name')}</b>{r.club && <span class="muted small"> · {r.club}</span>}{r.nat && r.nat !== homeNat.value && <> <Flag code={r.nat} /></>}</td>
           <td class="num small">{r.time}</td>{d.race.cups.map((c, i) => <td class="num small" title={c.name}>{r.pts[i] ? r.pts[i] : ''}</td>)}</tr>)}</tbody></table></section>)}
       <p class="small"><a href="./">← {t('f.races')}</a></p>
     </div>

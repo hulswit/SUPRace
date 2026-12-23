@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.70**:
+Verze **2.9.71**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -120,7 +120,10 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
   - **Vypnutí a změna role:** vypnutý účet se nepřihlásí. Při vypnutí, změně role nebo hesla se uživatel všude odhlásí.
   - **Vlastní účet:** sami sobě správce roli ani účet nevypnete.
 - **Nastavení** (jen správce): název organizace, **barva hlavičky** (text na ní se automaticky zvolí bílý nebo černý podle kontrastu),
-  **barva zvýraznění** (hlavní tlačítka, aktivní záložky; od 2.8.0, z 0.21 se převezme), veřejný web i anglicky.
+  **barva zvýraznění** (hlavní tlačítka, aktivní záložky; od 2.8.0, z 0.21 se převezme), veřejný web i anglicky,
+  **výchozí státní příslušnost** (od 2.9.71, třípísmenný kód; prázdné = CZE; z 0.21 se převezme). Platí pro závodníky bez zadaného státu – ve výsledcích,
+  redukovaném pořadí, soutěži klubů, u volby startovného v € a e-mailů cizincům; nové osoby, kluby a závody ji dostanou předvyplněnou. V Registraci
+  je u závodníka bez státu výchozí stát šedě. Vlajka domácího státu se u závodníků, závodů a klubů nezobrazuje.
 - **Záznam změn** (jen správce; od 2.9.8 čitelně jako v 0.21): kdy, kdo (uživatel, PIN časomíry, závodník, odkaz klubu, systém), **akce**
   česky (anglicky podle jazyka), **koho se týká** (číslo a jméno závodníka, uživatel, klub…) s odkazem na závod a **podrobnosti** – u úprav
   jen změněné údaje „staré → nové“ (např. *Kategorie: Open – Ženy → Sport – Ženy · Zaplaceno: ne → ano*). Filtr **Přihlášení / Závody /
@@ -1058,6 +1061,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.70 na 2.9.71:** **Výchozí státní příslušnost** v Nastavení → Organizace (prázdné = CZE) – platí pro závodníky bez zadaného státu (výsledky, redukované pořadí, startovné v €, nové osoby a kluby). **Databáze se nemění.**
 
 **Z verze 2.9.69 na 2.9.70:** Veřejný web – v kartách rozjížděk je startovní číslo svisle na středu řádku stejně jako pořadí. **Databáze se nemění.**
 

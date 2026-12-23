@@ -15,7 +15,7 @@ final class Org
     public static function public(): array
     {
         $o = Config::get('org', []) + ['name' => 'SUP', 'color' => self::COLOR, 'accent' => self::ACCENT, 'langs' => ['cs', 'en']];
-        return ['name' => $o['name'], 'color' => $o['color'], 'ink' => self::inkOn($o['color']), 'accent' => $o['accent'], 'langs' => $o['langs'], 'logo' => self::logoUrl($o)];
+        return ['name' => $o['name'], 'color' => $o['color'], 'ink' => self::inkOn($o['color']), 'accent' => $o['accent'], 'langs' => $o['langs'], 'logo' => self::logoUrl($o), 'nat' => \Sup\Fed\People::nat()];   // 2.9.71: výchozí státní příslušnost
     }
 
     /** 2.9.12: logo organizace (jako 0.21) – soubor ve složce dat uploads/logo.<přípona>, adresa logo.php?v=<změna>. */

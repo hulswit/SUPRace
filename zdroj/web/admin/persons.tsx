@@ -1,3 +1,4 @@
+import { homeNat } from '../shared/home';
 import { PageHead } from './shell';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
@@ -165,7 +166,7 @@ export function ClubsView() {
 }
 
 function ClubSheet({ club, all, onClose, onSaved }: { club: Club | null; all: Club[]; onClose: () => void; onSaved: () => void }) {
-  const [f, setF] = useState({ name: club?.name ?? '', short: club?.short ?? '', country: club?.country ?? 'CZE', aliases: (club?.aliases ?? []).join('\n') });
+  const [f, setF] = useState({ name: club?.name ?? '', short: club?.short ?? '', country: club?.country ?? homeNat.value, aliases: (club?.aliases ?? []).join('\n') });
   const [into, setInto] = useState('');
   const [errs, setErrs] = useState<Record<string, string>>({});
   const save = async (e: Event) => {

@@ -525,7 +525,7 @@ final class EntryToolsApi
                 if ($ent) Db::update('entries', $ent + ['updated_at' => $now], 'id = ?', [$e['id']]);
                 if (isset($ent['consent_publish'])) { Db::update('persons', ['consent_publish' => $ent['consent_publish']], 'id = ?', [$e['person_id']]); Persons::consent($e['person_id'], 'public', (bool)$ent['consent_publish'], 'admin', $race['id'], $e['id']); }
                 if (isset($ent['consent_photo'])) { Db::update('persons', ['consent_photo' => $ent['consent_photo']], 'id = ?', [$e['person_id']]); Persons::consent($e['person_id'], 'photo', (bool)$ent['consent_photo'], 'admin', $race['id'], $e['id']); }
-                if (isset($per['club'])) Db::update('persons', ['club_id' => Clubs::ensure($per['club'], $per['nation'] ?? ($e['nation'] ?: 'CZE')), 'updated_at' => $now], 'id = ?', [$e['person_id']]);
+                if (isset($per['club'])) Db::update('persons', ['club_id' => Clubs::ensure($per['club'], $per['nation'] ?? ($e['nation'] ?: \Sup\Fed\People::nat())), 'updated_at' => $now], 'id = ?', [$e['person_id']]);
                 if (isset($per['nation'])) Db::update('persons', ['nation' => $per['nation'], 'updated_at' => $now], 'id = ?', [$e['person_id']]);
                 if ($newEv !== null) {
                     Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$e['id']]);

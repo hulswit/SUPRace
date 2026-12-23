@@ -45,7 +45,7 @@ final class Clubs
     }
 
     /** Najde klub podle názvu nebo aliasu, jinak založí nový. Prázdný název = null. */
-    public static function ensure(string $name, string $country = 'CZE', ?int $at = null): ?string
+    public static function ensure(string $name, string $country = '', ?int $at = null): ?string
     {
         $name = trim($name);
         if (self::isNone($name)) return null;
@@ -53,7 +53,7 @@ final class Clubs
         if ($id) return $id;
         $at ??= time();
         $id = Ulid::new($at * 1000);
-        Db::insert('clubs', ['id' => $id, 'name' => $name, 'name_norm' => self::norm($name), 'short' => null, 'country' => $country ?: 'CZE', 'created_at' => $at, 'updated_at' => $at]);
+        Db::insert('clubs', ['id' => $id, 'name' => $name, 'name_norm' => self::norm($name), 'short' => null, 'country' => $country ?: \Sup\Fed\People::nat(), 'created_at' => $at, 'updated_at' => $at]);
         return $id;
     }
 }

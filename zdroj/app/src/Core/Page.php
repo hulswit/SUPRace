@@ -46,11 +46,11 @@ final class Page
         // veřejný web závodu jde vložit do jiného webu (iframe, &embed=1); ostatní stránky jen do vlastního
         $frame = $entry === 'web' && empty($boot['acct']) ? '*' : "'self'";   // účet závodníka (2.9.1) nejde vložit do cizího webu
         $hd("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors $frame; base-uri 'self'; form-action 'self'");
-        $org = Config::installed() ? Org::public() : ['name' => 'SUP', 'color' => Org::COLOR, 'ink' => '#ffffff', 'accent' => Org::ACCENT, 'langs' => ['cs', 'en']];
+        $org = Config::installed() ? Org::public() : ['name' => 'SUP', 'color' => Org::COLOR, 'ink' => '#ffffff', 'accent' => Org::ACCENT, 'langs' => ['cs', 'en'], 'nat' => 'CZE'];
         // motiv zvolený v zařízení (cookie nastavuje přepínač motivu) – třída hned v HTML, aby stránka neproblikla
         $th = (string)($_COOKIE['sup2-theme'] ?? '');
         $cls = in_array($th, ['light', 'dark'], true) ? ' class="theme-' . $th . '"' : '';
-        $boot += ['version' => APP_VERSION, 'entry' => $entry, 'org' => array_intersect_key($org, array_flip(['name', 'color', 'accent', 'logo']))];
+        $boot += ['version' => APP_VERSION, 'entry' => $entry, 'org' => array_intersect_key($org, array_flip(['name', 'color', 'accent', 'logo', 'nat']))];
         $v = rawurlencode(APP_VERSION);
         $e = fn(string $s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $json = json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
