@@ -204,8 +204,16 @@ test('průvodce nastavením nového závodu (2.8.15)', async ({ page }) => {
   const step = page.locator('.wz-card');
   await expect(step).toHaveAttribute('data-step', 'race');
   await page.fill('#race-form [name=place]', 'Lipno');
+  // 2.9.59: para závod, štafeta a soutěž klubů jen zaškrtnutím
+  await expect(page.locator('#race-events [data-code=R]')).toHaveCount(0);
+  await page.check('#race-extras [name=x_para]');
+  await page.check('#race-extras [name=x_relay]');
+  await page.check('#race-extras [name=x_cup]');
   await page.click('#race-save');                                   // Uložit a pokračovat
   await expect(step).toHaveAttribute('data-step', 'heats');
+  await expect(page.locator('nav a[href$="/relay"]')).toHaveCount(1);
+  await expect(page.locator('nav a[href$="/cup"]')).toHaveCount(1);
+  await expect(page.locator('nav a[href$="/para"]')).toHaveCount(1);
   await expect(page.locator('[data-wz-ev]')).toHaveCount(2);        // Sprint + Technical
   await page.click('#wz-next');
   await expect(step).toHaveAttribute('data-step', 'ld');

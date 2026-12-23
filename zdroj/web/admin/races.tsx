@@ -79,13 +79,17 @@ export function RacesView() {
 addTexts({ 'races.w_next': 'Nadcházející', 'races.w_past': 'Proběhlé', 'races.w_all': 'Vše',
   'races.orgs': 'Pořadatelé', 'races.orgs_none': 'Bez pořadatele – závod uvidíte jako správce federace; pořadatele přiřadíte později v Nastavení → Pořadatelé.',
   'races.orgs_n': 'Vybraní pořadatelé: {n}. Uvidí a spravují celý závod včetně kontaktů a plateb.', 'races.orgs_me': 'Pořadatelem závodu budete vy; další přiřadí správce.',
+  'races.extras': 'Další součásti závodu', 'races.x_para': 'Para závod (ParaSup jako hlavní kategorie, čas × faktor třídy)', 'races.x_relay': 'Pojede se štafeta',
+  'races.x_cup': 'Soutěž klubů', 'races.x_hint': 'Podrobnosti para závodu, štafety a soutěže klubů nastavíte v Nastavení závodu.',
   'races.days': 'Který den se jede která disciplína', 'races.days_hint': 'Podle počtu dnů, kdy závodník jede, se počítá startovné.', 'races.day': '{n}. den' },
 { 'races.w_next': 'Upcoming', 'races.w_past': 'Past', 'races.w_all': 'All',
   'races.orgs': 'Organisers', 'races.orgs_none': 'No organiser – you see the race as the federation administrator; assign organisers later in Settings → Organisers.',
   'races.orgs_n': 'Selected organisers: {n}. They see and manage the whole race including contacts and payments.', 'races.orgs_me': 'You will be the organiser; an administrator can add others.',
+  'races.extras': 'Other parts of the race', 'races.x_para': 'Para race (ParaSup as a main category, time × class factor)', 'races.x_relay': 'Relay race',
+  'races.x_cup': 'Club cup', 'races.x_hint': 'Details of the para race, relay and club cup are set in the race Settings.',
   'races.days': 'Which day each event is held', 'races.days_hint': 'The entry fee is calculated from the number of days a competitor races.', 'races.day': 'day {n}' });
 
-export function RaceForm({ race, onSaved, onCancel, saveLabel }: { race?: Race; onSaved: (r: Race) => void; onCancel?: () => void; saveLabel?: string }) {
+export function RaceForm({ race, onSaved, onCancel, saveLabel, wizard }: { race?: Race; onSaved: (r: Race) => void; onCancel?: () => void; saveLabel?: string; wizard?: boolean }) {
   const s = (race?.settings ?? {}) as { description?: string; public_url?: string; disc_days?: Record<string, number> };
   const [f, setF] = useState({
     name: race?.name ?? '', name_en: race?.name_en ?? '', place: race?.place ?? '', country: race?.country ?? 'CZE',
@@ -105,6 +109,23 @@ export function RaceForm({ race, onSaved, onCancel, saveLabel }: { race?: Race; 
   const [users, setUsers] = useState<Ret<'usersList'>>([]);
   const [orgs, setOrgs] = useState<string[]>([]);
   useEffect(() => { if (!race && isAdmin) call('usersList').then(setUsers).catch(() => {}); }, []);
+  // 2.9.59: v průvodci zaškrtnutí para závodu, štafety a soutěže klubů (podrobnosti v Nastavení)
+  const [para, setPara] = useState<Ret<'paraCfg'> | null>(null);
+  const [cup, setCup] = useState<Ret<'cupState'>['cfg'] | null>(null);
+  const [x, setX] = useState({ para: false, cup: false });
+  const hasPara = !!race?.categories.some(c => c.para);
+  useEffect(() => {
+    if (!wizard || !race) return;
+    if (hasPara) call('paraCfg', { race_id: race.id }).then(c => { setPara(c); setX(v => ({ ...v, para: c.mode === 'race' })); }).catch(() => {});
+    call('cupState', { race_id: race.id }).then(c => { setCup(c.cfg); setX(v => ({ ...v, cup: c.cfg.on })); }).catch(() => {});
+  }, [race?.id, wizard]);
+  const saveExtras = async (id: string) => {
+    if (para && (para.mode === 'race') !== x.para) {
+      const fac = para.factors as Record<string, number>;
+      await call('paraCfgSave', { race_id: id, mode: x.para ? 'race' : 'cat', discs: para.discs, runs: para.runs, factors: { PD1: fac.PD1, PD2: fac.PD2, PD3: fac.PD3, PD4: fac.PD4 } });
+    }
+    if (cup && cup.on !== x.cup) { const { on: _on, ...rest } = cup; await call('cupCfgSave', { race_id: id, ...rest, on: x.cup }); }
+  };
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const toggle = (c: string) => setF({ ...f, events: f.events.includes(c) ? f.events.filter(x => x !== c) : CODES.filter(x => x === c || f.events.includes(x)) });
   const save = async (e: Event) => {
@@ -113,6 +134,7 @@ export function RaceForm({ race, onSaved, onCancel, saveLabel }: { race?: Race; 
       disc_days: dayEvs.map(c => ({ code: c, day: Math.min(nDays, dd[c] ?? 1) })) };
     try {
       const r = race ? await call('raceUpdate', { race_id: race.id, ...args }) : await call('raceCreate', { ...args, users: orgs, wizard: true });
+      if (wizard && race) await saveExtras(race.id);
       toast(r.warning || t('saved')); onSaved(r);
     } catch (er) { setErrs(fieldErrors(er)); toastErr(er); } finally { setBusy(false); }
   };
@@ -132,7 +154,7 @@ export function RaceForm({ race, onSaved, onCancel, saveLabel }: { race?: Race; 
         <Field label={t('f.country')} name="country" value={f.country} onInput={v => set('country')(v.toUpperCase())} maxLength={3} />
       </div>
       <fieldset class="field"><span>{t('f.events')}</span>
-        <div class="chips" id="race-events">{CODES.map(c => (
+        <div class="chips" id="race-events">{CODES.filter(c => !wizard || c !== 'R').map(c => (
           <button type="button" class={'chip' + (f.events.includes(c) ? ' on' : '')} aria-pressed={f.events.includes(c)} onClick={() => toggle(c)} data-code={c}>{c} · {t('ev.' + c)}</button>
         ))}</div>
         {errs.events && <small class="err">{errs.events}</small>}
@@ -144,6 +166,12 @@ export function RaceForm({ race, onSaved, onCancel, saveLabel }: { race?: Race; 
               {Array.from({ length: nDays }, (_, i) => <option value={String(i + 1)}>{t('races.day', { n: i + 1 })}</option>)}
             </select></label>))}</div>
         <small class="muted">{t('races.days_hint')}</small>
+      </fieldset>}
+      {wizard && race && <fieldset class="field" id="race-extras"><span>{t('races.extras')}</span>
+        {hasPara && <Check name="x_para" label={t('races.x_para')} checked={x.para} onChange={v => setX({ ...x, para: v })} />}
+        <Check name="x_relay" label={t('races.x_relay')} checked={f.events.includes('R')} onChange={v => setF({ ...f, events: v ? [...f.events.filter(c => c !== 'R'), 'R'] : f.events.filter(c => c !== 'R') })} />
+        <Check name="x_cup" label={t('races.x_cup')} checked={x.cup} onChange={v => setX({ ...x, cup: v })} />
+        <small class="muted">{t('races.x_hint')}</small>
       </fieldset>}
       <Field label={t('f.public_url')} name="public_url" type="url" value={f.public_url} onInput={set('public_url')} />
       <TextArea label={t('f.description')} name="description" value={f.description} onInput={set('description')} />

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.58**:
+Verze **2.9.59**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -222,7 +222,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Kdo zakládá a maže** (od 2.9.58 jako v 0.21): jen správce federace. Pořadatel nový závod nezaloží ani nesmaže – požádá správce, který závod založí
     a přiřadí mu ho; místo smazání může pořadatel závod archivovat.
   - **Průvodce nastavením** (od 2.8.15, jako v 0.21): otevře se sám při **prvním vstupu pořadatele** do závodu založeného v administraci (od 2.9.53 – i když závod založil správce a pořadatele přiřadil později), kdykoli znovu v **Nastavení → Průvodce nastavením**.
-    Kroky: 🏁 **Závod** (údaje, disciplíny a u vícedenního závodu, který den se jede která disciplína) → 🏆 **Rozjížďky** (formát sprintu a technicalu, jen když se jedou) → 🌊 **Long distance**
+    Kroky: 🏁 **Závod** (údaje, disciplíny, u vícedenního závodu, který den se jede která disciplína, a od 2.9.59 zaškrtnutí **Para závod**, **Pojede se štafeta**
+    a **Soutěž klubů** – podrobnosti pak v Nastavení → Para / Štafeta / Soutěž klubů) → 🏆 **Rozjížďky** (formát sprintu a technicalu, jen když se jedou) → 🌊 **Long distance**
     (startovní vlny po kategoriích, jdou nastavit už před přihláškami) → 💳 **Startovné** → ✍ **Přihlášky** (online přihlášky, GDPR) → ✅ **Hotovo**.
     Každý krok se ukládá tlačítkem **Uložit a pokračovat**, krok jde **přeskočit** nebo se k němu vrátit klepnutím na jeho název nahoře.
     **Hotovo** ukáže, co ještě chybí (prázdný ceník, správce osobních údajů, číslo účtu – s odkazem na krok), stav online přihlášek
@@ -994,6 +995,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.58 na 2.9.59:** Průvodce nastavením, krok **Závod**: zaškrtnutím se nastaví **para závod**, **štafeta** a **soutěž klubů** (podrobnosti dál v Nastavení závodu). **Databáze se nemění.**
 
 **Z verze 2.9.57 na 2.9.58:** **Zakládání a mazání závodů jako v 0.21** – nový závod zakládá a závod maže jen správce federace (i závod, kde není pořadatelem); pořadatel tlačítko *Nový závod* ani *Smazat závod…* nemá. **Databáze se nemění.**
 

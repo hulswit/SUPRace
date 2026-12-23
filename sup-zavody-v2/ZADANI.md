@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.59 ✅ průvodce – para závod, štafeta a soutěž klubů zaškrtnutím v kroku Závod
 - 2.9.58 ✅ zakládání a mazání závodů jen správce (jako 0.21)
 - 2.9.57 ✅ smazání závodu jako 0.21 – tlačítko a dialog s opsáním názvu
 - 2.9.56 ✅ výchozí zásady zpracování osobních údajů převzaté z 0.21
@@ -105,6 +106,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.59 (23. 12. 2026) – průvodce: para závod, štafeta, soutěž klubů
+
+Zadání: „V průvodci nastavením závodu v záložce závod je třeba mít i nastavení, jestli jde o Para závod, jestli se pojede štafeta a zda bude soutěž klubů. Jen zaškrtnout.“
+
+- `RaceForm` s `wizard`: karta „Další součásti závodu“ (`#race-extras`) – `x_para` (jen se kategorií ParaSup; `paraCfgSave` mode race / cat, ostatní hodnoty beze změny), `x_relay` (disciplína R; čip R se v průvodci neukazuje), `x_cup` (`cupCfgSave` on, ostatní pravidla beze změny). Uloží se spolu s údaji závodu. API beze změny.
+- e2e `b-prevod` (průvodce): zaškrtnutí → v liště závodu Štafeta, Soutěž klubů a Para.
 
 ## 2.9.58 (23. 12. 2026) – práva zakládání a mazání závodů jako 0.21
 

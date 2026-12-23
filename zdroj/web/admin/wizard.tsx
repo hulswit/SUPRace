@@ -71,7 +71,7 @@ export function WizardPage({ race, setRace, onSaved }: { race: Race; setRace: (r
         <div class="row"><h2 class="grow" style={{ margin: 0 }}>{ICON[cur]} {t('wz.s_' + cur)}</h2><span class="small muted">{t('wz.step', { i: i + 1, n: steps.length })}</span></div>
         <p class="muted" style={{ margin: 0 }}>{t('wz.i_' + cur)}</p>
       </section>
-      {cur === 'race' ? <div class="card"><RaceForm race={race} saveLabel={t('wz.save_next')} onSaved={r => { setRace(r); onSaved(); next(); }} /></div>
+      {cur === 'race' ? <div class="card"><RaceForm race={race} wizard saveLabel={t('wz.save_next')} onSaved={r => { setRace(r); onSaved(); next(); }} /></div>
         : cur === 'heats' ? <HeatsStep race={race} />
         : cur === 'ld' ? <LdStep race={race} />
         : cur === 'fees' ? <RegSettings key="fees" race={race} part="fees" saveLabel={t('wz.save_next')} onSaved={savedNext} />
