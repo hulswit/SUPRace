@@ -32,6 +32,9 @@ class StripMaker {
             if (tr < 0) throw new Exception("Video nemá obrazovou stopu.");
             ex.selectTrack(tr);
             dc = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME));
+            // 0.17: video od 0.15 má v hlavičce otočení (jako náhled) – dekodér by snímky otočil, pás se ale skládá z neotočených
+            // snímků podle matice náhledu (čára v souřadnicích náhledu) → otočení vypnout
+            f.setInteger("rotation-degrees", 0);
             dc.configure(f, s, null, 0);
             dc.start();
             MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();

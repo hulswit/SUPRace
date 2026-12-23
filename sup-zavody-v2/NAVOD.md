@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.75**:
+Verze **2.9.76**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -1074,6 +1074,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.75 na 2.9.76:** Oprava aplikace pro Android (0.17): od verze 0.15 se pás foto finiše při telefonu na výšku skládal špatně (z vodorovných pruhů), protože telefon natočené video při skládání otočil. **Aplikaci v telefonu stáhněte znovu** (verze 0.17). Časomíru obnovovat není potřeba. **Databáze se nemění.**
 
 **Z verze 2.9.74 na 2.9.75:** Oprava: po **↻ Otočit** video v administraci zůstávala **cílová čára** otočená špatně – teď se zobrazí v poloze, ve které ji telefon zakreslil (i u videí otočených ve 2.9.74). Aplikace pro Android 0.16 posílá polohu čáry s pásem – **aplikaci v telefonu stáhněte znovu**. Časomíru obnovovat není potřeba. **Databáze se nemění.**
 

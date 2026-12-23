@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.76 ✅ Pás foto finiše z aplikace 0.15–0.16 na výšku
 - 2.9.75 ✅ Cílová čára u otočeného videa
 - 2.9.74 ✅ 🗂 Záznamy v aplikaci, správná poloha videa, ↻ Otočit video
 - 2.9.73 ✅ foto finiš na celou výšku, video z aplikace pro Android na vyžádání
@@ -122,6 +123,10 @@ Přehled verzí:
 
 
 
+
+## 2.9.76 (23. 12. 2026) – pás foto finiše na výšku
+
+- Chyba aplikace 0.15–0.16: MP4 má orientation hint, `MediaExtractor` ho předá dekodéru jako `rotation-degrees` a dekodér otočí výstup na plochu; `StripMaker` ale mapuje čáru přes matici náhledu na neotočené snímky → pás ze špatné čáry (vodorovné pruhy). Oprava: `rotation-degrees` = 0 před `configure`. Aplikace 0.17.
 
 ## 2.9.75 (23. 12. 2026) – cílová čára u otočeného videa
 
