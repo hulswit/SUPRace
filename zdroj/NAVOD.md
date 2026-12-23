@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.60**:
+Verze **2.9.61**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -955,7 +955,7 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   ⚠ podobné jméno – vyberte osobu, nová osoba) a body v seriálech, **Uložit výsledky** nahradí jen disciplíny ze souboru.
   Dále uložené výsledky po disciplínách (*Smazat* disciplínu), export (Excel ve formátu importu), historie importů, *Smazat závod*.
 - **Veřejně:** `zavod.php` = kalendář federace se záložkami **Závody** (nadcházející / proběhlé / vše, sezóna, seriál, země, disciplíny, hledání,
-  závody po měsících, malý kalendář s tečkami ve dnech závodů – klepnutím se závod v seznamu zvýrazní, pruh **Živě** a **Právě dojeto**
+  závody po měsících od nejnovějších k nejstarším (od 2.9.61), malý kalendář s tečkami ve dnech závodů – klepnutím se závod v seznamu zvýrazní, pruh **Živě** a **Právě dojeto**
   u dnes probíhajícího závodu, štítky seriálů
   s body vítěze, přihláška, výsledky, odběr kalendáře), **Seriály** (`?serial=…`) a **Ranking** (`?ranking=1`, k datu, stát).
   Výsledky závodu mimo aplikaci: `zavod.php?z=<zkratka>`. Veřejně bez ročníků a členských čísel; v seriálech a rankingu bez souhlasu
@@ -995,6 +995,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.60 na 2.9.61:** Veřejný web – seznam závodů (Nadcházející, Proběhlé i Vše) je seřazený **od nejnovějších k nejstarším**. **Databáze se nemění.**
 
 **Z verze 2.9.59 na 2.9.60:** Pořadatel a rozhodčí nemají v liště administrace položku **Přehled** (zobrazovala totéž co Závody); po přihlášení se otevřou Závody. **Databáze se nemění.**
 

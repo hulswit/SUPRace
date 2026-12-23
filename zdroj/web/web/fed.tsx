@@ -157,7 +157,7 @@ function Races({ d }: { d: Cal }) {
     return true;
   });
   const list = base.filter(r => when === 'up' ? r.date_to >= today : when === 'past' ? r.date_to < today : true);
-  if (when === 'past') list.reverse();
+  list.sort((a, b) => b.date_from.localeCompare(a.date_from) || b.date_to.localeCompare(a.date_to));   // 2.9.61: od nejnovějších k nejstarším (i nadcházející)
   const href = (r: CRace) => r.external ? (r.results ? `zavod.php?z=${encodeURIComponent(r.slug)}` : r.web || '') : r.status === 'prep' ? (r.web || '') : `zavod.php?z=${encodeURIComponent(r.slug)}`;
   const onDay = (iso: string) => {
     const rs = base.filter(r => r.date_from <= iso && iso <= r.date_to); if (!rs.length) return;
@@ -195,7 +195,7 @@ function Races({ d }: { d: Cal }) {
         const k = when === 'past' ? r.date_from.slice(0, 4) : r.date_from.slice(0, 7);
         const head = k !== last ? (last = k, <li class="calmh"><h3>{when === 'past' ? `${t('f.season')} ${k}` : `${MONTHS[lang.value][+k.slice(5, 7) - 1]} ${k.slice(0, 4)}`}</h3></li>) : null;
         return (<>{head}
-          <li class={'raceitem' + (live ? ' live' : '') + (flash.includes(r.slug) ? ' flash' : '')} id={'rc-' + r.slug}>
+          <li class={'raceitem' + (live ? ' live' : '') + (flash.includes(r.slug) ? ' flash' : '')} id={'rc-' + r.slug} data-date={r.date_from}>
             <div class="rdate"><b>{new Date(r.date_from + 'T12:00').getDate()}.</b><span>{new Date(r.date_from + 'T12:00').toLocaleDateString(lang.value === 'en' ? 'en-GB' : 'cs-CZ', { month: 'short', year: 'numeric' })}</span></div>
             <div class="grow">
               <div>{h ? <a href={h} target={h.startsWith('http') ? '_blank' : undefined} rel="noopener"><b>{raceName(r)}</b></a> : <b>{raceName(r)}</b>}

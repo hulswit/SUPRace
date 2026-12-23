@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.61 ✅ veřejný seznam závodů od nejnovějších
 - 2.9.60 ✅ Přehled federace v liště jen pro správce (pořadatel a rozhodčí jen Závody)
 - 2.9.59 ✅ průvodce – para závod, štafeta a soutěž klubů zaškrtnutím v kroku Závod
 - 2.9.58 ✅ zakládání a mazání závodů jen správce (jako 0.21)
@@ -107,6 +108,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.61 (23. 12. 2026) – seznam závodů od nejnovějších
+
+Zadání: „Na veřejném webu v seznamu závodů je řaď od nejnovějších k nejstarším.“
+
+- `web/web/fed.tsx` kalendář: seznam ve všech pohledech (Nadcházející / Proběhlé / Vše) sestupně podle data začátku; `li.raceitem[data-date]`. e2e `i-federace` kontroluje pořadí.
 
 ## 2.9.60 (23. 12. 2026) – Přehled jen pro správce
 
