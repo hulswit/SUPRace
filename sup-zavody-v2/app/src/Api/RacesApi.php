@@ -30,6 +30,8 @@ final class RacesApi
             'events' => ['type' => 'array', 'of' => ['type' => 'enum', 'values' => self::CODES], 'max' => 7],
             'description' => ['type' => 'string', 'max' => 4000, 'opt' => true],
             'public_url' => ['type' => 'string', 'max' => 300, 'opt' => true],
+            // 2.9.62: rok závodu pro věk (jako 0.21; prázdné = rok začátku závodu)
+            'year' => ['type' => 'int', 'min' => 2000, 'max' => 2100, 'opt' => true, 'null' => true],
             // 2.9.53: den konání disciplín (dřív v Přihláškách) – ve formuláři závodu pod disciplínami
             'disc_days' => ['type' => 'array', 'of' => ['type' => 'object', 'props' => ['code' => ['type' => 'string', 'max' => 3], 'day' => ['type' => 'int', 'min' => 1, 'max' => 7]]], 'max' => 7, 'opt' => true],
         ];
@@ -119,6 +121,8 @@ final class RacesApi
                     $ch = \Sup\Core\AuditText::diff($old + ['events' => $oldEv], $new + ['events' => $kept], ['name', 'name_en', 'place', 'country', 'date_from', 'date_to', 'status', 'events']);
                     foreach (['description', 'public_url'] as $k) if (array_key_exists($k, $a) && (string)($settings[$k] ?? '') !== (string)$a[$k])
                         $ch[$k] = $k === 'description' ? ['…', '…'] : [$settings[$k] ?? '', $a[$k]];
+                    $y0 = Races::year($old); $y1 = Races::year($new);
+                    if ($y0 !== $y1) $ch['year'] = [$y0, $y1];
                     Audit::log('race.save', $a['race_id'], $ch ? ['changes' => $ch] : [], $a['race_id']);
                     $r = self::get($a['race_id']);
                     $stuck = array_values(array_diff($kept, $a['events']));
@@ -196,6 +200,7 @@ final class RacesApi
     private static function settingsFrom(array $a, array $s): array
     {
         foreach (['description', 'public_url'] as $k) if (array_key_exists($k, $a)) { if ($a[$k] === '') unset($s[$k]); else $s[$k] = $a[$k]; }
+        if (array_key_exists('year', $a)) { if (!$a['year'] || $a['year'] === (int)substr($a['date_from'], 0, 4)) unset($s['year']); else $s['year'] = $a['year']; }
         if (isset($a['disc_days'])) {
             // den jen v rozsahu termínu závodu, jen konané disciplíny (bez štafety)
             $n = !empty($a['date_to']) ? max(1, min(7, (int)round((strtotime($a['date_to'] . ' 12:00') - strtotime($a['date_from'] . ' 12:00')) / 86400) + 1)) : 1;

@@ -56,7 +56,7 @@ final class Fees
         $dayOf = [];
         foreach ($codes as $d) $dayOf[$d] = max(1, (int)($settings['disc_days'][$d] ?? 1));
         $start = !empty($race['date_from']) ? (new \DateTimeImmutable($race['date_from'] . ' 00:00:00'))->getTimestamp() : null;
-        $year = (int)substr((string)($race['date_from'] ?? date('Y')), 0, 4);
+        $year = Races::year($race + ['settings' => $settings]);
         return $f + ['dayOf' => $dayOf, 'nDays' => $dayOf ? max($dayOf) : 1, 'eventStart' => $start, 'year' => $year];
     }
 

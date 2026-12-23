@@ -4,7 +4,7 @@ import { inkOn } from '../shared/color';
 import { addTexts, lang, t } from '../shared/i18n';
 import { Button, Check, Sheet, toast, toastErr } from '../shared/ui';
 import { printJsx } from './printheats';
-import { evName, type Race } from './races';
+import { evName, raceYear, type Race } from './races';
 import { subOf } from './entries';
 
 /**
@@ -109,7 +109,7 @@ const Name = ({ e }: { e: Entry }) => <><b>{e.person.last_name}</b> {e.person.fi
 const bySurname = (a: Entry, b: Entry) => norm(a.person.last_name + ' ' + a.person.first_name).localeCompare(norm(b.person.last_name + ' ' + b.person.first_name));
 
 function ClubPages({ race, list, pay }: { race: Race; list: Entry[]; pay: boolean }) {
-  const year = Number(race.date_from.slice(0, 4));
+  const year = raceYear(race);
   const by = new Map<string, Entry[]>();
   for (const e of list) { const k = e.person.club || ''; if (!by.has(k)) by.set(k, []); by.get(k)!.push(e); }
   const keys = [...by.keys()].sort((a, b) => Number(a === '') - Number(b === '') || norm(a).localeCompare(norm(b)));
@@ -135,7 +135,7 @@ function ClubPages({ race, list, pay }: { race: Race; list: Entry[]; pay: boolea
 }
 
 function DiscPages({ race, list, discs, waves }: { race: Race; list: Entry[]; discs: string[]; waves: Record<string, Record<string, number>> }) {
-  const year = Number(race.date_from.slice(0, 4));
+  const year = raceYear(race);
   const cat = (id: string | null) => race.categories.find(c => c.id === id);
   // skupina v disciplíně: prone disciplíny = prone kategorie podle pohlaví, jinak kategorie přihlášky
   const group = (e: Entry, d: string) => {

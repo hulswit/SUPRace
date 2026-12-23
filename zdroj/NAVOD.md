@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.61**:
+Verze **2.9.62**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -216,6 +216,9 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 - **Závody:**
   - **Seznam:** nadcházející / proběhlé / vše, po měsících. Správce vidí všechny závody (zaškrtnutím i závody mimo aplikaci), pořadatel jen přiřazené.
   - **Nový závod:** název, data, stav, místo, země, disciplíny (S, T, L, PS, PT, PL, štafeta), web a popis.
+    **Rok závodu (pro věk)** (od 2.9.62 jako v 0.21): věk = rok závodu − rok narození – podle něj se určuje kategorie Děti (do 15 let), podkategorie
+    (Junior, Master 40+…), startovné a děti ve štafetě. Výchozí je rok začátku závodu a sleduje datum; jiný rok zadejte jen výjimečně
+    (např. prosincový závod, který patří do další sezóny).
     Kategorie a sady čísel se založí podle šablony ČFSAS.
     - Kategorie: Děti, Open, Sport, ParaSup × ženy a muži, Prone ženy a muži.
     - Sady čísel: Děti – Dívky, Děti – Chlapci, Open – Ženy, Open – Muži, Sport, ParaSup.
@@ -282,6 +285,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     - **Nový závodník se startovným:** po uložení okno *Zaplaceno hotově / QR platba / Později*.
 - **Přidat přihlášku (+ Nový závodník):**
   - **Osoba:** při psaní jména nabídne osoby z registru (bez kontaktů). Výběrem se údaje doplní, jinak se založí nová osoba.
+  - **Kategorie** (od 2.9.62 jako v 0.21): u nové přihlášky se přidělí sama podle pohlaví a ročníku – do 15 let v roce závodu Děti, jinak Open.
+    Ručně ji můžete změnit (pak už ji změna ročníku nepřepíše).
     Stejné jméno, příjmení a ročník se považují za stejnou osobu.
   - **Klub:** stačí napsat název nebo alias.
   - **Startovní číslo:** musí být jedinečné v rámci sady čísel.
@@ -995,6 +1000,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.61 na 2.9.62:** **Rok závodu (pro věk)** v údajích závodu (jako v 0.21) – podle něj se počítá věk pro Děti, podkategorie, startovné a štafetu; rok převedený z 0.21 platí. **Nová přihláška** v Registraci dostane kategorii automaticky podle pohlaví a ročníku (Děti / Open), jde ručně změnit. **Databáze se nemění.**
 
 **Z verze 2.9.60 na 2.9.61:** Veřejný web – seznam závodů (Nadcházející, Proběhlé i Vše) je seřazený **od nejnovějších k nejstarším**. **Databáze se nemění.**
 

@@ -150,7 +150,7 @@ final class EntryToolsApi
         return Db::one('SELECT * FROM races WHERE id = ?', [$id]) ?? throw new ApiError('NOT_FOUND');
     }
 
-    private static function year(array $race): int { return (int)substr((string)$race['date_from'], 0, 4); }
+    private static function year(array $race): int { return Races::year($race); }
 
     /** Navržená kategorie: z poslední přihlášky (když sedí věk), jinak podle věku. */
     public static function suggest(?string $last, ?int $by, int $year): string

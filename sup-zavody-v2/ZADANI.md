@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.62 ✅ rok závodu pro věk, automatická kategorie nové přihlášky
 - 2.9.61 ✅ veřejný seznam závodů od nejnovějších
 - 2.9.60 ✅ Přehled federace v liště jen pro správce (pořadatel a rozhodčí jen Závody)
 - 2.9.59 ✅ průvodce – para závod, štafeta a soutěž klubů zaškrtnutím v kroku Závod
@@ -108,6 +109,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.62 (23. 12. 2026) – rok závodu, automatická kategorie
+
+Zadání: „Závod musí mít nastaven rok závodu jako ve staré verzi pro nastavení kategorií. Při zadávání nového závodníka v registraci závodu automaticky přiděl kategorii s možností ji ručně změnit.“
+
+- `Races::year($race)`: `settings.year` (2000–2100), jinak rok `date_from` – použito ve všech výpočtech věku (RegApi, EntryToolsApi, ClubEntries, Results, Relay, Fees). Rok z převodu 0.21 (`settings.year`) se použije sám.
+- `raceCreate` / `raceUpdate`: `year` (int | null); shodný s rokem začátku se neukládá (sleduje datum); změna v záznamu změn.
+- Formulář závodu: pole „Rok závodu (pro věk)“ – sleduje datum začátku, dokud ho pořadatel nezmění. Frontend `raceYear()` (Registrace, startovní listiny).
+- Karta přihlášky (nová): kategorie podle pohlaví a ročníku (≤ 15 let v roce závodu Děti, jinak Open, bez para a prone), dokud ji pořadatel nezmění; výběr osoby z registru nebo „Nová osoba“ automatiku obnoví.
+- Testy: PHP „Rok závodu pro věk…“, e2e `b-prevod` (automatická a ruční kategorie).
 
 ## 2.9.61 (23. 12. 2026) – seznam závodů od nejnovějších
 

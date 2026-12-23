@@ -11,6 +11,18 @@ final class Races
 {
     public const STATUSES = ['prep', 'reg', 'live', 'done', 'archive'];
 
+    /**
+     * Rok závodu pro věk (2.9.62, jako 0.21 „Rok závodu (pro věk)“): settings.year, jinak rok začátku závodu.
+     * Věk = rok závodu − rok narození (kategorie Děti, podkategorie, startovné, štafeta).
+     */
+    public static function year(array $race): int
+    {
+        $s = array_key_exists('settings', $race) ? $race['settings'] : (isset($race['id']) ? Db::val('SELECT settings FROM races WHERE id = ?', [$race['id']]) : null);
+        if (is_string($s)) $s = json_decode($s, true) ?: [];
+        $y = (int)(((array)$s)['year'] ?? 0);
+        return $y >= 2000 && $y <= 2100 ? $y : (int)substr((string)($race['date_from'] ?? date('Y')), 0, 4);
+    }
+
     public static function slug(string $name, string $date, ?string $exceptId = null): string
     {
         $base = trim(str_replace(' ', '-', Clubs::norm($name)), '-') ?: 'zavod';

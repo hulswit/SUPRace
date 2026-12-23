@@ -53,7 +53,7 @@ final class ClubEntries
             if (!$st['open'] && !$mine['entries'] && !$k['race_id']) continue;
             $f = Fees::settings($s);
             $out[] = ['id' => $race['id'], 'slug' => $race['slug'], 'name' => $race['name'], 'name_en' => $race['name_en'], 'date_from' => $race['date_from'], 'date_to' => $race['date_to'],
-                'place' => $race['place'], 'open' => $st['open'], 'until' => $st['until'], 'year' => (int)substr($race['date_from'], 0, 4),
+                'place' => $race['place'], 'open' => $st['open'], 'until' => $st['until'], 'year' => Races::year($race),
                 'events' => array_map(fn($e) => ['code' => $e['code'], 'name' => $e['name'], 'name_en' => $e['name_en']],
                     Db::all("SELECT code, name, name_en FROM race_events WHERE race_id = ? AND kind <> 'relay' ORDER BY sort", [$race['id']])),
                 'codes' => array_values(array_unique(array_column(Db::all("SELECT code FROM categories WHERE race_id = ? AND prone = 0 AND code <> '' ORDER BY sort", [$race['id']]), 'code'))),
@@ -146,7 +146,7 @@ final class ClubEntries
         if (!$items) throw new ApiError('VALIDATION', I18n::t('coach.pick'));
         if (count($items) > self::MAX) throw new ApiError('VALIDATION', I18n::t('coach.max', ['n' => self::MAX]));
         if (!empty($s['consent_required']) && !$consent) throw new ApiError('VALIDATION', I18n::t('coach.need_consent'), ['consent' => I18n::t('coach.need_consent')]);
-        $year = (int)substr($race['date_from'], 0, 4);
+        $year = Races::year($race);
         $evs = array_column(Db::all("SELECT id, code FROM race_events WHERE race_id = ? AND kind <> 'relay'", [$race['id']]), 'id', 'code');
         $existing = [];
         foreach (Db::all('SELECT * FROM entries WHERE race_id = ?', [$race['id']]) as $e) $existing[$e['person_id']] = $e;
@@ -288,7 +288,7 @@ final class ClubEntries
         $log = [];
         $before = array_column(Db::all('SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? ORDER BY r.sort', [$id]), 'code');
         if (isset($set['code']) && $set['code'] !== '') {
-            $year = (int)substr($race['date_from'], 0, 4);
+            $year = Races::year($race);
             if ($set['code'] === 'Děti' && (!$e['birth_year'] || $year - (int)$e['birth_year'] > RegApi::KIDS_MAX_AGE)) throw new ApiError('VALIDATION', I18n::t('reg.kids_age', ['n' => RegApi::KIDS_MAX_AGE]));
             $cat = Races::category($race['id'], $set['code'], $e['gender']) ?? throw new ApiError('VALIDATION', I18n::t('entry.category'));
             if ($cat['id'] !== $e['category_id']) {

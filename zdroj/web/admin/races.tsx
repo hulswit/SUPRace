@@ -16,6 +16,11 @@ export const fmtRange = (a: string, b: string | null) => b && b !== a ? `${fmtDa
 export const evName = (e: { code: string; name: string; name_en: string | null }) => (lang.value === 'en' && e.name_en) || e.name;
 export const go = (h: string) => { location.hash = h; };
 /** 2.9.53: je zapnutý ceník v eurech? */
+/** 2.9.62: rok závodu pro věk (jako 0.21) – settings.year, jinak rok začátku závodu. */
+export const raceYear = (race: { date_from: string; settings: unknown }) => {
+  const y = Number((race.settings as { year?: number }).year);
+  return y >= 2000 && y <= 2100 ? y : Number(race.date_from.slice(0, 4));
+};
 export const eurOn = (race: { settings: unknown }) => !!(race.settings as { fees?: { eur?: { on?: boolean } } }).fees?.eur?.on;
 
 export function RacesView() {
@@ -81,12 +86,14 @@ addTexts({ 'races.w_next': 'Nadcházející', 'races.w_past': 'Proběhlé', 'rac
   'races.orgs_n': 'Vybraní pořadatelé: {n}. Uvidí a spravují celý závod včetně kontaktů a plateb.', 'races.orgs_me': 'Pořadatelem závodu budete vy; další přiřadí správce.',
   'races.extras': 'Další součásti závodu', 'races.x_para': 'Para závod (ParaSup jako hlavní kategorie, čas × faktor třídy)', 'races.x_relay': 'Pojede se štafeta',
   'races.x_cup': 'Soutěž klubů', 'races.x_hint': 'Podrobnosti para závodu, štafety a soutěže klubů nastavíte v Nastavení závodu.',
+  'races.year': 'Rok závodu (pro věk)', 'races.year_hint': 'Věk = rok závodu − rok narození (kategorie Děti, podkategorie, startovné). Výchozí je rok začátku závodu.',
   'races.days': 'Který den se jede která disciplína', 'races.days_hint': 'Podle počtu dnů, kdy závodník jede, se počítá startovné.', 'races.day': '{n}. den' },
 { 'races.w_next': 'Upcoming', 'races.w_past': 'Past', 'races.w_all': 'All',
   'races.orgs': 'Organisers', 'races.orgs_none': 'No organiser – you see the race as the federation administrator; assign organisers later in Settings → Organisers.',
   'races.orgs_n': 'Selected organisers: {n}. They see and manage the whole race including contacts and payments.', 'races.orgs_me': 'You will be the organiser; an administrator can add others.',
   'races.extras': 'Other parts of the race', 'races.x_para': 'Para race (ParaSup as a main category, time × class factor)', 'races.x_relay': 'Relay race',
   'races.x_cup': 'Club cup', 'races.x_hint': 'Details of the para race, relay and club cup are set in the race Settings.',
+  'races.year': 'Race year (for age)', 'races.year_hint': 'Age = race year − year of birth (Kids category, subcategories, fees). Defaults to the year the race starts.',
   'races.days': 'Which day each event is held', 'races.days_hint': 'The entry fee is calculated from the number of days a competitor races.', 'races.day': 'day {n}' });
 
 export function RaceForm({ race, onSaved, onCancel, saveLabel, wizard }: { race?: Race; onSaved: (r: Race) => void; onCancel?: () => void; saveLabel?: string; wizard?: boolean }) {
@@ -95,7 +102,11 @@ export function RaceForm({ race, onSaved, onCancel, saveLabel, wizard }: { race?
     name: race?.name ?? '', name_en: race?.name_en ?? '', place: race?.place ?? '', country: race?.country ?? 'CZE',
     date_from: race?.date_from ?? '', date_to: race?.date_to ?? '', status: race?.status ?? 'prep',
     events: race ? race.events.map(e => e.code) : ['S', 'T', 'L'], description: s.description ?? '', public_url: s.public_url ?? '',
+    year: race ? String(raceYear(race)) : '',
   });
+  // rok závodu sleduje datum začátku, dokud ho pořadatel nezmění ručně
+  const [yearSet, setYearSet] = useState(!!race && !!(race.settings as { year?: number }).year);
+  const yearShown = yearSet ? f.year : f.date_from.slice(0, 4);
   // 2.9.53: den konání disciplín (dřív v Přihláškách) – před startovným, které se podle dnů počítá
   const [dd, setDd] = useState<Record<string, number>>(s.disc_days ?? {});
   const nDays = f.date_from && f.date_to && f.date_to > f.date_from
@@ -130,7 +141,7 @@ export function RaceForm({ race, onSaved, onCancel, saveLabel, wizard }: { race?
   const toggle = (c: string) => setF({ ...f, events: f.events.includes(c) ? f.events.filter(x => x !== c) : CODES.filter(x => x === c || f.events.includes(x)) });
   const save = async (e: Event) => {
     e.preventDefault(); setBusy(true); setErrs({});
-    const args = { ...f, events: f.events as typeof CODES[number][], status: f.status as Race['status'],
+    const args = { ...f, year: yearShown ? Number(yearShown) || null : null, events: f.events as typeof CODES[number][], status: f.status as Race['status'],
       disc_days: dayEvs.map(c => ({ code: c, day: Math.min(nDays, dd[c] ?? 1) })) };
     try {
       const r = race ? await call('raceUpdate', { race_id: race.id, ...args }) : await call('raceCreate', { ...args, users: orgs, wizard: true });
@@ -149,7 +160,9 @@ export function RaceForm({ race, onSaved, onCancel, saveLabel, wizard }: { race?
         <Field label={t('f.date_to')} name="date_to" type="date" value={f.date_to} onInput={set('date_to')} error={errs.date_to} />
         <Select label={t('f.status')} name="status" value={f.status} onInput={set('status')} options={STATUSES.map(x => [x, t('st.' + x)])} />
       </div>
-      <div class="grid2">
+      <div class="grid3">
+        <Field label={t('races.year')} name="year" type="number" inputMode="numeric" value={yearShown} error={errs.year} hint={t('races.year_hint')}
+          onInput={v => { setYearSet(true); setF({ ...f, year: v }); }} />
         <Field label={t('f.place')} name="place" value={f.place} onInput={set('place')} />
         <Field label={t('f.country')} name="country" value={f.country} onInput={v => set('country')(v.toUpperCase())} maxLength={3} />
       </div>

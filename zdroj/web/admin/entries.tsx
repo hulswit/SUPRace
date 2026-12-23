@@ -4,7 +4,7 @@ import { Flag } from '../shared/flag';
 import { addTexts, lang, t } from '../shared/i18n';
 import { Badge, Bib, Button, Check, Field, fieldErrors, Select, Sheet, TextArea, toast, toastErr } from '../shared/ui';
 import { inkOn } from '../shared/color';
-import { eurOn, evName, type Race } from './races';
+import { eurOn, evName, raceYear, type Race } from './races';
 import { PageHead, Stat } from './shell';
 import { MessageSheet } from './message';
 import { Icon } from './icons';
@@ -102,7 +102,7 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
   const [tool, setTool] = useState<'' | 'bulk' | 'rank' | 'edit' | 'nums'>('');
   const [sl, setSl] = useState(false);
   useEffect(() => { call('clubsList').then(setClubs).catch(() => {}); }, []);
-  const year = Number(race.date_from.slice(0, 4));
+  const year = raceYear(race);
   const cats = useMemo(() => Object.fromEntries(race.categories.map(c => [c.id, c])), [race]);
   const groups = useMemo(() => Object.fromEntries(race.groups.map(g => [g.id, g])), [race]);
   const all = rows ?? [];
@@ -340,6 +340,7 @@ export function PaymentsTab({ race, rows, reload }: { race: Race; rows: Entry[] 
 }
 
 type Found = Ret<'personSearch'>[number];
+const KIDS_MAX = 15;   // jako RegApi::KIDS_MAX_AGE
 
 export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Race; entry: Entry | null; clubs: Club[]; onClose: () => void; onSaved: (e: Entry) => void }) {
   const p = entry?.person;
@@ -362,7 +363,19 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
   const timer = useRef<number | undefined>(undefined);
   // kategorie podle pohlaví (prone kategorie jen pro disciplíny prone, ne jako hlavní)
   const cats = race.categories.filter(c => !c.prone && (!c.gender || c.gender === f.gender || f.gender === 'X'));
-  useEffect(() => { if (e.category_id && !cats.some(c => c.id === e.category_id)) setE({ ...e, category_id: '' }); }, [f.gender]);
+  // 2.9.62 (jako 0.21): nový závodník – kategorie se přidělí sama podle pohlaví a věku (do 15 let v roce závodu Děti, jinak Open),
+  // dokud ji pořadatel nezmění ručně; u úpravy přihlášky se nemění
+  const catTouched = useRef(!!entry);
+  const autoCat = (g: string, by: string) => {
+    const age = by ? raceYear(race) - Number(by) : null;
+    const code = age !== null && age >= 0 && age <= KIDS_MAX ? 'Děti' : 'Open';
+    const ok = race.categories.filter(c => !c.prone && !c.para && (!c.gender || c.gender === g));
+    return (ok.find(c => c.code === code) ?? ok.find(c => c.code === 'Open'))?.id ?? '';
+  };
+  useEffect(() => {
+    if (!catTouched.current) { const id = autoCat(f.gender, f.birth_year); if (id !== e.category_id) setE(x => ({ ...x, category_id: id })); }
+    else if (e.category_id && !cats.some(c => c.id === e.category_id)) setE({ ...e, category_id: '' });
+  }, [f.gender, f.birth_year]);
   const isPara = race.categories.find(c => c.id === e.category_id)?.para;
 
   const setP = (k: keyof typeof f) => (v: string) => {
@@ -374,7 +387,7 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
     }
   };
   const pick = (x: Found) => {
-    setPersonId(x.id); setFound([]);
+    setPersonId(x.id); setFound([]); catTouched.current = false;
     setF({ ...f, first_name: x.first_name, last_name: x.last_name, gender: x.gender, birth_year: x.birth_year ? String(x.birth_year) : '', nation: x.nation, club: x.club ?? '', member_no: x.member_no ?? '' });
   };
   const toggleEv = (c: string) => setE({ ...e, events: e.events.includes(c) ? e.events.filter(x => x !== c) : [...e.events, c] });
@@ -405,7 +418,7 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
         <p>{created.person.last_name} {created.person.first_name} · VS <span class="mono">{created.vs_eff}</span></p><p class="muted small">{t('pay.after_s')}</p></Sheet>)}
     {!created && <Sheet title={entry ? `${t('en.edit')} · ${entry.person.last_name} ${entry.person.first_name}` : t('en.add')} onClose={onClose} wide>
       <form class="stack" onSubmit={save} id="entry-form">
-        {!entry && personId && <div class="banner good row"><span class="grow">{t('en.linked')}</span><Button size="small" onClick={() => setPersonId(null)}>{t('en.unlink')}</Button></div>}
+        {!entry && personId && <div class="banner good row"><span class="grow">{t('en.linked')}</span><Button size="small" onClick={() => { setPersonId(null); catTouched.current = false; }}>{t('en.unlink')}</Button></div>}
         <div class="grid3">
           <Field label={t('f.first_name')} name="first_name" value={f.first_name} onInput={setP('first_name')} error={errs['person']} required autoComplete="off" />
           <Field label={t('f.last_name')} name="last_name" value={f.last_name} onInput={setP('last_name')} required autoComplete="off" />
@@ -430,7 +443,7 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
           <Field label={t('f.phone')} name="phone" type="tel" value={f.phone} onInput={setP('phone')} />
         </div>
         <div class="grid3">
-          <Select label={t('f.category')} name="category_id" value={e.category_id} onInput={v => setE({ ...e, category_id: v })} error={errs.category_id}
+          <Select label={t('f.category')} name="category_id" value={e.category_id} onInput={v => { catTouched.current = true; setE({ ...e, category_id: v }); }} error={errs.category_id}
             options={[['', '—'], ...cats.map(c => [c.id, catName(c)] as [string, string])]} />
           <Field label={t('f.bib')} name="bib" type="number" inputMode="numeric" value={e.bib} onInput={v => setE({ ...e, bib: v })} error={errs.bib} />
           {isPara ? <Select label={t('f.para_class')} name="para_class" value={f.para_class} onInput={setP('para_class')} options={[['', '—'], ['PD1', 'PD1'], ['PD2', 'PD2'], ['PD3', 'PD3'], ['PD4', 'PD4']]} /> : <span />}

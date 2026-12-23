@@ -84,6 +84,15 @@ test('závod: přihlášky – hledání, filtr, nová, číslo, odhlášení, n
   await page.fill('#entry-form [name=first_name]', 'Zuzana');
   await page.fill('#entry-form [name=last_name]', 'Zelená');
   await page.selectOption('#entry-form [name=gender]', 'F');
+  // 2.9.62 (jako 0.21): kategorie se přidělí sama podle pohlaví a věku, jde změnit ručně
+  const catLabel = () => page.locator('#entry-form [name=category_id] option:checked').textContent();
+  await page.fill('#entry-form [name=birth_year]', '2018');
+  await expect.poll(catLabel).toBe('Děti – Dívky');
+  await page.fill('#entry-form [name=birth_year]', '2001');
+  await expect.poll(catLabel).toBe('Open – Ženy');
+  await page.selectOption('#entry-form [name=category_id]', { label: 'Sport – Ženy' });
+  await page.fill('#entry-form [name=birth_year]', '2000');
+  await expect.poll(catLabel).toBe('Sport – Ženy');   // ruční volba zůstává
   await page.fill('#entry-form [name=birth_year]', '2001');
   await page.fill('#entry-form [name=club]', 'jbc');
   await page.selectOption('#entry-form [name=category_id]', { label: 'Open – Ženy' });

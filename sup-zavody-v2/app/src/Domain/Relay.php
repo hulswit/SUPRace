@@ -29,7 +29,7 @@ final class Relay
     /** Týmy se členy (jméno, pohlaví, dítě, číslo, barva sady). */
     public static function teams(array $race, array $ev): array
     {
-        $year = (int)substr((string)$race['date_from'], 0, 4);
+        $year = Races::year($race);
         $sets = array_column(Db::all('SELECT id, color FROM start_groups WHERE race_id = ?', [$race['id']]), 'color', 'id');
         $out = [];
         foreach (Db::all('SELECT * FROM teams WHERE event_id = ? ORDER BY created_at, id', [$ev['id']]) as $t) {
@@ -69,7 +69,7 @@ final class Relay
         if (count($members) !== $c['size']) throw new ApiError('VALIDATION', I18n::t('relay.size', ['n' => $c['size']]));
         if (count(array_unique($members)) !== count($members)) throw ApiError::of('VALIDATION', 'relay.twice');
         if ($id !== null && !Db::val('SELECT 1 FROM teams WHERE id = ? AND event_id = ?', [$id, $ev['id']])) throw new ApiError('NOT_FOUND');
-        $year = (int)substr((string)$race['date_from'], 0, 4);
+        $year = Races::year($race);
         $men = 0; $women = 0;
         foreach ($members as $eid) {
             $e = Db::one("SELECT e.status, p.first_name, p.last_name, p.gender, p.birth_year, c.code FROM entries e JOIN persons p ON p.id = e.person_id

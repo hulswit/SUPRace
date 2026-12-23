@@ -154,4 +154,25 @@ return [
         T::eq(0, (int)Db::val('SELECT COUNT(*) FROM entries WHERE race_id = ?', [$c['id']]), 'přihlášky smazané');
         T::eq(1, (int)Db::val("SELECT COUNT(*) FROM audit WHERE action = 'race.delete' AND target = ?", [$c['id']]), 'v záznamu změn');
     },
+    'Rok závodu pro věk jako 0.21 (2.9.62)' => function () {
+        T::fresh();
+        // zimní závod v prosinci 2026 počítaný do sezóny 2027
+        $r = zt_race(['name' => 'Zimní', 'date_from' => '2026-12-28', 'year' => 2027]);
+        T::eq(2027, \Sup\Domain\Races::year(Db::one('SELECT * FROM races WHERE id = ?', [$r['id']])));
+        T::eq(2027, $r['settings']->year ?? ((array)$r['settings'])['year']);
+        // rok shodný s datem se neukládá – sleduje datum
+        $u = Kernel::call('raceUpdate', ['race_id' => $r['id'], 'name' => 'Zimní', 'date_from' => '2026-12-28', 'status' => 'reg', 'events' => ['S', 'L', 'PT'], 'year' => 2026]);
+        T::eq(null, ((array)$u['settings'])['year'] ?? null);
+        T::eq(2026, \Sup\Domain\Races::year(Db::one('SELECT * FROM races WHERE id = ?', [$r['id']])));
+        // dítě do 15 let v roce závodu: ročník 2011 v roce 2027 je 16 → kategorie Děti nejde
+        Kernel::call('raceUpdate', ['race_id' => $r['id'], 'name' => 'Zimní', 'date_from' => '2026-12-28', 'status' => 'reg', 'events' => ['S', 'L', 'PT'], 'year' => 2027]);
+        $kid = zt_entry($r, ['first_name' => 'Kuba', 'last_name' => 'Malý', 'birth_year' => 2011], [])['id'];
+        $x = Kernel::call('entriesEdit', ['race_id' => $r['id'], 'ids' => [$kid], 'set' => ['code' => 'Děti'], 'preview' => true]);
+        T::eq('error', $x['items'][0]['status']);
+        // podle roku začátku (2026) je mu 15 → Děti jdou
+        Kernel::call('raceUpdate', ['race_id' => $r['id'], 'name' => 'Zimní', 'date_from' => '2026-12-28', 'status' => 'reg', 'events' => ['S', 'L', 'PT'], 'year' => null]);
+        $x = Kernel::call('entriesEdit', ['race_id' => $r['id'], 'ids' => [$kid], 'set' => ['code' => 'Děti'], 'preview' => true]);
+        T::eq('change', $x['items'][0]['status']);
+        T::err('VALIDATION', fn() => Kernel::call('raceUpdate', ['race_id' => $r['id'], 'name' => 'Zimní', 'date_from' => '2026-12-28', 'status' => 'reg', 'events' => ['S'], 'year' => 1999]));
+    },
 ];

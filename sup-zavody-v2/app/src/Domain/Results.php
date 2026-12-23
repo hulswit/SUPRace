@@ -53,7 +53,7 @@ final class Results
      */
     public static function people(array $race, string $view = 'public'): array
     {
-        $year = (int)substr((string)$race['date_from'], 0, 4);
+        $year = Races::year($race);
         $sets = array_column(Db::all('SELECT id, color FROM start_groups WHERE race_id = ?', [$race['id']]), 'color', 'id');
         $en = I18n::lang() === 'en';
         $out = [];

@@ -129,7 +129,7 @@ final class RegApi
                             Db::all("SELECT code, name, name_en FROM race_events WHERE race_id = ? AND kind <> 'relay' ORDER BY sort", [$race['id']])),
                         'categories' => array_map(fn($c) => ['para' => (bool)$c['para']] + $c,
                             Db::all("SELECT code, gender, name, name_en, para FROM categories WHERE race_id = ? AND prone = 0 AND gender IN ('M','F') ORDER BY sort", [$race['id']])),
-                        'kids_max_age' => self::KIDS_MAX_AGE, 'year' => (int)substr($race['date_from'], 0, 4), 'para_race' => self::paraRace($s),
+                        'kids_max_age' => self::KIDS_MAX_AGE, 'year' => Races::year($race), 'para_race' => self::paraRace($s),
                         'online_pay' => Fees::iban($f['account']) !== '', 'eur' => Fees::eurOn($f), 'online_pay_eur' => Fees::eurOn($f) && Fees::canPay($f, 'EUR'), 'default_pay' => $f['default_pay'], 'org' => (string)(Config::get('org', [])['name'] ?? ''),
                     ];
                 },
@@ -197,7 +197,7 @@ final class RegApi
         if (!$in['consent_gdpr']) throw $bad('consent_gdpr', 'reg.need_gdpr');
         if (!empty($s['consent_required']) && !$in['consent_publish']) throw $bad('consent_publish', 'reg.need_publish');
         $cat = Races::category($race['id'], $in['category'], $in['gender']) ?? throw $bad('category', 'entry.category');
-        $year = (int)substr($race['date_from'], 0, 4);
+        $year = Races::year($race);
         $age = $year - $in['birth_year'];
         if ($age < 3 || $age > 100) throw $bad('birth_year', 'reg.birth_year');
         if ($cat['code'] === 'Děti' && $age > self::KIDS_MAX_AGE) throw $bad('category', 'reg.kids_age', ['n' => self::KIDS_MAX_AGE]);
