@@ -1,0 +1,482 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { call, type Args, type Ret } from '../shared/api';
+import { Flag } from '../shared/flag';
+import { addTexts, lang, t } from '../shared/i18n';
+import { Badge, Bib, Button, Check, Field, fieldErrors, Select, Sheet, TextArea, toast, toastErr } from '../shared/ui';
+import { inkOn } from '../shared/color';
+import { eurOn, evName, type Race } from './races';
+import { PageHead, Stat } from './shell';
+import { MessageSheet } from './message';
+import { Icon } from './icons';
+import { EntryStatus } from './kit';
+import { BulkSheet, ByNumbersSheet, EditSheet, RankingSheet } from './entrytools';
+import { PaySheet, printPayments, printReceipts } from './payments';
+import { status } from './store';
+import { StartListSheet } from './startlist';
+
+/**
+ * Registrace (2.7.0): dlaždice (přihlášení, ke kontrole, nezaplaceno, bez čísla, bez souhlasu) jako rychlé filtry, filtry a řazení,
+ * seskupení do kategorií, hromadné akce. Platby jsou druhý pohled Registrace (#race/<id>/entries/pay).
+ */
+addTexts({ 'f.currency': 'Měna startovného', 'f.currency_hint': 'Ceník v měně; platba v € má SEPA QR.', 'cur.czk': 'Kč', 'cur.eur': '€ (eura)' },
+  { 'f.currency': 'Entry fee currency', 'f.currency_hint': 'Price list in that currency; € payments have a SEPA QR.', 'cur.czk': 'CZK', 'cur.eur': '€ (euro)' });
+addTexts({
+  'rg.title': 'Registrace', 'rg.v_list': 'Přihlášky', 'rg.v_pay': 'Platby', 'rg.entered': 'přihlášených', 'rg.check': 'ke kontrole', 'rg.unpaid': 'nezaplaceno', 'rg.nobib': 'bez čísla',
+  'rg.nocons': 'bez souhlasu se zveřejněním', 'rg.cancelled': 'odhlášených', 'rg.club_all': 'Všechny kluby', 'rg.sort': 'Řadit', 'rg.s_bib': 'Řadit: číslo', 'rg.s_name': 'Řadit: jméno',
+  'rg.s_club': 'Řadit: klub', 'rg.s_new': 'Řadit: nejnovější', 'rg.group': 'Seskupit do kategorií', 'rg.g_all': 'Muži i ženy', 'rg.g_M': 'Muži', 'rg.g_F': 'Ženy', 'rg.sub': 'Podkat.',
+  'rg.nat': 'Stát', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma',
+  'pay.due': 'Předepsáno', 'pay.n': '{n} závodníků', 'pay.paid': 'Zaplaceno', 'pay.how': 'převodem {o} · hotově {c}{k}', 'pay.unpaid': 'Nezaplaceno', 'pay.unpaid_n': '{n} závodníků',
+  'pay.free': 'Osvobozeno', 'pay.free_s': 'startovné 0', 'pay.search': 'Hledat jméno, VS…', 'pay.st_all': 'Vše', 'pay.st_yes': 'Zaplacené', 'pay.st_no': 'Nezaplacené',
+  'pay.m_all': 'Každý způsob', 'pay.m_online': 'převodem', 'pay.m_cash': 'hotově', 'pay.m_none': 'neuvedeno', 'pay.h_transfer': 'převodem', 'pay.h_cash': 'hotově', 'pay.h_card': 'kartou', 'pay.paid_how': 'Uhrazeno', 'pay.planned': 'Zvolený způsob', 'pay.how_all': 'Každá úhrada', 'pay.b_transfer': 'Převodem', 'pay.b_cash': 'Hotově', 'pay.who': 'Závodník', 'pay.fee': 'Startovné', 'pay.method': 'Způsob',
+  'pay.vs': 'VS', 'pay.how_def': 'podle zvoleného způsobu', 'pay.at': 'Datum platby', 'pay.b_qr': 'QR platba', 'pay.b_rcpt': 'Potvrzení o zaplacení', 'pay.b_shared': 'Společná platba', 'pay.b_shared_t': 'Vybraní dostanou společný variabilní symbol', 'pay.b_noshared': 'Zrušit společnou', 'pay.shared_set': 'Společná platba – VS {v}.', 'pay.shared_off': 'Společná platba zrušena.', 'pay.spol': 'spol.', 'pay.shared_t': 'společná platba', 'pay.st_missing': 'Cena neurčena', 'pay.qr_entry': 'QR platba', 'pay.after': 'Přihlášeno – startovné {a}', 'pay.after_s': 'Jak závodník zaplatí?', 'pay.after_cash': '✓ Zaplaceno hotově', 'pay.after_later': 'Později', 'pay.state': 'Zaplaceno', 'pay.mark': 'Zaplaceno', 'pay.undo': 'zrušit', 'pay.print': 'Tisk přehledu plateb', 'pay.done': 'Označeno jako zaplacené.', 'pay.undone': 'Platba zrušena.',
+}, {
+  'rg.title': 'Registration', 'rg.v_list': 'Entries', 'rg.v_pay': 'Payments', 'rg.entered': 'entered', 'rg.check': 'to check', 'rg.unpaid': 'unpaid', 'rg.nobib': 'no bib',
+  'rg.nocons': 'no consent to publish', 'rg.cancelled': 'cancelled', 'rg.club_all': 'All clubs', 'rg.sort': 'Sort', 'rg.s_bib': 'Sort: bib', 'rg.s_name': 'Sort: name',
+  'rg.s_club': 'Sort: club', 'rg.s_new': 'Sort: newest', 'rg.group': 'Group by category', 'rg.g_all': 'Men and women', 'rg.g_M': 'Men', 'rg.g_F': 'Women', 'rg.sub': 'Subcat.',
+  'rg.nat': 'Country', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free',
+  'pay.due': 'Due', 'pay.n': '{n} competitors', 'pay.paid': 'Paid', 'pay.how': 'transfer {o} · cash {c}{k}', 'pay.unpaid': 'Unpaid', 'pay.unpaid_n': '{n} competitors',
+  'pay.free': 'Exempt', 'pay.free_s': 'fee 0', 'pay.search': 'Search name, ref…', 'pay.st_all': 'All', 'pay.st_yes': 'Paid', 'pay.st_no': 'Unpaid',
+  'pay.m_all': 'Any method', 'pay.m_online': 'transfer', 'pay.m_cash': 'cash', 'pay.m_none': 'not set', 'pay.h_transfer': 'by transfer', 'pay.h_cash': 'in cash', 'pay.h_card': 'by card', 'pay.paid_how': 'Paid', 'pay.planned': 'Chosen method', 'pay.how_all': 'Any payment', 'pay.b_transfer': 'Transfer', 'pay.b_cash': 'Cash', 'pay.who': 'Competitor', 'pay.fee': 'Fee', 'pay.method': 'Method',
+  'pay.vs': 'Ref.', 'pay.how_def': 'by chosen method', 'pay.at': 'Payment date', 'pay.b_qr': 'QR payment', 'pay.b_rcpt': 'Receipt', 'pay.b_shared': 'Joint payment', 'pay.b_shared_t': 'The selected get a common payment reference', 'pay.b_noshared': 'Cancel joint', 'pay.shared_set': 'Joint payment – ref. {v}.', 'pay.shared_off': 'Joint payment cancelled.', 'pay.spol': 'joint', 'pay.shared_t': 'joint payment', 'pay.st_missing': 'Price not set', 'pay.qr_entry': 'QR payment', 'pay.after': 'Entered – fee {a}', 'pay.after_s': 'How will the competitor pay?', 'pay.after_cash': '✓ Paid in cash', 'pay.after_later': 'Later', 'pay.state': 'Paid', 'pay.mark': 'Paid', 'pay.undo': 'undo', 'pay.print': 'Print payments', 'pay.done': 'Marked as paid.', 'pay.undone': 'Payment cancelled.',
+});
+
+type Entry = Ret<'entriesList'>[number];
+type Club = Ret<'clubsList'>[number];
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const catName = (c: Race['categories'][number]) => (lang.value === 'en' && c.name_en) || c.name;
+export const money = (v: number, cur = 'CZK') => v.toLocaleString(lang.value === 'en' ? 'en-GB' : 'cs-CZ') + (cur === 'EUR' ? ' €' : ' Kč');
+/** 2.9.53: součet startovného po měnách – „1 200 Kč + 40 €“ (koruny a eura se nesčítají) */
+export const moneySum = (l: { fee: { amount: number | null; cur: string } }[], f: (e: { fee: { amount: number | null; cur: string } }) => number = e => e.fee.amount ?? 0) => {
+  let czk = 0, eur = 0;
+  for (const e of l) { if (e.fee.cur === 'EUR') eur += f(e); else czk += f(e); }
+  return [czk || !eur ? money(czk) : '', eur ? money(eur, 'EUR') : ''].filter(Boolean).join(' + ');
+};
+
+/** Podkategorie podle věku v roce závodu (Domain\Fees::subcategory). */
+export function subOf(code: string, by: number | null, year: number): string {
+  if (!by) return code;
+  const age = year - by;
+  if (code === 'Děti') return age <= 9 ? 'Děti 9' : age <= 12 ? 'Děti 12' : 'Děti';
+  if (code === 'Open') return age <= 18 ? 'Junior' : age >= 60 ? 'Veterán 60+' : age >= 50 ? 'Senior 50+' : age >= 40 ? 'Master 40+' : 'Open';
+  return code;
+}
+const SUB_COLOR: Record<string, string> = { 'Děti 9': '#f8a5a5', 'Děti 12': '#f9c09e', 'Děti': '#fde68a', 'Junior': '#a5d8ff', 'Open': '#e2e8f0', 'Master 40+': '#c3cbff',
+  'Senior 50+': '#dcc7ff', 'Veterán 60+': '#f9c4e1', 'Sport': '#b7f0c8', 'ParaSup': '#9ff0e0', 'Prone': '#fed7aa' };
+const SUB_EN: Record<string, string> = { 'Děti 9': 'Kids 9', 'Děti 12': 'Kids 12', 'Děti': 'Kids', 'Senior 50+': 'Senior 50+', 'Veterán 60+': 'Veteran 60+' };
+export function SubBadge({ sub }: { sub: string }) {
+  const c = SUB_COLOR[sub] ?? '#e2e8f0';
+  return <span class="subb" style={{ background: c, color: inkOn(c) }}>{lang.value === 'en' ? SUB_EN[sub] ?? sub : sub}</span>;
+}
+export const DiscChips = ({ codes }: { codes: string[] }) => <span class="dchips">{codes.map(c => <span class="dchip">{c === 'L' ? 'LD' : c}</span>)}</span>;
+
+function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay'; onAdd: () => void }) {
+  const [msg, setMsg] = useState(false);
+  if (race.fed_view) return <PageHead title={t('rg.title')} />;
+  return (
+    <PageHead title={t('rg.title')}>
+      {status.value?.me.user && <Button onClick={() => setMsg(true)} id="ms-open"><Icon name="mail" size={16} /> {t('ms.btn')}</Button>}
+      {msg && <MessageSheet race={race} onClose={() => setMsg(false)} />}
+      <div class="seg" role="group" id="rg-views">
+        <a href={`#race/${race.id}/entries`} class={view === 'list' ? 'on' : ''} aria-current={view === 'list' ? 'page' : undefined}>{t('rg.v_list')}</a>
+        <a href={`#race/${race.id}/entries/pay`} class={view === 'pay' ? 'on' : ''} aria-current={view === 'pay' ? 'page' : undefined} id="rg-pay">{t('rg.v_pay')}</a>
+      </div>
+      <Button variant="primary" onClick={onAdd} id="en-add">{t('rg.add')}</Button>
+    </PageHead>
+  );
+}
+
+type Quick = '' | 'check' | 'unpaid' | 'nobib' | 'nocons' | 'cancelled';
+
+export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] | null; reload: () => void }) {
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('');
+  const [ev, setEv] = useState('');
+  const [gender, setGender] = useState('');
+  const [club, setClub] = useState('');
+  const [sort, setSort] = useState('bib');
+  const [grouped, setGrouped] = useState(true);
+  const [quick, setQuick] = useState<Quick>('');
+  const [edit, setEdit] = useState<Entry | 'new' | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [tool, setTool] = useState<'' | 'bulk' | 'rank' | 'edit' | 'nums'>('');
+  const [sl, setSl] = useState(false);
+  useEffect(() => { call('clubsList').then(setClubs).catch(() => {}); }, []);
+  const year = Number(race.date_from.slice(0, 4));
+  const cats = useMemo(() => Object.fromEntries(race.categories.map(c => [c.id, c])), [race]);
+  const groups = useMemo(() => Object.fromEntries(race.groups.map(g => [g.id, g])), [race]);
+  const all = rows ?? [];
+  const act = all.filter(e => e.status !== 'cancelled');
+  const counts = {
+    check: act.filter(e => e.status === 'check').length, unpaid: act.filter(e => !e.paid && (e.fee.amount ?? 0) > 0).length, nobib: act.filter(e => e.bib === null).length,
+    nocons: act.filter(e => !e.consent_publish).length, cancelled: all.length - act.length,
+  };
+  const clubNames = useMemo(() => [...new Set(all.map(e => e.person.club).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'cs')), [rows]);
+  const list = useMemo(() => {
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    const out = all.filter(e => {
+      if (quick === 'cancelled' ? e.status !== 'cancelled' : e.status === 'cancelled') return false;
+      if (quick === 'check' && e.status !== 'check') return false;
+      if (quick === 'unpaid' && (e.paid || !(e.fee.amount ?? 0))) return false;
+      if (quick === 'nobib' && e.bib !== null) return false;
+      if (quick === 'nocons' && e.consent_publish) return false;
+      if (cat && e.category_id !== cat) return false;
+      if (ev && !e.events.includes(ev)) return false;
+      if (gender && e.person.gender !== gender) return false;
+      if (club && e.person.club !== club) return false;
+      if (words.length) {
+        const hay = norm(`${e.person.first_name} ${e.person.last_name} ${e.person.club ?? ''} ${e.bib ?? ''} ${e.person.birth_year ?? ''}`);
+        if (!words.every(w => hay.includes(w))) return false;
+      }
+      return true;
+    });
+    const nm = (e: Entry) => norm(e.person.last_name + ' ' + e.person.first_name);
+    out.sort((a, b) => sort === 'name' ? nm(a).localeCompare(nm(b)) : sort === 'club' ? norm(a.person.club ?? '~').localeCompare(norm(b.person.club ?? '~')) || nm(a).localeCompare(nm(b))
+      : sort === 'new' ? b.created_at - a.created_at : (a.bib ?? 1e9) - (b.bib ?? 1e9) || nm(a).localeCompare(nm(b)));
+    return out;
+  }, [rows, q, cat, ev, gender, club, sort, quick]);
+  const sections = useMemo(() => {
+    if (!grouped) return [{ key: '', name: '', color: '', rows: list }];
+    const by: Record<string, Entry[]> = {};
+    for (const e of list) (by[e.category_id ?? ''] ??= []).push(e);
+    return [...race.categories.map(c => ({ key: c.id, name: catName(c), color: groups[c.group_id ?? '']?.color ?? '', rows: by[c.id] ?? [] })),
+      { key: '', name: t('rg.no_cat'), color: '', rows: by[''] ?? [] }].filter(x => x.rows.length);
+  }, [list, grouped, race]);
+  const bulk = async (action: Args<'entriesBulk'>['action']) => {
+    try { const r = await call('entriesBulk', { race_id: race.id, ids: [...sel], action }); toast(r.message); setSel(new Set()); reload(); } catch (e) { toastErr(e); }
+  };
+  const bibs = async () => { try { const r = await call('bibsAssign', { race_id: race.id }); toast(r.message); reload(); } catch (e) { toastErr(e); } };
+  const allSel = list.length > 0 && list.every(e => sel.has(e.id));
+  const toggleAll = () => setSel(allSel ? new Set() : new Set(list.map(e => e.id)));
+  const toggleOne = (id: string) => { const s = new Set(sel); if (s.has(id)) s.delete(id); else s.add(id); setSel(s); };
+  const sum = moneySum(list.filter(e => e.status !== 'cancelled'));
+  const unpaid = moneySum(list.filter(e => e.status !== 'cancelled' && !e.paid));
+  const tog = (k: Quick) => setQuick(quick === k ? '' : k);
+  const ro = race.fed_view;   // správce federace bez přiřazení: jen ke čtení, bez startovného a plateb
+  return (
+    <div class="stack" id="registrace">
+      <RegHead race={race} view="list" onAdd={() => setEdit('new')} />
+      <div class="stats stats5">
+        <Stat n={act.length} label={t('rg.entered')} on={quick === ''} onClick={() => setQuick('')} kind="brand" id="q-all" />
+        <Stat n={counts.check} label={t('rg.check')} on={quick === 'check'} onClick={() => tog('check')} kind={counts.check ? 'warn' : ''} id="q-check" />
+        {!ro && <Stat n={counts.unpaid} label={t('rg.unpaid')} on={quick === 'unpaid'} onClick={() => tog('unpaid')} kind={counts.unpaid ? 'bad' : ''} id="q-unpaid" />}
+        <Stat n={counts.nobib} label={t('rg.nobib')} on={quick === 'nobib'} onClick={() => tog('nobib')} kind={counts.nobib ? 'warn' : ''} id="q-nobib" />
+        <Stat n={counts.nocons} label={t('rg.nocons')} on={quick === 'nocons'} onClick={() => tog('nocons')} id="q-nocons" />
+        {counts.cancelled > 0 && <Stat n={counts.cancelled} label={t('rg.cancelled')} on={quick === 'cancelled'} onClick={() => tog('cancelled')} id="q-cancelled" />}
+      </div>
+      <div class="card stack">
+        <div class="toolbar">
+          <label class="field grow"><span class="sr-only">{t('en.search')}</span>
+            <input type="search" placeholder={t('en.search')} value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} id="en-q" /></label>
+          <Select label="" name="fcat" value={cat} onInput={setCat} options={[['', t('en.cat_all')], ...race.categories.map(c => [c.id, catName(c)] as [string, string])]} />
+          <Select label="" name="fgender" value={gender} onInput={setGender} options={[['', t('rg.g_all')], ['M', t('rg.g_M')], ['F', t('rg.g_F')]]} />
+          <Select label="" name="fev" value={ev} onInput={setEv} options={[['', t('en.ev_all')], ...race.events.map(e => [e.code, evName(e)] as [string, string])]} />
+          <Select label="" name="fclub" value={club} onInput={setClub} options={[['', t('rg.club_all')], ...clubNames.map(c => [c, c] as [string, string])]} />
+          <Select label="" name="fsort" value={sort} onInput={setSort} options={[['bib', t('rg.s_bib')], ['name', t('rg.s_name')], ['club', t('rg.s_club')], ['new', t('rg.s_new')]]} />
+        </div>
+        <div class="row">
+          <Check label={t('rg.group')} checked={grouped} onChange={setGrouped} name="grouped" />
+          <span class="grow" />
+          {!ro && <>
+            <Button size="small" onClick={() => setTool('bulk')} id="en-bulkadd">{t('et.bulk')}</Button>
+            <Button size="small" onClick={() => setTool('rank')} id="en-rank">{t('et.ranking')}</Button>
+            <Button size="small" onClick={() => setTool('nums')} id="en-nums">{t('et.by_no')}</Button>
+            <Button size="small" onClick={bibs} id="en-bibs" title={t('en.bibs_hint')}>{t('en.bibs')}</Button>
+          </>}
+          <Button size="small" onClick={() => setSl(true)} id="en-startlist"><Icon name="print" size={16} /> {t('rg.startlist')}</Button>
+        </div>
+        {!ro && sel.size > 0 && (
+          <div class="banner row bulkbar" id="en-bulk"><b>{t('en.selected', { n: sel.size })}</b>
+            <Button size="small" variant="primary" onClick={() => setTool('edit')} id="en-edit">{t('et.edit')}</Button>
+            <Button size="small" onClick={() => bulk('paid')}>{t('en.b_paid')}</Button>
+            <Button size="small" onClick={() => bulk('unpaid')}>{t('en.b_unpaid')}</Button>
+            <Button size="small" onClick={() => bulk('check')}>{t('es.check')}</Button>
+            <Button size="small" onClick={() => bulk('ok')}>{t('es.ok')}</Button>
+            <Button size="small" onClick={() => bulk('cancel')}>{t('en.cancel')}</Button>
+            <Button size="small" onClick={() => bulk('restore')}>{t('en.restore')}</Button>
+            <span class="grow" /><Button size="small" variant="link" onClick={() => setSel(new Set())}>{t('cancel')}</Button>
+          </div>
+        )}
+        {rows && <p class="muted small" id="en-count">{t('en.count', { n: list.length })}{!ro && <> · {t('en.sum', { s: sum, u: unpaid })}</>}</p>}
+        {rows && !list.length && <p class="muted">{t('en.none')}</p>}
+        {list.length > 0 && (
+          <div class="tablewrap">
+            <table class="table reg" id="entries">
+              <thead><tr>{!ro && <th><input type="checkbox" aria-label={t('en.sel_all')} checked={allSel} onChange={toggleAll} id="en-all" /></th>}<th class="num">{t('en.bib')}</th><th>{t('en.name')}</th>
+                <th>{t('rg.sub')}</th><th class="num hide-s">{t('en.year')}</th><th>{t('en.events')}</th><th class="hide-s">{t('rg.nat')}</th><th>{t('en.status')}</th>{!ro && <th class="num">{t('en.fee')}</th>}</tr></thead>
+              {sections.map(sec => (
+                <tbody>
+                  {sec.name && <tr class="grp"><td colSpan={ro ? 7 : 9}><span class="swatch-s" style={{ background: sec.color || 'transparent' }} /> {sec.name} <small>{sec.rows.length}</small></td></tr>}
+                  {sec.rows.map(e => {
+                    const c = e.category_id ? cats[e.category_id] : null;
+                    return (
+                      <tr key={e.id} class={(ro ? '' : 'click') + (e.status === 'cancelled' ? ' off' : '')} onClick={ro ? undefined : () => setEdit(e)}>
+                        {!ro && <td onClick={ev => ev.stopPropagation()}><input type="checkbox" aria-label={e.person.last_name} checked={sel.has(e.id)} onChange={() => toggleOne(e.id)} /></td>}
+                        <td class="num"><Bib n={e.bib} color={e.group_id ? groups[e.group_id]?.color : null} /></td>
+                        <td><b>{e.person.last_name} {e.person.first_name}</b><div class="small muted">{e.person.club || '—'}{!grouped && c ? ' · ' + catName(c) : ''}</div></td>
+                        <td>{c && <SubBadge sub={subOf(c.code, e.person.birth_year, year)} />}</td>
+                        <td class="num mono hide-s">{e.person.birth_year}</td>
+                        <td><DiscChips codes={e.events} /></td>
+                        <td class="small hide-s nowrap">{e.person.nation && <><Flag code={e.person.nation} /> {e.person.nation}</>}</td>
+                        <td><EntryStatus status={e.status} />
+                          {!e.consent_publish && <span class="muted small" title={t('rg.nocons')}> ⊘</span>}</td>
+                        {!ro && <td class="num nowrap mono" title={e.fee.text}>{e.fee.missing ? <Badge kind="warn">?</Badge> : (e.fee.amount ?? 0) === 0 ? <span class="muted">{t('rg.free')}</span>
+                          : <>{money(e.fee.amount ?? 0, e.fee.cur)} {e.paid ? <span class="paidok" aria-label={t('pay.paid')}>✓</span> : <span class="paidno" aria-hidden="true">•</span>}</>}</td>}
+                      </tr>);
+                  })}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        )}
+      </div>
+      {!ro && edit && <EntrySheet race={race} entry={edit === 'new' ? null : edit} clubs={clubs} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
+      {sl && rows && <StartListSheet race={race} rows={rows} filtered={list} noPay={ro} onClose={() => setSl(false)} />}
+      {tool === 'bulk' && <BulkSheet race={race} onClose={() => setTool('')} reload={reload} />}
+      {tool === 'rank' && rows && <RankingSheet race={race} rows={rows} cat0={cat} onClose={() => setTool('')} reload={reload} />}
+      {tool === 'edit' && <EditSheet race={race} ids={[...sel]} clubs={clubNames} onClose={() => setTool('')} reload={() => { setSel(new Set()); reload(); }} />}
+      {tool === 'nums' && <ByNumbersSheet list={list} onClose={() => setTool('')} onPick={ids => { setSel(new Set(ids)); setTool(''); }} />}
+    </div>
+  );
+}
+
+/* ---------------- Platby ---------------- */
+export function PaymentsTab({ race, rows, reload }: { race: Race; rows: Entry[] | null; reload: () => void }) {
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [q, setQ] = useState('');
+  const [club, setClub] = useState('');
+  const [st, setSt] = useState('');
+  const [how, setHow] = useState('');
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [edit, setEdit] = useState<Entry | 'new' | null>(null);
+  const [qr, setQr] = useState<string[] | null>(null);
+  const [bHow, setBHow] = useState<'' | 'transfer' | 'cash' | 'card'>('');
+  const [bAt, setBAt] = useState(new Date().toISOString().slice(0, 10));
+  useEffect(() => { call('clubsList').then(setClubs).catch(() => {}); }, []);
+  const act = (rows ?? []).filter(e => e.status !== 'cancelled');
+  // 2.8.18: společná platba = víc přihlášek se stejným VS
+  const vsN: Record<string, number> = {};
+  for (const e of act) vsN[e.vs_eff] = (vsN[e.vs_eff] ?? 0) + 1;
+  const rs = race.settings as { fees?: { recipient?: string }; gdpr?: { org?: string } };
+  const recipient = rs.fees?.recipient || rs.gdpr?.org || status.value?.org?.name || '';
+  const shared = async (on: boolean) => {
+    try { const r = await call('paySharedSet', { race_id: race.id, ids: [...sel], on }); toast(on ? t('pay.shared_set', { v: r.vs }) : t('pay.shared_off')); reload(); } catch (e) { toastErr(e); }
+  };
+  const amt = (e: Entry) => e.fee.amount ?? 0;
+  const paidL = act.filter(e => e.paid);
+  const byHow = (h: string) => paidL.filter(e => e.paid_how === h).reduce((a, e) => a + amt(e), 0);
+  const byCard = byHow('card');
+  const unpaidL = act.filter(e => !e.paid && amt(e) > 0);
+  const free = act.filter(e => amt(e) === 0 && !e.fee.missing).length;
+  const clubNames = [...new Set(act.map(e => e.person.club).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'cs'));
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  const list = act.filter(e => {
+    if (club && e.person.club !== club) return false;
+    if (st === 'yes' && !e.paid) return false;
+    if (st === 'no' && (e.paid || amt(e) === 0)) return false;
+    if (st === 'free' && (amt(e) !== 0 || e.fee.missing)) return false;
+    if (st === 'missing' && !e.fee.missing) return false;
+    if (how && (how === 'unpaid' ? e.paid : e.paid_how !== how)) return false;
+    if (words.length && !words.every(w => norm(`${e.person.first_name} ${e.person.last_name} ${e.vs_eff} ${e.bib ?? ''}`).includes(w))) return false;
+    return true;
+  }).sort((a, b) => Number(a.paid) - Number(b.paid) || norm(a.person.club ?? '~').localeCompare(norm(b.person.club ?? '~')) || norm(a.person.last_name).localeCompare(norm(b.person.last_name)));
+  const mark = async (ids: string[], on: boolean, how: '' | 'transfer' | 'cash' | 'card' = '', at = '') => {
+    try { await call('entriesBulk', { race_id: race.id, ids, action: on ? 'paid' : 'unpaid', how, at }); toast(on ? t('pay.done') : t('pay.undone')); setSel(new Set()); reload(); } catch (e) { toastErr(e); }
+  };
+  const fmtD = (d: string) => d ? new Date(d + 'T12:00:00').toLocaleDateString(lang.value === 'en' ? 'en-GB' : 'cs-CZ') : '';
+  const allSel = list.length > 0 && list.every(e => sel.has(e.id));
+  return (
+    <div class="stack" id="payments">
+      <RegHead race={race} view="pay" onAdd={() => setEdit('new')} />
+      <div class="stats">
+        <Stat n={moneySum(act)} label={t('pay.due')} sub={t('pay.n', { n: act.length })} kind="brand" />
+        <Stat n={moneySum(paidL)} label={t('pay.paid')} sub={t('pay.how', { o: moneySum(paidL.filter(e => e.paid_how !== 'cash' && e.paid_how !== 'card')), c: moneySum(paidL.filter(e => e.paid_how === 'cash')), k: byCard ? ' · ' + t('pay.h_card') + ' ' + moneySum(paidL.filter(e => e.paid_how === 'card')) : '' })} kind="good" on={st === 'yes'} onClick={() => setSt(st === 'yes' ? '' : 'yes')} id="pq-paid" />
+        <Stat n={moneySum(unpaidL)} label={t('pay.unpaid')} sub={t('pay.unpaid_n', { n: unpaidL.length })} kind={unpaidL.length ? 'bad' : ''} on={st === 'no'} onClick={() => setSt(st === 'no' ? '' : 'no')} id="pq-unpaid" />
+        <Stat n={free} label={t('pay.free')} sub={t('pay.free_s')} />
+      </div>
+      <div class="card stack">
+        <div class="toolbar">
+          <label class="field grow"><span class="sr-only">{t('pay.search')}</span><input type="search" placeholder={t('pay.search')} value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} id="pay-q" /></label>
+          <Select label="" name="pclub" value={club} onInput={setClub} options={[['', t('rg.club_all')], ...clubNames.map(c => [c, c] as [string, string])]} />
+          <Select label="" name="pst" value={st} onInput={setSt} options={[['', t('pay.st_all')], ['yes', t('pay.st_yes')], ['no', t('pay.st_no')], ['free', t('pay.free')], ['missing', t('pay.st_missing')]]} />
+          <Select label="" name="phow" value={how} onInput={setHow} options={[['', t('pay.how_all')], ['transfer', t('pay.h_transfer')], ['cash', t('pay.h_cash')], ['card', t('pay.h_card')]]} />
+          <Button onClick={() => printPayments(race, act)} id="pay-print"><Icon name="print" size={16} /> {t('pay.print')}</Button>
+        </div>
+        {sel.size > 0 && <div class="banner row bulkbar" id="pay-bulk"><b>{t('en.selected', { n: sel.size })}</b>
+          <select aria-label={t('pay.paid_how')} value={bHow} onInput={x => setBHow((x.target as HTMLSelectElement).value as '')} id="pay-bhow">
+            <option value="">{t('pay.how_def')}</option><option value="transfer">{t('pay.h_transfer')}</option><option value="cash">{t('pay.h_cash')}</option><option value="card">{t('pay.h_card')}</option></select>
+          <input type="date" aria-label={t('pay.at')} value={bAt} onInput={x => setBAt((x.target as HTMLInputElement).value)} id="pay-bat" />
+          <Button size="small" variant="primary" onClick={() => mark([...sel], true, bHow, bAt)} id="pay-bpaid">✓ {t('en.b_paid')}</Button><Button size="small" onClick={() => mark([...sel], false)}>{t('en.b_unpaid')}</Button>
+          <Button size="small" onClick={() => setQr([...sel])} id="pay-bqr">{t('pay.b_qr')}</Button>
+          <Button size="small" onClick={() => printReceipts(race, [...sel], act, recipient)} id="pay-brcpt">🖨 {t('pay.b_rcpt')}</Button>
+          <Button size="small" onClick={() => shared(true)} id="pay-bshared" title={t('pay.b_shared_t')}>{t('pay.b_shared')}</Button><Button size="small" onClick={() => shared(false)} id="pay-bnoshared">{t('pay.b_noshared')}</Button>
+          <span class="grow" /><Button size="small" variant="link" onClick={() => setSel(new Set())}>{t('cancel')}</Button></div>}
+        <div class="tablewrap">
+          <table class="table" id="pay-table">
+            <thead><tr><th><input type="checkbox" aria-label={t('en.sel_all')} checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(list.map(e => e.id)))} /></th>
+              <th>{t('pay.who')}</th><th class="hide-s">{t('en.club')}</th><th class="num">{t('pay.fee')}</th><th class="hide-s">{t('pay.planned')}</th><th>{t('pay.vs')}</th><th>{t('pay.state')}</th></tr></thead>
+            <tbody>{list.map(e => (
+              <tr class={'click' + (e.paid ? ' paidrow' : '')} onClick={() => setEdit(e)} data-pay={e.person.last_name}>
+                <td onClick={x => x.stopPropagation()}><input type="checkbox" aria-label={e.person.last_name} checked={sel.has(e.id)} onChange={() => { const s = new Set(sel); if (s.has(e.id)) s.delete(e.id); else s.add(e.id); setSel(s); }} /></td>
+                <td><b>{e.person.last_name} {e.person.first_name}</b> <small class="muted mono">#{e.bib ?? '–'}</small></td>
+                <td class="small hide-s">{e.person.club}</td>
+                <td class="num mono nowrap">{e.fee.missing ? <Badge kind="warn">?</Badge> : money(amt(e), e.fee.cur)}</td>
+                <td class="small hide-s">{e.pay_method ? t('pay.m_' + e.pay_method) : ''}</td>
+                <td class="mono small">{e.vs_eff}{vsN[e.vs_eff] > 1 && <> <span class="badge" title={t('pay.shared_t')}>{t('pay.spol')}</span></>}</td>
+                <td class="nowrap" onClick={x => x.stopPropagation()}>{e.paid
+                  ? <span class="good-text small">✓ {e.paid_how ? t('pay.h_' + e.paid_how) + ' ' : ''}{fmtD(e.paid_at)} <button class="btn link small" onClick={() => mark([e.id], false)}>{t('pay.undo')}</button></span>
+                  : amt(e) > 0 ? <span class="row nowrap"><Button size="small" onClick={() => mark([e.id], true, 'transfer')} data-mark={e.person.last_name}>{t('pay.b_transfer')}</Button>
+                    <Button size="small" onClick={() => mark([e.id], true, 'cash')} data-mark-cash={e.person.last_name}>{t('pay.b_cash')}</Button>
+                    <Button size="small" onClick={() => setQr([e.id])} data-qr={e.person.last_name}>QR</Button></span> : <span class="muted small">{t('rg.free')}</span>}
+                  {e.paid && amt(e) > 0 && <button type="button" class="btn small" title={t('pay.b_rcpt')} aria-label={t('pay.b_rcpt')} data-rcpt={e.person.last_name} onClick={() => printReceipts(race, [e.id], act, recipient)}>🖨</button>}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      </div>
+      {edit && <EntrySheet race={race} entry={edit === 'new' ? null : edit} clubs={clubs} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
+      {qr && <PaySheet race={race} ids={qr} rows={act} onClose={() => setQr(null)} onChanged={reload} />}
+    </div>
+  );
+}
+
+type Found = Ret<'personSearch'>[number];
+
+export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Race; entry: Entry | null; clubs: Club[]; onClose: () => void; onSaved: (e: Entry) => void }) {
+  const p = entry?.person;
+  const [personId, setPersonId] = useState<string | null>(entry?.person_id ?? null);
+  const [f, setF] = useState({
+    first_name: p?.first_name ?? '', last_name: p?.last_name ?? '', gender: p?.gender ?? 'M', birth_year: p?.birth_year ? String(p.birth_year) : '',
+    nation: p?.nation ?? 'CZE', club: p?.club ?? '', member_no: p?.member_no ?? '', email: p?.email ?? '', phone: p?.phone ?? '', para_class: p?.para_class ?? '',
+    consent_gdpr: p?.consent_gdpr ?? false,
+  });
+  const [e, setE] = useState({
+    category_id: entry?.category_id ?? '', bib: entry?.bib ? String(entry.bib) : '', events: entry?.events ?? race.events.filter(x => x.code !== 'R').slice(0, 1).map(x => x.code),
+    status: entry?.status === 'check' ? 'check' : 'ok', paid: entry?.paid ?? false, pay_method: entry?.pay_method ?? '', paid_how: entry?.paid_how ?? '', vs: entry?.vs ?? '',
+    note: entry?.note ?? '', team_name: entry?.team_name ?? '', discount: entry?.discount ?? '', currency: entry?.currency || 'CZK', seed: entry?.seed ? String(entry.seed) : '', consent_publish: entry?.consent_publish ?? false, consent_photo: entry?.consent_photo ?? false,
+  });
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [found, setFound] = useState<Found[]>([]);
+  const [qr, setQr] = useState(false);
+  const [created, setCreated] = useState<Entry | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  // kategorie podle pohlaví (prone kategorie jen pro disciplíny prone, ne jako hlavní)
+  const cats = race.categories.filter(c => !c.prone && (!c.gender || c.gender === f.gender || f.gender === 'X'));
+  useEffect(() => { if (e.category_id && !cats.some(c => c.id === e.category_id)) setE({ ...e, category_id: '' }); }, [f.gender]);
+  const isPara = race.categories.find(c => c.id === e.category_id)?.para;
+
+  const setP = (k: keyof typeof f) => (v: string) => {
+    setF({ ...f, [k]: v });
+    if (!entry && !personId && (k === 'last_name' || k === 'first_name')) {
+      clearTimeout(timer.current);
+      const q = `${k === 'first_name' ? v : f.first_name} ${k === 'last_name' ? v : f.last_name}`.trim();
+      timer.current = window.setTimeout(() => { if (q.length >= 2) call('personSearch', { q }).then(setFound).catch(() => {}); else setFound([]); }, 250);
+    }
+  };
+  const pick = (x: Found) => {
+    setPersonId(x.id); setFound([]);
+    setF({ ...f, first_name: x.first_name, last_name: x.last_name, gender: x.gender, birth_year: x.birth_year ? String(x.birth_year) : '', nation: x.nation, club: x.club ?? '', member_no: x.member_no ?? '' });
+  };
+  const toggleEv = (c: string) => setE({ ...e, events: e.events.includes(c) ? e.events.filter(x => x !== c) : [...e.events, c] });
+
+  const save = async (ev: Event) => {
+    ev.preventDefault(); setBusy(true); setErrs({});
+    const args: Args<'entrySave'> = {
+      race_id: race.id, ...(entry ? { id: entry.id } : {}), ...(!entry && personId ? { person_id: personId } : {}),
+      person: { ...f, gender: f.gender as 'M' | 'F' | 'X', birth_year: f.birth_year ? Number(f.birth_year) : null, para_class: (isPara ? f.para_class : '') as '' },
+      category_id: e.category_id, bib: e.bib ? Number(e.bib) : null, events: e.events, status: e.status as 'ok' | 'check',
+      paid: e.paid, pay_method: e.pay_method as '' | 'online' | 'cash', paid_how: (e.paid ? e.paid_how : '') as '' | 'transfer' | 'cash' | 'card', vs: e.vs, note: e.note, team_name: e.team_name, discount: e.discount, currency: e.currency as 'CZK' | 'EUR', seed: e.seed ? Number(e.seed) : null,
+      consent_publish: e.consent_publish, consent_photo: e.consent_photo,
+    };
+    // 2.8.18 (jako 0.21.18.16): nový závodník se startovným → volba Zaplaceno hotově / QR platba / Později
+    try { const r = await call('entrySave', args); toast(t('saved')); if (!entry && !r.paid && (r.fee.amount ?? 0) > 0) setCreated(r); else onSaved(r); }
+    catch (er) { setErrs(fieldErrors(er)); toastErr(er); } finally { setBusy(false); }
+  };
+  const cancel = async (c: boolean) => {
+    try { const r = await call('entryCancel', { race_id: race.id, id: entry!.id, cancel: c }); toast(t(c ? 'en.cancelled' : 'en.restored')); onSaved(r); } catch (er) { toastErr(er); }
+  };
+  return (
+    <>{qr && entry && <PaySheet race={race} ids={[entry.id]} rows={[entry]} onClose={() => setQr(false)} onChanged={() => onSaved(entry)} />}
+    {created && (qr ? <PaySheet race={race} ids={[created.id]} rows={[created]} onClose={() => onSaved(created)} onChanged={() => {}} />
+      : <Sheet title={t('pay.after', { a: money(created.fee.amount ?? 0, created.fee.cur) })} onClose={() => onSaved(created)}
+        actions={<><Button onClick={() => onSaved(created)} id="after-later">{t('pay.after_later')}</Button>
+          <Button onClick={() => setQr(true)} id="after-qr">{t('pay.qr_entry')}</Button>
+          <Button variant="primary" id="after-cash" onClick={async () => { try { await call('entriesBulk', { race_id: race.id, ids: [created.id], action: 'paid', how: 'cash' }); toast(t('pay.done')); } catch (er) { toastErr(er); } onSaved(created); }}>{t('pay.after_cash')}</Button></>}>
+        <p>{created.person.last_name} {created.person.first_name} · VS <span class="mono">{created.vs_eff}</span></p><p class="muted small">{t('pay.after_s')}</p></Sheet>)}
+    {!created && <Sheet title={entry ? `${t('en.edit')} · ${entry.person.last_name} ${entry.person.first_name}` : t('en.add')} onClose={onClose} wide>
+      <form class="stack" onSubmit={save} id="entry-form">
+        {!entry && personId && <div class="banner good row"><span class="grow">{t('en.linked')}</span><Button size="small" onClick={() => setPersonId(null)}>{t('en.unlink')}</Button></div>}
+        <div class="grid3">
+          <Field label={t('f.first_name')} name="first_name" value={f.first_name} onInput={setP('first_name')} error={errs['person']} required autoComplete="off" />
+          <Field label={t('f.last_name')} name="last_name" value={f.last_name} onInput={setP('last_name')} required autoComplete="off" />
+          <Select label={t('f.gender')} name="gender" value={f.gender} onInput={setP('gender')} options={[['M', t('g.M')], ['F', t('g.F')], ['X', t('g.X')]]} />
+        </div>
+        {found.length > 0 && (
+          <div class="stack"><small class="muted">{t('en.find_hint')}</small>
+            <div class="suggest" id="en-found">{found.map(x => (
+              <button type="button" onClick={() => pick(x)}>{x.last_name} {x.first_name} <span class="muted small">· {x.birth_year ?? '—'} · {x.club ?? ''} {x.nation}</span></button>
+            ))}</div>
+          </div>
+        )}
+        <div class="grid3">
+          <Field label={t('f.birth_year')} name="birth_year" type="number" inputMode="numeric" value={f.birth_year} onInput={setP('birth_year')} />
+          <Field label={t('f.nation')} name="nation" value={f.nation} onInput={v => setP('nation')(v.toUpperCase())} maxLength={3} />
+          <Field label={t('f.member_no')} name="member_no" value={f.member_no} onInput={setP('member_no')} />
+        </div>
+        <Field label={t('f.club')} name="club" value={f.club} onInput={setP('club')} list="clubs-dl" autoComplete="off" />
+        <datalist id="clubs-dl">{clubs.map(c => <option value={c.name} />)}</datalist>
+        <div class="grid2">
+          <Field label={t('f.email')} name="email" type="email" value={f.email} onInput={setP('email')} error={errs['person']?.includes('email') ? errs['person'] : undefined} />
+          <Field label={t('f.phone')} name="phone" type="tel" value={f.phone} onInput={setP('phone')} />
+        </div>
+        <div class="grid3">
+          <Select label={t('f.category')} name="category_id" value={e.category_id} onInput={v => setE({ ...e, category_id: v })} error={errs.category_id}
+            options={[['', '—'], ...cats.map(c => [c.id, catName(c)] as [string, string])]} />
+          <Field label={t('f.bib')} name="bib" type="number" inputMode="numeric" value={e.bib} onInput={v => setE({ ...e, bib: v })} error={errs.bib} />
+          {isPara ? <Select label={t('f.para_class')} name="para_class" value={f.para_class} onInput={setP('para_class')} options={[['', '—'], ['PD1', 'PD1'], ['PD2', 'PD2'], ['PD3', 'PD3'], ['PD4', 'PD4']]} /> : <span />}
+        </div>
+        <fieldset class="field"><span>{t('f.events')}</span>
+          <div class="chips" id="entry-events">{race.events.filter(x => x.code !== 'R').map(x => (
+            <button type="button" class={'chip' + (e.events.includes(x.code) ? ' on' : '')} aria-pressed={e.events.includes(x.code)} onClick={() => toggleEv(x.code)} data-code={x.code}>{evName(x)}</button>
+          ))}</div>
+          {errs.events && <small class="err">{errs.events}</small>}
+        </fieldset>
+        <div class="grid3">
+          <label class="field"><span>{t('f.paid')}</span><span class="row"><Check label={t('yes')} checked={e.paid} onChange={v => setE({ ...e, paid: v })} name="paid" />
+            {e.paid && <Select label="" name="paid_how" value={e.paid_how} onInput={v => setE({ ...e, paid_how: v })} options={[['', '—'], ['transfer', t('pay.h_transfer')], ['cash', t('pay.h_cash')], ['card', t('pay.h_card')]]} />}</span></label>
+          <Select label={t('f.pay_method')} name="pay_method" value={e.pay_method} onInput={v => setE({ ...e, pay_method: v })} options={[['', t('pm.')], ['online', t('pm.online')], ['cash', t('pm.cash')]]} />
+          <Field label={t('f.vs')} name="vs" value={e.vs} onInput={v => setE({ ...e, vs: v })} placeholder={entry?.vs_eff} />
+        </div>
+        <div class="grid2">
+          <Field label={t('f.discount')} name="discount" value={e.discount} onInput={v => setE({ ...e, discount: v })} error={errs.discount} placeholder={t('f.discount_ph')} />
+          <Field label={t('f.seed')} name="seed" value={e.seed} onInput={v => setE({ ...e, seed: v.replace(/\D/g, '') })} inputMode="numeric" hint={t('f.seed_hint')} />
+          {/* 2.9.53: měna startovného – jen při zapnutém ceníku v eurech (nebo u přihlášky v €) */}
+          {(eurOn(race) || e.currency === 'EUR') && <Select label={t('f.currency')} name="currency" value={e.currency} onInput={v => setE({ ...e, currency: v })}
+            options={[["CZK", t("cur.czk")], ["EUR", t("cur.eur")]]} error={errs.currency} />}
+        </div>
+        <div class="grid2">
+          {entry ? <label class="field"><span>{t('en.fee')}</span><span class="small row" id="entry-fee">{entry.fee.text}
+            {!entry.paid && (entry.fee.amount ?? 0) > 0 && <Button size="small" onClick={() => setQr(true)} id="entry-qr">{t('pay.qr_entry')}</Button>}</span></label> : <span />}
+        </div>
+        <div class="grid2">
+          <Field label={t('f.team_name')} name="team_name" value={e.team_name} onInput={v => setE({ ...e, team_name: v })} />
+          <Select label={t('f.entry_status')} name="status" value={e.status} onInput={v => setE({ ...e, status: v as 'ok' | 'check' })} options={[['ok', t('es.ok')], ['check', t('es.check')]]} />
+        </div>
+        <TextArea label={t('f.note')} name="note" value={e.note} onInput={v => setE({ ...e, note: v })} rows={2} />
+        <div class="stack" style={{ gap: '4px' }}>
+          <Check name="consent_gdpr" label={t('f.consent_gdpr')} checked={f.consent_gdpr} onChange={v => setF({ ...f, consent_gdpr: v })} />
+          <Check name="consent_publish" label={t('f.consent_publish')} checked={e.consent_publish} onChange={v => setE({ ...e, consent_publish: v })} />
+          <Check name="consent_photo" label={t('f.consent_photo')} checked={e.consent_photo} onChange={v => setE({ ...e, consent_photo: v })} />
+        </div>
+        <div class="actions">
+          {entry && (entry.status === 'cancelled'
+            ? <Button onClick={() => cancel(false)} id="en-restore">{t('en.restore')}</Button>
+            : <Button variant="danger" onClick={() => cancel(true)} id="en-cancel">{t('en.cancel')}</Button>)}
+          <span class="grow" />
+          <Button onClick={onClose}>{t('cancel')}</Button>
+          <Button type="submit" variant="primary" busy={busy}>{t('save')}</Button>
+        </div>
+      </form>
+    </Sheet>}</>
+  );
+}

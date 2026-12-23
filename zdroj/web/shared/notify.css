@@ -1,0 +1,25 @@
+/* 2.9.6 – upozornění (zvoneček, seznam, nastavení) – administrace i účet závodníka */
+.nt-tools { gap: 6px; flex-wrap: wrap; }
+.nt-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.nt-list.compact { max-height: min(60vh, 480px); overflow-y: auto; }
+.nt-row { position: relative; display: flex; align-items: stretch; border-bottom: 1px solid var(--line); overflow: hidden; }
+.nt-row:last-child { border-bottom: 0; }
+.nt-item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 36px 9px 12px; color: inherit; text-decoration: none; transition: transform .15s; background: var(--surface); }
+.nt-item:hover { background: color-mix(in srgb, var(--hl) 8%, var(--surface)); }
+.nt-item b { font-weight: 600; } .nt-item span { font-size: .88rem; overflow-wrap: anywhere; } .nt-item small { color: var(--muted); font-size: .76rem; }
+.nt-item.unread { box-shadow: inset 4px 0 0 var(--hl); background: color-mix(in srgb, var(--hl) 10%, var(--surface)); }
+.nt-item.unread b { font-weight: 800; }
+.nt-x { position: absolute; right: 4px; top: 6px; width: 28px; height: 28px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: var(--radius); opacity: .5; }
+.nt-row:hover .nt-x, .nt-x:focus-visible { opacity: 1; } .nt-x:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+@media (hover: none) { .nt-x { opacity: .8; } }
+.nt-prefs .check { align-items: flex-start; }
+.bellbtn { position: relative; padding: 6px 8px; }
+.bellcount { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #e11d48; color: #fff; font: 700 .68rem/18px var(--mono, monospace); text-align: center; }
+.belldrop { width: min(420px, calc(100vw - 24px)); gap: 6px; }
+.belldrop .udrop-h { flex-direction: row; align-items: center; gap: 8px; }
+.tabcount { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #e11d48; color: #fff; font: 700 .7rem/18px var(--mono, monospace); text-align: center; }
+.belldrop a.nt-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 36px 9px 12px; text-align: left; border-radius: 0; }
+.belldrop .nt-tools button { display: inline-flex; padding: 4px 10px; }
+.belldrop .nt-x { display: grid; place-items: center; padding: 0; }
+.belldrop .udrop-h a { display: inline; padding: 0; margin-left: auto; text-decoration: underline; }
+.belldrop { white-space: normal; }

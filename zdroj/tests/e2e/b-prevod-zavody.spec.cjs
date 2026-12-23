@@ -1,0 +1,240 @@
+// 2.1.0: převod dat z 0.21, závody, přihlášky (hledání, filtry, nová, duplicitní číslo, odhlášení), osoby a souhlasy, kluby.
+const { test, expect } = require('@playwright/test');
+const { execFileSync } = require('child_process');
+const path = require('path');
+const os = require('os');
+
+test.describe.configure({ mode: 'serial' });
+const ADMIN = { email: 'spravce@example.cz', password: 'Spravce-heslo-1' };
+
+function watchErrors(page) {
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/status of [45]\d\d/.test(m.text())) errs.push(m.text()); });
+  return errs;
+}
+async function login(page) {
+  await page.goto('./administrace');
+  await page.fill('[name=email]', ADMIN.email);
+  await page.fill('[name=password]', ADMIN.password);
+  await page.click('#login [type=submit]');
+  await expect(page.locator('header.topbar')).toBeVisible();
+}
+
+test('převod dat z 0.21 v administraci', async ({ page }) => {
+  const errs = watchErrors(page);
+  const file = path.join(os.tmpdir(), 'sup-v1-mini-e2e.sqlite');
+  execFileSync('php', [path.join(__dirname, '../fixtures/v1-mini.php'), file]);
+  await login(page);
+  await page.goto('./administrace#import');
+  await expect(page.locator('main')).toContainText('Soubor zatím není nahraný');
+  await page.setInputFiles('#imp-file', file);
+  await expect(page.locator('#imp-have')).toBeVisible();
+  await expect(page.locator('#imp-counts')).toContainText('osob');
+  await page.click('#imp-run');
+  await expect(page.locator('#imp-done')).toContainText('přihlášek');
+  // podruhé jen se smazáním
+  await expect(page.locator('#imp-run')).toBeDisabled();
+  expect(errs).toEqual([]);
+});
+
+test('závod: přihlášky – hledání, filtr, nová, číslo, odhlášení, nastavení', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  // organizace převzala název a barvu
+  await expect(page.locator('header.topbar')).toContainText('Česká Federace Surf & SUP');
+  await page.click('nav.rail >> text=Závody');
+  await page.locator('#races tr', { hasText: 'JBC SUP Race 2027' }).click();
+  // správce bez přiřazení (jako 0.21.31): jen Registrace, Výsledky a Nastavení (pořadatelé), jen ke čtení, bez startovného
+  await expect(page.locator('#ro-note')).toBeVisible();
+  await expect(page.locator('nav.rail [data-nav]')).toHaveCount(3);
+  await expect(page.locator('#entries')).toContainText('Adámek');
+  await expect(page.locator('#entries')).not.toContainText('Kč');
+  await expect(page.locator('#en-add')).toHaveCount(0);
+  await expect(page.locator('#rg-pay')).toHaveCount(0);
+  await page.click('#ro-self');
+  await page.click('#ask-ok');   // 2.9.51: potvrzení v designu aplikace
+  await expect(page.locator('#ro-note')).toHaveCount(0);
+  await page.click('[data-nav=overview]');
+  await expect(page.locator('#race-overview')).toContainText('Přihlášeno');
+  await page.click('[data-nav=entries]');
+  await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(2);   // odhlášená je skrytá
+  await page.click('#q-cancelled');
+  await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(1);
+  await page.click('#q-all');
+  await page.fill('#en-q', 'erben');
+  await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(1);
+  await page.fill('#en-q', '');
+  await page.selectOption('[name=fev]', 'PT');
+  await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(1);
+  await expect(page.locator('#entries')).toContainText('Adámek');
+  await page.selectOption('[name=fev]', '');
+
+  // nová přihláška: hledání v registru doplní osobu
+  await page.click('#en-add');
+  await page.fill('#entry-form [name=last_name]', 'Erbe');
+  await expect(page.locator('#en-found button')).toHaveCount(1);
+  await page.click('#en-found button');
+  await expect(page.locator('#entry-form .banner.good')).toBeVisible();
+  // je už přihlášená → chyba duplicity
+  await page.selectOption('#entry-form [name=category_id]', { label: 'Open – Ženy' });
+  await page.click('#entry-form [type=submit]');
+  await expect(page.getByTestId('toast')).toContainText('už je do závodu přihlášená');
+  await page.click('#entry-form >> text=Nová osoba');
+  await page.fill('#entry-form [name=first_name]', 'Zuzana');
+  await page.fill('#entry-form [name=last_name]', 'Zelená');
+  await page.selectOption('#entry-form [name=gender]', 'F');
+  await page.fill('#entry-form [name=birth_year]', '2001');
+  await page.fill('#entry-form [name=club]', 'jbc');
+  await page.selectOption('#entry-form [name=category_id]', { label: 'Open – Ženy' });
+  await page.fill('#entry-form [name=bib]', '5');   // 5 už má Erbenová (Open – Ženy)
+  await page.click('#entry-form [data-code=L]');
+  await page.click('#entry-form [type=submit]');
+  await expect(page.locator('#entry-form .err')).toContainText('Erbenová');
+  await page.fill('#entry-form [name=bib]', '6');
+  await page.check('#entry-form [name=consent_publish]');
+  await page.click('#entry-form [type=submit]');
+  await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(3);
+  const row = page.locator('#entries tr', { hasText: 'Zelená' });
+  await expect(row).toContainText('JBC SUP Club');   // klub přes alias „jbc“
+  await expect(row.locator('.bib')).toHaveText('6');
+  if (process.env.SHOT) await page.screenshot({ path: '/home/claude/out/v2-entries.png', fullPage: true });
+
+  // odhlášení a obnovení
+  await row.click();
+  await page.click('#en-cancel');
+  await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(2);
+  await page.click('#q-cancelled');
+  await page.locator('#entries tr', { hasText: 'Zelená' }).click();
+  await page.click('#en-restore');
+  await page.click('#q-all');
+  await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(3);
+
+  // nastavení závodu
+  await page.click('[data-nav=settings]');
+  await page.fill('#race-form [name=name_en]', 'JBC SUP Race 2027 EN');
+  await page.click('#race-form [type=submit]');
+  await expect(page.getByTestId('toast')).toContainText('Uloženo');
+  await page.click('[data-set=access]');
+  await expect(page.locator('#race-access')).toContainText('Olga');
+  expect(errs).toEqual([]);
+});
+
+test('osoby: historie souhlasů a přihlášek; kluby: sloučení', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  await page.click('nav.rail >> text=Závodníci');
+  await page.fill('#p-q', 'adam');
+  await expect(page.locator('#persons tbody tr')).toHaveCount(1);   // sloučená osoba z 0.21 je jedna
+  await page.locator('#persons tbody tr').click();
+  await expect(page.locator('#p-entries')).toContainText('JBC SUP Race 2027');
+  await expect(page.locator('#p-consents')).toContainText('zveřejnění');
+  await page.keyboard.press('Escape');
+
+  await page.click('nav.rail >> text=Kluby');
+  await page.locator('#clubs tr', { hasText: 'Kotva' }).click();
+  await page.selectOption('[name=into]', { label: 'JBC SUP Club' });
+  await page.click('#club-merge-go');
+  await expect(page.locator('#clubs')).not.toContainText('Kotva');
+  await expect(page.locator('#clubs tr', { hasText: 'JBC SUP Club' })).toContainText('kotva');
+  expect(errs).toEqual([]);
+});
+
+test('nový závod se šablonou kategorií', async ({ page }) => {
+  await login(page);
+  await page.click('nav.rail >> text=Závody');
+  await page.click('#race-add');
+  await page.fill('#race-form [name=name]', 'Podzimní pohár');
+  await page.fill('#race-form [name=date_from]', '2027-10-02');
+  await page.click('#race-form [data-code=T]');   // vypnout Technical
+  // 2.9.51: pořadatelé při založení – výchozí žádný; správce se přiřadí
+  await expect(page.locator('#race-orgs')).toContainText('Bez pořadatele');
+  await page.locator('#race-orgs label', { hasText: 'Petr Správce' }).locator('input').check();
+  await page.click('#race-form [type=submit]');
+  await expect(page.locator('header.topbar .ctx-name')).toContainText('Podzimní pohár');
+  // 2.8.15: po založení se otevře průvodce nastavením
+  await expect(page.locator('#wizard .wz-steps li')).toHaveText([/Závod/, /Rozjížďky/, /Long distance/, /Startovné/, /Přihlášky/, /Hotovo/]);
+  await page.click('[data-nav=overview]');
+  await expect(page.locator('#race-overview')).toContainText('Sprint 0Long distance 0');
+  await expect(page.locator('[data-nav=technical]')).toHaveCount(0);
+  await page.click('[data-nav=entries]');
+  await page.click('#en-add');
+  await page.selectOption('#entry-form [name=gender]', 'F');
+  const opts = await page.locator('#entry-form [name=category_id] option').allTextContents();
+  expect(opts).toEqual(['—', 'Děti – Dívky', 'Open – Ženy', 'Sport – Ženy', 'ParaSup – Ženy']);
+});
+
+test('nový závod bez pořadatele a smazání závodu (2.9.51)', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  await page.click('nav.rail >> text=Závody');
+  await page.click('#race-add');
+  await page.fill('#race-form [name=name]', 'Ke smazání 2027');
+  await page.fill('#race-form [name=date_from]', '2027-08-01');
+  await page.click('#race-form [type=submit]');
+  // bez pořadatele: správce vidí závod jako federace
+  await expect(page.locator('#ro-note')).toBeVisible();
+  await page.click('#ro-self');
+  await page.click('#ask-ok');
+  await expect(page.locator('#ro-note')).toHaveCount(0);
+  // nový pořadatel → při prvním vstupu se otevře průvodce (2.9.53); počkat na něj, ať přesměrování nepřebije další klepnutí
+  await expect(page).toHaveURL(/settings\/wizard$/);
+  await page.click('[data-set=race]');
+  await page.fill('#race-delete [name=confirm_name]', 'Špatně');
+  await page.click('#race-del');
+  await expect(page.locator('#race-delete .err')).toContainText('nesouhlasí');
+  await page.fill('#race-delete [name=confirm_name]', 'Ke smazání 2027');
+  await page.click('#race-del');
+  await expect(page.locator('#ask-ok')).toHaveClass(/danger/);
+  await page.click('#ask-ok');
+  await expect(page.locator('#races')).toBeVisible();
+  await expect(page.locator('#races')).not.toContainText('Ke smazání 2027');
+  expect(errs).toEqual([]);
+});
+
+test('průvodce nastavením nového závodu (2.8.15)', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  await page.click('nav.rail >> text=Závody');
+  await page.click('#race-add');
+  await page.fill('#race-form [name=name]', 'Průvodce 2027');
+  await page.fill('#race-form [name=date_from]', '2027-09-11');
+  await page.locator('#race-orgs label', { hasText: 'Petr Správce' }).locator('input').check();
+  await page.click('#race-form [type=submit]');
+  const step = page.locator('.wz-card');
+  await expect(step).toHaveAttribute('data-step', 'race');
+  await page.fill('#race-form [name=place]', 'Lipno');
+  await page.click('#race-save');                                   // Uložit a pokračovat
+  await expect(step).toHaveAttribute('data-step', 'heats');
+  await expect(page.locator('[data-wz-ev]')).toHaveCount(2);        // Sprint + Technical
+  await page.click('#wz-next');
+  await expect(step).toHaveAttribute('data-step', 'ld');
+  const sel = page.locator('[data-wz-ev=L] select').nth(1);
+  await sel.selectOption('3');
+  await page.locator('[data-wz-ev=L] button[type=submit], [data-wz-ev=L] button:has-text("Uložit")').first().click();
+  await expect(page.locator('[data-wz-ev=L] select').nth(1)).toHaveValue('3');
+  await page.click('#wz-next');
+  await expect(step).toHaveAttribute('data-step', 'fees');
+  await page.click('#wz-next');
+  await expect(step).toHaveAttribute('data-step', 'reg');
+  await page.check('[name=reg_online]');
+  await page.fill('[name=gdpr_org]', 'Klub Lipno');
+  await page.fill('[name=gdpr_email]', 'info@lipno.cz');
+  await page.click('#reg-save');
+  await expect(step).toHaveAttribute('data-step', 'done');
+  await expect(page.locator('#wz-miss')).toContainText('Startovné');
+  await expect(page.locator('#wz-miss')).not.toContainText('GDPR');
+  await page.click('#wz-open');
+  await expect(page.locator('#wz-reg')).toContainText('otevřené');
+  await expect(page.locator('header.topbar')).toContainText('Přihlášky');
+  await page.locator('#wz-miss a').click();                          // zpět na chybějící startovné
+  await expect(step).toHaveAttribute('data-step', 'fees');
+  await page.click('[data-wz=done]');
+  await page.click('#wz-finish');
+  await expect(page.locator('#race-overview')).toBeVisible();
+  // kdykoli znovu z Nastavení
+  await page.click('[data-nav=settings]');
+  await page.click('.submenu >> text=Průvodce nastavením');
+  await expect(page.locator('#wizard')).toBeVisible();
+  expect(errs).toEqual([]);
+});

@@ -1,0 +1,28 @@
+{
+  "name": "sup-zavody-v2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "php tools/gen-api.php && tsc --noEmit -p web && vite build",
+    "dev": "vite build --watch",
+    "test:ts": "vitest run",
+    "test:php": "php tests/php/run.php",
+    "test:e2e": "playwright test -c playwright.config.cjs",
+    "package": "npm run build && php tools/package.php"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@preact/preset-vite": "^2.10.6",
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "mp4-muxer": "^5.2.2",
+    "qrcode-generator": "^1.5.2"
+  }
+}

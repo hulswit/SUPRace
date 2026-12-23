@@ -30,8 +30,8 @@
       "form.css"
     ]
   },
-  "_c-fq-CRCMz3f-.js": {
-    "file": "c-fq-CRCMz3f-.js",
+  "_c-fq-NRQG-svb.js": {
+    "file": "c-fq-NRQG-svb.js",
     "name": "fq",
     "imports": [
       "_c-index-Bq_JfE6m.js"
@@ -93,7 +93,7 @@
       "_c-index-Bq_JfE6m.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-sound-BT-M_tMi.js",
-      "_c-fq-CRCMz3f-.js",
+      "_c-fq-NRQG-svb.js",
       "_c-videnc-CXnjMxRH.js",
       "_c-flag-DdtExr79.js"
     ],
@@ -182,7 +182,7 @@
       "_c-index-Bq_JfE6m.js",
       "_c-flag-DdtExr79.js",
       "_c-common-DIOP04hj.js",
-      "_c-fq-CRCMz3f-.js",
+      "_c-fq-NRQG-svb.js",
       "_c-qrcode-CWKHzRGU.js",
       "_c-videnc-CXnjMxRH.js",
       "_c-form-Bveg9pvc.js"

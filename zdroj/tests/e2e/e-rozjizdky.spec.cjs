@@ -1,0 +1,348 @@
+// 2.3.0: rozjížďky – nasazení podle plánu, zápis výsledků v administraci, další kolo, časomíra rozjížďky v telefonu (start, pořadí klepnutím, VRÁTIT, stav).
+const { test, expect } = require('@playwright/test');
+
+test.describe.configure({ mode: 'serial' });
+const ADMIN = { email: 'spravce@example.cz', password: 'Spravce-heslo-1' };
+let raceId = '';
+let slug = '';
+let pin = '';
+
+function watchErrors(page) {
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/status of [45]\d\d|Failed to fetch/.test(m.text())) errs.push(m.text()); });
+  return errs;
+}
+async function login(page) {
+  await page.goto('./administrace');
+  await page.fill('[name=email]', ADMIN.email);
+  await page.fill('[name=password]', ADMIN.password);
+  await page.click('#login [type=submit]');
+  await expect(page.locator('header.topbar')).toBeVisible();
+}
+/** Volání API z přihlášené stránky (příprava dat). */
+async function api(page, fn, args) {
+  return page.evaluate(async ([fn, args]) => {
+    const st = await (await fetch('api.php', { method: 'POST', headers: { 'X-Sup': '2', 'Content-Type': 'application/json' }, body: JSON.stringify({ fn: 'status', args: {} }) })).json();
+    const r = await (await fetch('api.php', { method: 'POST', headers: { 'X-Sup': '2', 'Content-Type': 'application/json', 'X-CSRF-Token': st.res.me.csrf }, body: JSON.stringify({ fn, args }) })).json();
+    if (!r.ok) throw new Error(r.error);
+    return r.res;
+  }, [fn, args]);
+}
+
+test('administrace: nasazení, výsledky rozjížděk, další kolo, pořadí', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  const today = new Date().toISOString().slice(0, 10);
+  const race = await api(page, 'raceCreate', { name: 'Sprint e2e', date_from: today, status: 'live', events: ['S'] });
+  raceId = race.id; slug = race.slug;
+  const cat = Object.fromEntries(race.categories.map(c => [c.name, c.id]));
+  for (let i = 1; i <= 10; i++) await api(page, 'entrySave', { race_id: raceId, person: { first_name: 'Muž' + i, last_name: 'Sprinter', gender: 'M' }, category_id: cat['Open – Muži'], events: ['S'], bib: i, seed: i });
+  for (let i = 1; i <= 4; i++) await api(page, 'entrySave', { race_id: raceId, person: { first_name: 'Žena' + i, last_name: 'Sprinterka', gender: 'F' }, category_id: cat['Open – Ženy'], events: ['S'], bib: 20 + i, seed: i });
+  pin = (await api(page, 'pinCreate', { race_id: raceId, label: 'Cíl', valid_from: Math.floor(Date.now() / 1000) - 60, valid_to: Math.floor(Date.now() / 1000) + 7200 })).pin;
+
+  await page.goto('./administrace#race/' + raceId + '/heats');
+  await expect(page.locator('#hz-format')).toBeVisible();
+  await page.fill('#hz-format [name=size]', '6');
+  await page.click('#hz-format-save');
+  await expect(page.getByTestId('toast')).toContainText('Uloženo');
+  await expect(page.locator('[data-fgroup="Open – Muži"]')).toContainText('10 závodníků');
+  await page.click('[data-m=heats]');
+  await page.click('#hz-seed-all');
+  await expect(page.getByTestId('toast')).toContainText('Nasazeno 14 závodníků');
+  const heats = page.locator('[data-group="Open – Muži"] .hz-heat:not(.plan)');
+  await expect(heats).toHaveCount(2);
+  // výsledky obou rozjížděk: pořadí podle drah
+  for (let h = 0; h < 2; h++) {
+    await heats.nth(h).locator('[data-edit]').click();
+    const rows = page.locator('#hz-res tbody tr');
+    const n = await rows.count();
+    // klepání v pořadí dojezdu (jako 0.21), časy do políček
+    for (let i = 0; i < n; i++) {
+      await rows.nth(i).locator('td').first().click();
+      await rows.nth(i).locator('[name=time]').fill(`1:${String(10 + i).padStart(2, '0')}.0`);
+    }
+    await expect(page.locator('#hz-res-order')).toContainText('→');
+    await page.click('#hz-res-save');
+    await expect(page.locator('#hz-res')).toHaveCount(0);
+  }
+  await expect(heats.first().locator('.mk').first()).toBeVisible();
+  // 2.8.19: odjeté rozjížďky tmavší, aktuální orámovaná
+  await expect(heats.first()).toHaveClass(/done/);
+  await expect(page.locator('.hz-heat.cur')).toHaveCount(1);
+  await page.click('[data-advance="Open – Muži"]');
+  await expect(page.getByTestId('toast')).toContainText('finále');
+  await expect(page.locator('[data-group="Open – Muži"] .hz-colh', { hasText: 'Finále' })).toBeVisible();
+  await page.click('[data-standings="Open – Muži"]');
+  await expect(page.locator('#hz-standings')).toContainText('průběžné');
+  // pohled podle harmonogramu: všechny jízdy disciplíny v pořadí
+  await page.click('[data-view=sch]');
+  await expect(page.locator('#hz-bysched .hz-heat').first()).toContainText('č. 1');
+  // 2.8.16: tisk rozjížděk jako 0.21 – všechny / nedojeté / jedna, každá na vlastní list
+  await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+  await page.click('#hz-print');
+  const total = await page.locator('#ph-one option').count();
+  await expect(page.locator('#ph-all')).toContainText(`(${total})`);
+  await expect(page.locator('#ph-open')).toContainText(`(${total - 2})`);   // dvě rozjížďky Open – Muži dojeté
+  await page.click('#ph-open');
+  await expect(page.locator('#printarea .ph-page')).toHaveCount(total - 2);
+  await expect.poll(() => page.evaluate(() => window.__printed)).toBe(1);
+  await page.click('#hz-print');
+  await page.selectOption('#ph-one', { index: 0 });
+  await page.click('#ph-one-go');
+  await expect(page.locator('#printarea .ph-page')).toHaveCount(1);
+  await expect(page.locator('#printarea .ph-page h2')).toContainText('č. 1');
+  await expect(page.locator('#printarea thead')).toContainText('Pořadí v cíli');
+  await page.locator('[data-print-one]').first().click();
+  await expect(page.locator('#printarea .ph-page')).toHaveCount(1);
+  expect(errs).toEqual([]);
+});
+
+test('časomíra rozjížďky: start, pořadí klepnutím, VRÁTIT, stav, další jízda', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, hasTouch: true });
+  const page = await ctx.newPage();
+  const errs = watchErrors(page);
+  await page.goto('casomira.php');
+  await page.selectOption('#tm-login [name=race]', slug);
+  await page.fill('#tm-login [name=pin]', pin);
+  await page.click('#tm-login [type=submit]');
+  // seznam jako 0.21: výběr jízdy, start, klepání v pořadí dojezdu, stav, uložit
+  await page.click('#tm-title');
+  await page.click('[data-view=heats]');
+  await expect(page.locator('#tm-title')).toContainText('Rozjížďky');
+  const opt = await page.locator('#th-sel option', { hasText: 'Open – Ženy' }).first().getAttribute('value');
+  await page.selectOption('#th-sel', opt);
+  await expect(page.locator('#th-rows .tm-hrow')).toHaveCount(4);
+  await expect(page.locator('[data-tab=start]')).toHaveCount(0);
+  await page.click('#th-start');
+  // skutečné klepnutí prstem: zvednutí prstu po startu nesmí „kliknout“ na závodníka, který se objevil pod ním (2.8.7, jako 0.21.54)
+  await page.tap('#tm-cd-go');
+  await expect(page.locator('#th-clock')).toBeVisible();
+  await page.waitForTimeout(700);
+  await expect(page.locator('#th-rows .tm-hrow.on')).toHaveCount(0);
+  await expect(page.locator('#tm-shield')).toHaveCount(0);
+  // 2.8.10: čas bez čísla drží místo v dojezdu, číslo se přiřadí později
+  await page.click('#th-free');
+  await page.click('#th-rows [data-hr="23"]');
+  await expect(page.locator('#th-order .freechip')).toHaveCount(1);
+  await page.click('#th-save');   // nepřiřazený čas a závodníci bez výsledku → uložit nejde
+  await expect(page.getByTestId('toast')).toContainText('Přiřaďte');
+  await page.click('#th-order .freechip');
+  await expect(page.locator('#th-frban')).toContainText('1. místo');
+  await page.click('#th-rows [data-hr="21"]');
+  await expect(page.locator('#th-order')).toContainText('21 → 23');
+  await expect(page.locator('#th-order .freechip')).toHaveCount(0);
+  await page.click('#th-free');
+  await page.click('#th-order .freechip');
+  await page.click('#th-frdel');
+  await expect(page.locator('#th-order .freechip')).toHaveCount(0);
+  await page.click('#th-clear');
+  // 2.8.13: tlačítko Dojezd – velká verze (pamatuje se), klepnutí prstem zapíše jeden čas
+  await expect(page.locator('#th-free')).toHaveText(/Dojezd/);
+  await page.click('#th-fsize');
+  await expect(page.locator('#th-finfs #th-free.th-free-big')).toBeVisible();   // 2.8.14: přes celé okno
+  const box = await page.locator('#th-finfs').boundingBox();
+  expect(box.width).toBeGreaterThan(380); expect(box.height).toBeGreaterThan(800);
+  await page.tap('#th-free');
+  await expect(page.locator('#th-order .freechip')).toHaveCount(1);
+  await expect(page.locator('#th-free')).toContainText('2. místa');
+  await page.click('#th-fsmall');
+  await expect(page.locator('#th-finfs')).toHaveCount(0);
+  await page.click('#th-clear');
+  // 2.8.11: režim Přiřadit časy – klepnutí na závodníky dostávají časy bez čísla od prvního
+  for (let k = 0; k < 3; k++) await page.click('#th-free');
+  await page.click('#th-bulk');
+  await expect(page.locator('#th-bkban')).toContainText('1. místo');
+  await page.click('#th-rows [data-hr="22"]');
+  await page.click('#th-rows [data-hr="24"]');
+  await expect(page.locator('#th-order')).toContainText('22 → 24 →');
+  await page.click('#th-bkundo');
+  await expect(page.locator('#th-order .freechip')).toHaveCount(2);
+  await page.click('#th-rows [data-hr="21"]');
+  await expect(page.locator('#th-order')).toContainText('22 → 21 →');
+  await page.click('#th-order .freechip');   // mazání i v režimu přiřazování
+  await page.click('#th-frdel');
+  await expect(page.locator('#th-bkban')).toHaveCount(0);   // poslední čas smazán → režim skončí
+  await page.click('#th-clear');
+  // 2.8.12: zrušení startu smaže i časy bez čísla; pak nový start
+  await page.click('#th-free');
+  await page.click('#th-rows [data-hr="22"]');
+  await page.click('#th-cancel');
+  await page.click('#th-cancel-go');
+  await expect(page.locator('#th-start')).toBeVisible();
+  // 2.9.19: přesné hodiny (cas.php) a dojezdy i bez startu z tohoto telefonu
+  await expect(page.locator('#th-clockerr')).toContainText(/hodiny ±\d+ ms/, { timeout: 15000 });
+  await expect(page.locator('#th-elsewhere')).toBeVisible();
+  // 2.9.21: úloha telefonu – jen cíl (bez startu, Dojezd s Velké / Malé), jen start (bez zápisu dojezdů)
+  await page.click('#th-role [data-role=fin]');
+  await expect(page.locator('#th-start')).toHaveCount(0);
+  await expect(page.locator('#th-wait')).toBeVisible();
+  await expect(page.locator('#th-free')).toBeVisible();
+  await expect(page.locator('#th-fsize')).toBeVisible();
+  await page.click('#th-role [data-role=start]');
+  await expect(page.locator('#th-start')).toBeVisible();
+  await expect(page.locator('#th-free')).toHaveCount(0);
+  await expect(page.locator('#th-save')).toHaveCount(0);
+  await page.click('#th-role [data-role=both]');
+  await expect(page.locator('#th-order .freechip')).toHaveCount(0);
+  await expect(page.locator('#th-rows .tm-hrow.on')).toHaveCount(0);
+  await page.click('#th-start');
+  await page.tap('#tm-cd-go');
+  await expect(page.locator('#th-clock')).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.click('#th-rows [data-hr="23"]');
+  await page.click('#th-rows [data-hr="21"]');
+  await expect(page.locator('#th-order')).toContainText('23 → 21');
+  await page.click('#th-undo');
+  await expect(page.locator('#th-order')).not.toContainText('21');
+  await page.click('#th-rows [data-hr="22"]');
+  await page.click('#th-rows [data-hr="21"]');
+  await page.click('#th-rows [data-hr="21"]');   // opětovné klepnutí zruší
+  await page.click('#th-rows [data-hr="21"]');
+  await page.click('[data-hst="24"]');
+  await expect(page.locator('[data-hst="24"]')).toHaveText('DNS');
+  await expect(page.locator('#th-order')).toContainText('23 → 22 → 21');
+  await page.click('#th-save');
+  await expect(page.getByTestId('toast')).toContainText('uložen');
+  await expect(page.locator('#tm-net')).toHaveText('●');
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
+
+test('administrace: výsledek z časomíry je vidět v pořadí', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  await page.goto('./administrace#race/' + raceId + '/heats');
+  await page.click('[data-standings="Open – Ženy"]');
+  await expect(page.locator('#hz-standings tbody tr').first()).toContainText('Žena3');
+  await expect(page.locator('#hz-standings')).not.toContainText('průběžné');
+  expect(errs).toEqual([]);
+});
+
+test('jednotný zápis výsledků: čísla z listu, potvrzení časomíry, long distance z papíru (2.8.17)', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  const today = new Date().toISOString().slice(0, 10);
+  const race = await api(page, 'raceCreate', { name: 'Zápis e2e', date_from: today, status: 'live', events: ['S', 'L'] });
+  const cat = Object.fromEntries(race.categories.map(c => [c.name, c.id]));
+  const ev = Object.fromEntries(race.events.map(e => [e.code, e.id]));
+  for (let i = 1; i <= 4; i++) await api(page, 'entrySave', { race_id: race.id, person: { first_name: 'Z' + i, last_name: 'Zápisová', gender: 'M' }, category_id: cat['Open – Muži'], events: ['S', 'L'], bib: 40 + i, seed: i });
+  await api(page, 'heatsFormatSave', { race_id: race.id, event_id: ev.S, base: { format: 'A', size: 2, fsize: 0, finals: 0, ll: 0, timed: false, style: 'bal', rounds: 3, para_runs: 3, min_races: 1, qrounds: 0, max_finals: 3 }, groups: [] });
+  await api(page, 'heatsSeed', { race_id: race.id, event_id: ev.S });
+  const hs = (await api(page, 'heatsState', { race_id: race.id })).heats[0];
+  // druhá rozjížďka přijde z „časomíry“ (jiné zařízení) → čeká na potvrzení
+  const s2 = hs.starts[1];
+  await api(page, 'timingPush', { race_id: race.id, device: { id: '01JDEVZAP00000000000000000', name: 'Telefon' }, events: [{ id: '01J' + Array.from({ length: 23 }, () => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Math.floor(Math.random() * 32)]).join(''), event_id: ev.S, type: 'result', start_id: s2.id, at_raw: Date.now(), offset: 0,
+    data: { rows: s2.rows.map((r, i) => ({ id: r.id, place: i + 1, time: null, status: '' })) } }] });
+  await page.goto(`./administrace#race/${race.id}/results/zapis`);
+  await expect(page.locator('#ze-heat')).toBeVisible();
+  const bibs = await page.locator('#ze-rows tr').evaluateAll(trs => trs.map(t => t.getAttribute('data-bib')));
+  expect(bibs).toHaveLength(2);
+  await page.fill('#ze-input', '999');
+  await page.press('#ze-input', 'Enter');
+  await expect(page.locator('#ze-msg')).toContainText('999 v této jízdě není');
+  await page.fill('#ze-input', `${bibs[1]} ${bibs[0]}`);
+  await page.press('#ze-input', 'Enter');
+  await expect(page.locator('#ze-msg')).toContainText(`${bibs[1]} → ${bibs[0]}`);
+  await expect(page.locator('#ze-rows tr').first()).toHaveAttribute('data-bib', bibs[1]);
+  await page.click('#ze-save');
+  // další jízda = rozjížďka z časomíry k potvrzení
+  await expect(page.locator('#ze-fromtiming')).toBeVisible();
+  await expect(page.locator('#ze-save')).toContainText('Potvrdit');
+  await page.click('#ze-save');
+  await expect(page.getByTestId('toast')).toContainText('Potvrzeno');
+  await expect(page.locator('#ze-waitn')).toHaveCount(0);
+  await expect(page.locator('.ze-qi').first()).toContainText('zapsáno');
+  // long distance z papíru: start vlny a časy čísly
+  await page.click('[data-ze=ld1]');
+  await expect(page.locator('#ze-nostart')).toBeVisible();
+  const mid = new Date(); mid.setHours(0, 0, 1, 0);   // těsně po půlnoci nesmí start spadnout do včerejška
+  const st = new Date(Math.max(Date.now() - 3600000, mid.getTime()));
+  await page.fill('#ze-nostart input', [st.getHours(), st.getMinutes(), st.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'));
+  await page.click('#ze-start');
+  await expect(page.locator('#ze-nostart')).toHaveCount(0);
+  await page.fill('#ze-input', '42 41:30 41');
+  await page.press('#ze-input', 'Enter');
+  await expect(page.locator('#ze-msg')).toContainText('U čísla 41 chybí čas');
+  await page.fill('#ze-input', '42 41:30 41 42:05');
+  await page.press('#ze-input', 'Enter');
+  await expect(page.locator('#ze-rows tbody tr').first()).toHaveAttribute('data-bib', '42');
+  await expect(page.locator('#ze-rows tbody tr').first().locator('[name=time]')).toHaveValue('41:30');
+  await page.locator('#ze-rows tr[data-bib="43"] [name=status]').click();
+  await expect(page.locator('#ze-rows tr[data-bib="43"] [name=status]')).toHaveText('DNF');
+  // veřejně hned (zápis v administraci je potvrzený)
+  const pub = await (await page.request.post('api.php', { headers: { 'X-Sup': '2' }, data: { fn: 'publicRace', args: { slug: race.slug } } })).json();
+  expect(pub.res.ld[0].rows.filter(r => r.state === 'done')).toHaveLength(3);
+  expect(errs).toEqual([]);
+});
+
+test('formát jako 0.21: pravidla pro všechny, karty kategorií, schéma kol, zámek odjeté kategorie (2.8.25)', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  const today = new Date().toISOString().slice(0, 10);
+  const race = await api(page, 'raceCreate', { name: 'Formát e2e', date_from: today, status: 'live', events: ['S'] });
+  const cat = Object.fromEntries(race.categories.map(c => [c.name, c.id]));
+  const ev = race.events.find(e => e.code === 'S').id;
+  for (let i = 1; i <= 20; i++) await api(page, 'entrySave', { race_id: race.id, person: { first_name: 'F' + i, last_name: 'Formátový', gender: 'M' }, category_id: cat['Open – Muži'], events: ['S'], bib: 100 + i, seed: i });
+  for (let i = 1; i <= 6; i++) await api(page, 'entrySave', { race_id: race.id, person: { first_name: 'Ž' + i, last_name: 'Formátová', gender: 'F' }, category_id: cat['Open – Ženy'], events: ['S'], bib: 200 + i, seed: i });
+  await page.goto(`./administrace#race/${race.id}/heats`);
+  const men = page.locator('[data-fgroup="Open – Muži"]');
+  await expect(men.locator('.planviz')).toBeVisible();
+  // pravidlo pro všechny: Start max. 6
+  await page.click('#pill-size');
+  await page.fill('#fr-form [name=size]', '6');
+  await page.click('#fr-save');
+  await expect(page.locator('#pill-size')).toContainText('max. 6');
+  // karta: finále jen A → vlastní nastavení, ↺ jako ostatní
+  await men.locator('[data-fin="1"]').click();
+  await expect(men).toContainText('vlastní nastavení');
+  await men.locator('[data-reset]').click();
+  await expect(men).not.toContainText('vlastní nastavení');
+  // schéma kol: sloupce, vlastní počet, uložení hodnoty kategorie
+  await men.locator('[data-scheme]').click();
+  await expect(page.locator('#sc-cols .sch-col').first()).toContainText('20');
+  await page.fill('#sc-n', '60');
+  await expect(page.locator('#sc-cols .sch-col').first()).toContainText('60');
+  await page.fill('#sc-n', '');
+  await expect(page.locator('#sc-cols .sch-col').first()).toContainText('20');
+  const before = await page.locator('#sc-cols .sch-col').first().locator('.sch-h').count();
+  await page.fill('#sc [data-ek=size]', '4');
+  await expect.poll(() => page.locator('#sc-cols .sch-col').first().locator('.sch-h').count()).toBeGreaterThan(before);
+  await page.click('#sc-save');
+  await page.getByRole('button', { name: 'Zavřít' }).last().click();
+  await expect(men).toContainText('vlastní nastavení');
+  // odjetá kategorie je zamčená; odemknutí jen po napsání SMAZAT
+  await api(page, 'heatsSeed', { race_id: race.id, event_id: ev });
+  const hs = (await api(page, 'heatsState', { race_id: race.id })).heats.find(h => h.id === ev);
+  const s1 = hs.starts.find(s => s.grp === cat['Open – Ženy']);
+  await api(page, 'timingPush', { race_id: race.id, device: { id: '01JDEVFMT00000000000000000', name: 'admin' }, events: [{ id: '01J' + Array.from({ length: 23 }, () => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Math.floor(Math.random() * 32)]).join(''), event_id: ev, type: 'result', start_id: s1.id, at_raw: Date.now(), offset: 0,
+    data: { rows: s1.rows.map((r, i) => ({ id: r.id, place: i + 1, time: null, status: '' })) } }] });
+  await page.reload();
+  await page.click('[data-m=format]');
+  const women = page.locator('[data-fgroup="Open – Ženy"]');
+  await expect(page.locator('#fm-lock')).toBeVisible();
+  await expect(women.locator('[data-fin="1"]')).toBeDisabled();
+  await women.locator('[data-unlock]').click();
+  await expect(page.locator('#ul-ok')).toBeDisabled();
+  await page.fill('#ul-in', 'SMAZAT');
+  await page.click('#ul-ok');
+  await expect(women.locator('[data-fin="1"]')).toBeEnabled();
+  // 2.8.26: formát B – schéma kol se sloupci bodovaných kol a editorem kategorie; kategorie může dostat formát A
+  await page.click('#pill-style');
+  await page.click('#fr-save');
+  await page.locator('#fm-bar').waitFor();
+  await page.click('[data-m=format]').catch(() => {});
+  await page.locator('details.card summary', { hasText: 'Další nastavení formátu' }).click();
+  await page.selectOption('#hz-format [name=format]', 'B');
+  await page.click('#hz-format-save');
+  await expect(page.locator('#pill-rounds')).toBeVisible();
+  await men.locator('[data-scheme]').click();
+  await expect(page.locator('#sc-e')).toBeVisible();
+  await expect(page.locator('#sc-cols .sch-col')).toHaveCount(4);
+  await page.selectOption('#sc [data-ek=format]', 'A');
+  await expect(page.locator('#sc-np')).toBeVisible();
+  await page.click('#sc-save');
+  await page.getByRole('button', { name: 'Zavřít' }).last().click();
+  await expect(men.locator('.planviz')).toBeVisible();
+  expect(errs).toEqual([]);
+});

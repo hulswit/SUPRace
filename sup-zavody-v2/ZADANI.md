@@ -5,6 +5,8 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.55 ✅ Můj klub – seznam přihlášek sbalený, čtvercové profilové fotky
+- 2.9.54 ✅ účet závodníka na veřejném webu vzhledem jako 0.21 (pás se jménem, záložky, řádky přihlášek)
 - 2.9.53 ✅ startovné v eurech, den disciplín ve formuláři závodu, průvodce při prvním vstupu, čas stojí po ukončení
 - 2.9.52 ✅ jednotný vzhled editovacích prvků, opravy rozložení
 - 2.9.51 ✅ potvrzení v designu aplikace, pořadatelé při založení, smazání závodu
@@ -100,6 +102,24 @@ Přehled verzí:
 
 
 
+
+## 2.9.55 (23. 12. 2026) – sbalené přihlášky klubu, čtvercové fotky
+
+Zadání: „V záložce můj klub závody kde už mám závodníky přihlášené nech jejich seznam sbalený. Čtvercové profilové obrázky napříč veřejným webem.“
+
+- `web/web/club.tsx` RaceCard: seznam přihlášek v `<details class="club-list">` (výchozí sbalený, tabulka se vykreslí až po rozbalení); po přidání ze seznamu / ze souboru se rozbalí sám. Platí pro Můj klub i `klub.php`.
+- `web/web/web.css`, `web/shared/tokens.css`: `.pf-photo`, `.pf-item .av`, `.acc-av`, `.ac-photo`, `.pc-cv` bez zaoblení.
+- `web/admin/race.tsx`: automatické otevření průvodce reaguje i na změnu `fed_view` (po „Stát se pořadatelem“) – dřív se přesměrování spustilo nahodile později (nestabilní e2e `b-prevod`).
+- e2e `k-ucty` (sbalený seznam po načtení), `b-prevod` (čeká na průvodce).
+
+## 2.9.54 (23. 12. 2026) – účet závodníka jako 0.21
+
+Zadání: „Stránka závodníka na veřejném webu když je přihlášen předělat podle staré verze.“
+
+- `web/web/account.tsx`: přihlášená část přestavěná podle `ucet.php` 0.21 – pás `.ac-hero` (fotka / iniciály, jméno, klub, stát, „Člen ČFSAS · č.“ – jen vlastní účet), *Veřejný profil ↗*, záložky `#ac-tabs` (hash `#/ranking`, `#/klub`, `#/udaje`, `#/upozorneni`, `#/zabezpeceni`).
+- Moje závody: řádky `.ac-entry` (datum v rámečku, závod, místo · disciplíny · číslo, platba, změny do), Zaplatit – QR v okně, Upravit disciplíny v okně, Odhlásit se s potvrzením; Otevřené přihlášky; Proběhlé závody.
+- Moje údaje: Kontakty a klub, Fotka do profilu, Souhlasy, Osobní údaje se žádostí o opravu. Zabezpečení: heslo, Zařízení, Moje data, Zrušení účtu.
+- API ani databáze beze změny. e2e `k-ucty` podle záložek; `e-rozjizdky` – start vlny těsně po půlnoci nespadne do včerejška.
 
 ## 2.9.53 (22. 12. 2026) – eura, dny disciplín, průvodce, zastavení času
 

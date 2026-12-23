@@ -1,0 +1,255 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Api;
+
+use Sup\Core\Audit;
+use Sup\Core\Auth;
+use Sup\Core\Db;
+use Sup\Core\I18n;
+use Sup\Core\Ulid;
+use Sup\Domain\Clubs;
+use Sup\Domain\Fees;
+use Sup\Domain\Notify;
+use Sup\Domain\Persons;
+use Sup\Domain\Rows;
+use Sup\Domain\Template;
+use Sup\Privacy\Privacy;
+
+/** Přihlášky závodu (pořadatel závodu a správce): seznam, uložení s osobou, odhlášení, hledání osob v registru. */
+final class EntriesApi
+{
+    public static function personArgs(): array
+    {
+        return [
+            'first_name' => ['type' => 'string', 'min' => 1, 'max' => 80],
+            'last_name' => ['type' => 'string', 'min' => 1, 'max' => 80],
+            'gender' => ['type' => 'enum', 'values' => ['M', 'F', 'X']],
+            'birth_year' => ['type' => 'int', 'min' => 1900, 'max' => 2100, 'opt' => true, 'null' => true],
+            'nation' => ['type' => 'string', 'max' => 3, 'opt' => true, 'def' => ''],
+            'club' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
+            'member_no' => ['type' => 'string', 'max' => 30, 'opt' => true, 'def' => ''],
+            'email' => ['type' => 'email', 'opt' => true, 'def' => ''],
+            'phone' => ['type' => 'string', 'max' => 30, 'opt' => true, 'def' => ''],
+            'para_class' => ['type' => 'enum', 'values' => ['', ...Template::PD], 'opt' => true, 'def' => ''],
+            'consent_gdpr' => ['type' => 'bool', 'opt' => true],
+        ];
+    }
+
+    public static function fns(): array
+    {
+        return [
+            'entriesList' => [
+                'auth' => 'race', 'fed' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => Types::ENTRY . '[]',
+                'run' => fn(array $a) => Auth::fedViewer($a['race_id']) ? array_map([self::class, 'fedView'], Rows::entries($a['race_id'])) : Rows::entries($a['race_id']),
+            ],
+            'entrySave' => [
+                'auth' => 'race', 'write' => true,
+                'args' => [
+                    'race_id' => 'ulid',
+                    'id' => ['type' => 'ulid', 'opt' => true],
+                    'person_id' => ['type' => 'ulid', 'opt' => true],
+                    'person' => ['type' => 'object', 'props' => self::personArgs()],
+                    'category_id' => 'ulid',
+                    'bib' => ['type' => 'int', 'min' => 1, 'max' => 9999, 'opt' => true, 'null' => true],
+                    'events' => ['type' => 'array', 'of' => ['type' => 'string', 'max' => 3], 'max' => 7],
+                    'status' => ['type' => 'enum', 'values' => ['ok', 'check', 'cancelled'], 'opt' => true, 'def' => 'ok'],
+                    'paid' => ['type' => 'bool', 'opt' => true, 'def' => false],
+                    'pay_method' => ['type' => 'enum', 'values' => ['', 'online', 'cash'], 'opt' => true, 'def' => ''],
+                    'paid_how' => ['type' => 'enum', 'values' => ['', 'transfer', 'cash', 'card'], 'opt' => true, 'def' => ''],
+                    'vs' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
+                    'note' => ['type' => 'string', 'max' => 2000, 'opt' => true, 'def' => ''],
+                    'team_name' => ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''],
+                    'discount' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
+                    'currency' => ['type' => 'enum', 'values' => ['', 'CZK', 'EUR'], 'opt' => true, 'def' => ''],
+                    'seed' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true],
+                    'consent_publish' => ['type' => 'bool', 'opt' => true, 'def' => false],
+                    'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
+                ],
+                'ret' => Types::ENTRY,
+                'run' => fn(array $a) => self::save($a),
+            ],
+            'entryCancel' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'id' => 'ulid', 'cancel' => 'bool'],
+                'ret' => Types::ENTRY,
+                'run' => function (array $a) {
+                    $n = Db::update('entries', ['status' => $a['cancel'] ? 'cancelled' : 'ok', 'updated_at' => time()], 'id = ? AND race_id = ?', [$a['id'], $a['race_id']]);
+                    if (!$n) throw new ApiError('NOT_FOUND');
+                    Audit::log($a['cancel'] ? 'entry.cancel' : 'entry.restore', $a['id'], [], $a['race_id']);
+                    return Rows::entries($a['race_id'], $a['id'])[0];
+                },
+            ],
+            'entriesBulk' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000],
+                    'action' => ['type' => 'enum', 'values' => ['paid', 'unpaid', 'cancel', 'restore', 'check', 'ok']],
+                    'how' => ['type' => 'enum', 'values' => ['', 'transfer', 'cash', 'card'], 'opt' => true, 'def' => ''],
+                    'at' => ['type' => 'string', 'max' => 10, 'opt' => true, 'def' => '']],
+                'ret' => '{ count: number; message: string }',
+                'run' => function (array $a) {
+                    $set = match ($a['action']) {
+                        'paid' => ['paid' => 1, 'paid_at' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['at']) ? $a['at'] : date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => '', 'paid_how' => ''],
+                        'cancel' => ['status' => 'cancelled'], 'restore', 'ok' => ['status' => 'ok'], 'check' => ['status' => 'check'],
+                    };
+                    $n = 0; $paidIds = [];
+                    $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]);
+                    foreach (array_unique($a['ids']) as $id) {
+                        $prev = (string)Db::val('SELECT status FROM entries WHERE id = ? AND race_id = ?', [$id, $a['race_id']]);
+                        $w = 'id = ? AND race_id = ?';
+                        if ($a['action'] === 'paid') $w .= ' AND paid = 0';
+                        if ($a['action'] === 'restore') $w .= " AND status = 'cancelled'";
+                        $extra = [];
+                        if ($a['action'] === 'paid') $extra['paid_how'] = $a['how'] !== '' ? $a['how'] : self::howOf((string)Db::val('SELECT pay_method FROM entries WHERE id = ?', [$id]), $a['race_id']);
+                        $ch = Db::update('entries', $set + $extra + ['updated_at' => time()], $w, [$id, $a['race_id']]);
+                        $n += $ch;
+                        // 2.9.6: upozornění závodníkovi
+                        if ($ch && $a['action'] === 'paid') { Notify::paid($race, $id); $paidIds[] = $id; }
+                        elseif ($ch && $a['action'] === 'cancel' && $prev !== 'cancelled') Notify::entry($race, $id, 'off', 'org');
+                        elseif ($ch && $a['action'] === 'restore') Notify::entry($race, $id, 'back', 'org');
+                    }
+                    if (!empty($paidIds)) Notify::clubPaid($race, $paidIds);   // 2.9.7: klub celý zaplacen → trenérům
+                    Audit::log('entry.bulk', null, ['action' => $a['action'], 'count' => $n] + ($a['how'] !== '' ? ['how' => $a['how']] : []), $a['race_id']);
+                    return ['count' => $n, 'message' => I18n::t('bulk.done', ['n' => $n])];
+                },
+            ],
+            'bibsAssign' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ count: number; message: string }',
+                'run' => function (array $a) {
+                    // chybějícím aktivním přihláškám další volné číslo v jejich sadě (v pořadí přihlášení)
+                    $n = 0;
+                    $rows = Db::all("SELECT id, group_id, bib FROM entries WHERE race_id = ? AND status <> 'cancelled' AND group_id IS NOT NULL ORDER BY seq, id", [$a['race_id']]);
+                    $used = [];
+                    foreach ($rows as $r) if ($r['bib'] !== null) $used[$r['group_id']][(int)$r['bib']] = true;
+                    foreach ($rows as $r) {
+                        if ($r['bib'] !== null) continue;
+                        $k = 1;
+                        while (isset($used[$r['group_id']][$k])) $k++;
+                        $used[$r['group_id']][$k] = true;
+                        Db::update('entries', ['bib' => $k, 'updated_at' => time()], 'id = ?', [$r['id']]);
+                        $n++;
+                    }
+                    Audit::log('entry.bibs', null, ['count' => $n], $a['race_id']);
+                    return ['count' => $n, 'message' => I18n::t('bibs.done', ['n' => $n])];
+                },
+            ],
+            'personSearch' => [
+                'auth' => 'roles:admin,organizer,judge',
+                'args' => ['q' => ['type' => 'string', 'min' => 2, 'max' => 80]],
+                'ret' => '{ id: string; first_name: string; last_name: string; gender: "M" | "F" | "X"; birth_year: number | null; nation: string; club: string | null; member_no: string | null }[]',
+                'run' => function (array $a) {
+                    // bez kontaktů (pohled export) – pořadatel jen vybírá osobu do přihlášky
+                    $out = [];
+                    foreach (Persons::search($a['q'], 15) as $p) {
+                        $v = Privacy::view('person', array_intersect_key($p, array_flip(['id', 'first_name', 'last_name', 'gender', 'birth_year', 'nation', 'club', 'member_no'])), 'export');
+                        $out[] = $v + ['member_no' => null];
+                    }
+                    return $out;
+                },
+            ],
+        ];
+    }
+
+    /** Skutečný způsob úhrady podle zvoleného způsobu platby (prázdný = výchozí závodu): převodem / hotově. */
+    private static function howOf(string $payMethod, string $raceId): string
+    {
+        if ($payMethod === '') {
+            $race = Db::one('SELECT * FROM races WHERE id = ?', [$raceId]);
+            $settings = json_decode((string)($race['settings'] ?? ''), true) ?: [];
+            $payMethod = Fees::cfg($race, $settings, array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$raceId]), 'code'))['default_pay'] ?? 'cash';
+        }
+        return $payMethod === 'online' ? 'transfer' : 'cash';
+    }
+
+    private static function save(array $a): array
+    {
+        $rid = $a['race_id'];
+        $cat = Db::one('SELECT * FROM categories WHERE id = ? AND race_id = ?', [$a['category_id'], $rid])
+            ?? throw new ApiError('VALIDATION', I18n::t('entry.category'), ['category_id' => I18n::t('entry.category')]);
+        $events = Db::all('SELECT id, code FROM race_events WHERE race_id = ?', [$rid]);
+        $evIds = [];
+        foreach ($events as $e) if (in_array($e['code'], $a['events'], true)) $evIds[] = $e['id'];
+        if (!$evIds) throw new ApiError('VALIDATION', I18n::t('entry.events'), ['events' => I18n::t('entry.events')]);
+
+        $old = isset($a['id']) ? (Db::one('SELECT * FROM entries WHERE id = ? AND race_id = ?', [$a['id'], $rid]) ?? throw new ApiError('NOT_FOUND')) : null;
+        $oldEv = $old ? array_column(Db::all('SELECT r.code FROM entry_events x JOIN race_events r ON r.id = x.event_id WHERE x.entry_id = ? ORDER BY r.sort', [$old['id']]), 'code') : [];
+        $pid = $old['person_id'] ?? ($a['person_id'] ?? null);
+        if ($pid && !Db::val('SELECT 1 FROM persons WHERE id = ?', [$pid])) throw new ApiError('NOT_FOUND');
+        // 2.9.8: stav před úpravou pro čitelný záznam změn
+        $snap = fn(?string $p) => $p ? (Db::one('SELECT p.first_name, p.last_name, p.gender, p.birth_year, p.nation, p.email, p.phone, p.member_no, p.para_class, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id = ?', [$p]) ?? []) : [];
+        $before = $old ? $snap($old['person_id']) + ['category' => (string)Db::val('SELECT name FROM categories WHERE id = ?', [$old['category_id']]), 'events' => $oldEv]
+            + array_intersect_key($old, array_flip(['bib', 'status', 'paid', 'pay_method', 'paid_how', 'vs', 'note', 'team_name', 'discount', 'currency', 'seed', 'consent_publish', 'consent_photo'])) : [];
+        $pid = Persons::save($pid, $a['person'], 'admin', $rid);
+
+        if (Db::val('SELECT 1 FROM entries WHERE race_id = ? AND person_id = ? AND id IS NOT ?', [$rid, $pid, $old['id'] ?? null]))
+            throw new ApiError('VALIDATION', I18n::t('entry.dup'));
+        $bib = $a['bib'] ?? null;
+        if ($bib !== null) {
+            $who = Db::one("SELECT p.first_name, p.last_name FROM entries e JOIN persons p ON p.id = e.person_id
+                WHERE e.race_id = ? AND e.bib = ? AND e.group_id IS ? AND e.status <> 'cancelled' AND e.id IS NOT ?", [$rid, $bib, $cat['group_id'], $old['id'] ?? null]);
+            if ($who) { $m = I18n::t('entry.bib_dup', ['n' => $bib, 'who' => $who['first_name'] . ' ' . $who['last_name']]); throw new ApiError('VALIDATION', $m, ['bib' => $m]); }
+        }
+        $now = time();
+        $row = ['person_id' => $pid, 'category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'bib' => $bib, 'status' => $a['status'],
+            'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']), 'seed' => $a['seed'] ?? null,
+            'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'updated_at' => $now];
+        if ($a['currency'] !== '') {   // 2.9.53: měna startovného (€ jen při zapnuté druhé měně; stávající € zůstane)
+            $fs = Fees::settings(json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$rid]), true) ?: []);
+            if ($a['currency'] === 'EUR' && !Fees::eurOn($fs) && ($old['currency'] ?? '') !== 'EUR') { $m = I18n::t('fee.no_eur'); throw new ApiError('VALIDATION', $m, ['currency' => $m]); }
+            $row['currency'] = $a['currency'];
+        }
+        if ($a['paid'] && !($old['paid'] ?? 0)) $row['paid_at'] = date('Y-m-d');
+        $row['paid_how'] = $a['paid'] ? ($a['paid_how'] !== '' ? $a['paid_how'] : (($old['paid_how'] ?? '') ?: self::howOf($a['pay_method'], $rid))) : '';
+        if (!$a['paid']) $row['paid_at'] = '';
+        // nasazení: ruční zadání má přednost před rankingem, ruční vymazání ranking už nedoplní
+        $oldSeed = isset($old['seed']) ? (int)$old['seed'] : null;
+        if (!$old) $row['seed_src'] = $row['seed'] !== null ? 'manual' : '';
+        elseif ($row['seed'] !== $oldSeed) $row['seed_src'] = $row['seed'] !== null ? 'manual' : ($oldSeed !== null ? 'cleared' : $old['seed_src']);
+        if ($old) {
+            Db::update('entries', $row, 'id = ?', [$old['id']]);
+            $id = $old['id'];
+            foreach (['publish' => 'public', 'photo' => 'photo'] as $k => $kind)
+                if ((int)$old['consent_' . $k] !== (int)$a['consent_' . $k]) Persons::consent($pid, $kind, (bool)$a['consent_' . $k], 'admin', $rid, $id);
+        } else {
+            $id = Ulid::new();
+            $seq = (int)Db::val('SELECT COALESCE(MAX(seq), 0) + 1 FROM entries WHERE race_id = ?', [$rid]);
+            Db::insert('entries', $row + ['id' => $id, 'race_id' => $rid, 'seq' => $seq, 'source' => 'admin', 'fee' => 0, 'currency' => 'CZK', 'created_at' => $now]);
+            Persons::consent($pid, 'public', (bool)$a['consent_publish'], 'admin', $rid, $id);
+            if ($a['consent_photo']) Persons::consent($pid, 'photo', true, 'admin', $rid, $id);
+            // souhlas s veřejným zobrazením platí i pro osobu (poslední stav)
+        }
+        Db::update('persons', ['consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo']], 'id = ?', [$pid]);
+        Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$id]);
+        foreach ($evIds as $ev) Db::insert('entry_events', ['entry_id' => $id, 'event_id' => $ev]);
+        \Sup\Fed\Seeding::refresh(Db::one('SELECT * FROM races WHERE id = ?', [$rid]));
+        // 2.9.6: upozornění závodníkovi (pořadatel přihlásil, změnil, odhlásil; platba přijata)
+        $race = Db::one('SELECT * FROM races WHERE id = ?', [$rid]);
+        if (!$old) Notify::entry($race, $id, 'new', 'org');
+        elseif ($old['status'] !== 'cancelled' && $a['status'] === 'cancelled') Notify::entry($race, $id, 'off', 'org');
+        elseif ($old['status'] === 'cancelled' && $a['status'] !== 'cancelled') Notify::entry($race, $id, 'back', 'org');
+        elseif ($old['category_id'] !== $cat['id'] || array_diff($oldEv, $a['events']) || array_diff($a['events'], $oldEv)) Notify::entry($race, $id, 'change', 'org');
+        if ($a['paid'] && !($old['paid'] ?? 0)) { Notify::paid($race, $id); Notify::clubPaid($race, [$id]); }
+        if ($old) {
+            $e2 = Db::one('SELECT * FROM entries WHERE id = ?', [$id]);
+            $after = $snap($pid) + ['category' => $cat['name'], 'events' => $a['events']] + array_intersect_key($e2, $before);
+            $ch = \Sup\Core\AuditText::diff($before, $after, array_keys($before));
+            foreach (['email', 'phone', 'note', 'para_class'] as $k) if (isset($ch[$k])) $ch[$k] = ['…', '…'];   // kontakty, poznámky a para třída (zdravotní údaj) do záznamu ne – jen že se změnily
+            Audit::log('entry.save', $id, $ch ? ['changes' => $ch] : [], $rid);
+        } else Audit::log('entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
+        return Rows::entries($rid, $id)[0];
+    }
+
+    /** Přihláška pro správce federace bez přiřazení k závodu (0.21.31): bez kontaktů, poznámek, startovného a plateb. */
+    public static function fedView(array $e): array
+    {
+        $e['fee'] = ['amount' => null, 'cur' => $e['fee']['cur'] ?? 'CZK', 'text' => '', 'missing' => false];
+        $e['paid'] = false; $e['note'] = null; $e['vs'] = null;
+        foreach (['vs_eff', 'pay_method', 'paid_how', 'paid_at', 'discount'] as $k) $e[$k] = '';
+        foreach (['email', 'phone', 'note', 'member_no'] as $k) $e['person'][$k] = null;
+        return $e;
+    }
+}

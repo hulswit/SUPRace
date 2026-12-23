@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.53**:
+Verze **2.9.55**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -820,11 +820,16 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
   **žádost o propojení** pro správce; když závodník neexistuje, založí se nový.
 - **Z přihlášky:** po odeslání veřejné přihlášky nabídne stránka **Vytvořit účet** – na e-mail z přihlášky přijde odkaz pro nastavení hesla
   a účet se rovnou napojí na závodníka té přihlášky.
-- **V účtu:** *Moje závody* (kategorie, disciplíny, startovní číslo, startovné, zaplaceno, **platební údaje s QR**; do uzávěrky **změna disciplín**
-  a **Odhlásit ze závodu**, odhlášený se změnou disciplín znovu přihlásí), *Přihlásit se na závod* (otevřené online přihlášky), *Proběhlé závody*,
-  *Moje údaje* (klub – jen nečlen, stát, telefon, e-mail se mění až po potvrzení odkazem; jméno, příjmení, ročník a pohlaví jen **žádostí o opravu**),
-  *Fotka*, *Souhlasy* (zveřejnění jména a fotek – platí pro všechny přihlášky i minulé, s historií), odkaz na veřejný profil,
-  *Zabezpečení* (změna hesla, odhlášení ostatních zařízení, **stažení údajů** JSON, **zrušení účtu**).
+- **V účtu** (od 2.9.54 vzhledem jako 0.21): nahoře pás s fotkou (nebo iniciálami), jménem, klubem, státem a členstvím ČFSAS, tlačítko
+  *Veřejný profil ↗* a záložky (odkaz na záložku: `ucet.php#/udaje`, `#/zabezpeceni`, `#/upozorneni`, `#/ranking`, `#/klub`):
+  - *Moje závody* – **Přihlášky na závody** (datum, závod, místo, disciplíny, startovní číslo, Zaplaceno / Nezaplaceno, částka a splatnost;
+    tlačítka **Zaplatit – QR**, do uzávěrky **Upravit disciplíny** a **Odhlásit se**; odhlášený se změnou disciplín znovu přihlásí),
+    **Otevřené přihlášky** (*Přihlásit se*), **Proběhlé závody** s odkazem na výsledky;
+  - *Ranking* (žádosti o ranking), *Můj klub* (trenér), *Upozornění*;
+  - *Moje údaje* – **Kontakty a klub** (klub – jen nečlen, stát, telefon, e-mail se mění až po potvrzení odkazem), **Fotka do profilu**,
+    **Souhlasy** (zveřejnění jména a fotek – platí pro všechny přihlášky i minulé, s historií), **Osobní údaje** (jméno, příjmení, ročník
+    a pohlaví jen **žádostí o opravu**, vyřízené žádosti pod tím);
+  - *Zabezpečení* – změna hesla, **Zařízení** (odhlášení ostatních, Odhlásit se), **Moje data** (stažení JSON), **Zrušení účtu**.
 - **Přihláška z účtu:** přihlášený závodník má na `prihlaska.php` jméno, ročník a e-mail z účtu a vyplní jen kategorii, disciplíny a souhlasy;
   stávající přihlášku na ten závod upraví.
 - **Fotka** se zmenší (nejvýš 800 px, náhled 160 px), přepočítá bez údajů z fotoaparátu a uloží do složky dat (`photos/`). Veřejně (profil) se ukáže
@@ -845,7 +850,8 @@ Závodník bez souhlasu se nezobrazuje v seznamech podkategorií (prozradily by 
   Správci federace přijde e-mail. **Účty závodníků → Trenéři – správci klubů:** *Schválit* / *Zamítnout* (důvod se pošle žadateli e-mailem),
   u schválených **Odebrat roli**. Jeden účet může spravovat víc klubů.
 - **Můj klub** (po schválení): závody s otevřenou online přihláškou a závody, kde má klub přihlášky.
-  - **Přihlášky klubu:** závodníci klubu v závodě (číslo, kategorie, disciplíny, startovné, kdo přihlášku podal). Přihlášky podané klubem jde do uzávěrky
+  - **Přihlášky klubu** (od 2.9.55 sbalené – rozbalí se klepnutím na „Přihlášky klubu (počet)“, po přihlášení dalších závodníků samy):
+    závodníci klubu v závodě (číslo, kategorie, disciplíny, startovné, kdo přihlášku podal). Přihlášky podané klubem jde do uzávěrky
     **upravit** (kategorie, disciplíny) nebo **odhlásit**; přihlášky, které si závodník podal sám nebo zadal pořadatel, jsou jen ke čtení.
   - **+ Přihlásit závodníky:** seznam závodníků klubu z registru (bez kontaktů; už přihlášení jsou označení), u každého navržená kategorie a disciplíny,
     **+ Nový závodník** (není v registru – založí se v klubu), platba **převodem jedním společným VS za klub** (nezaplacený VS klubu se použije znovu)
@@ -980,6 +986,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.54 na 2.9.55:** Můj klub (i odkaz pro klub): u závodů, kde má klub přihlášky, je jejich seznam **sbalený** (rozbalí se klepnutím). Profilové fotky na veřejném webu (účet, profil, hledání závodníků, výřez fotky) jsou **čtvercové** jako v 0.21. Průvodce nastavením se po „Stát se pořadatelem“ otevře hned (dřív nahodile později). **Databáze se nemění.**
+
+**Z verze 2.9.53 na 2.9.54:** **Účet závodníka** (`ucet.php`) vypadá jako v 0.21: pás s fotkou, jménem a klubem, tlačítko Veřejný profil a záložky Moje závody, Ranking, Můj klub, Moje údaje, Upozornění, Zabezpečení. Přihlášky jako řádky s datem, stavem platby a tlačítky Zaplatit – QR, Upravit disciplíny a Odhlásit se. **Databáze se nemění.**
 
 **Z verze 2.9.52 na 2.9.53:** **Startovné v eurech** (Nastavení → Přihlášky a startovné → Startovné i v eurech): ceník, sleva a příplatek v €, IBAN a BIC; volba měny ve veřejné přihlášce (cizincům eura), v kartě přihlášky, hromadné úpravě a přihláškách klubů; platba v € se SEPA QR. **Den konání disciplín** se nastavuje v Nastavení → Závod pod disciplínami (a v prvním kroku průvodce, před startovným). **Průvodce nastavením** se otevře sám při prvním vstupu pořadatele do nového závodu. **Po ukončení závodu** (long distance, para long, štafeta) v mobilní časomíře čas stojí a ukazuje poslední dojezd. **Databáze se nemění.**
 
