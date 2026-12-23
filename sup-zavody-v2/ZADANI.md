@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.65 ✅ stálá startovní čísla a vlastní čísla s rozsahy sad
 - 2.9.64 ✅ registrace ovladatelná klávesnicí
 - 2.9.63 ✅ přidání závodníka v registraci s propojením na databázi jako v 0.21, hlavička veřejného profilu jako v 0.21
 - 2.9.62 ✅ rok závodu pro věk, automatická kategorie nové přihlášky
@@ -111,6 +112,18 @@ Přehled verzí:
 
 
 
+
+## 2.9.65 (23. 12. 2026) – stálá startovní čísla, vlastní čísla
+
+Zadání: „Ještě nám u závodníků chybí stálá startovní čísla a možnost v nastavení závodu vybrat, zda použiji čísla federace s vyhrazenými stálými čísly nebo vlastní. Pokud vlastní, tak dát možnost stanovit, která kategorie / pohlaví začíná kterým číslem, pro jejich automatické přiřazování a eventuální kontrolu, zda má závodník platné číslo. Pamatovat na to, že u základní sady čísel se čísla opakují jako dosud.“
+
+- Osoba: perm_kids, perm_open, perm_sport (jako 0.21; Sport i pro ParaSup), jedinečnost v rámci druhu (Děti a Open podle pohlaví), hledání podle stálého čísla, sloupec v seznamu, v nabídce osob v Registraci.
+- Závod: settings.bibs = { mode: fed | own, ranges: { sada: { from, to } } }; Nastavení → Startovní čísla (tabulka sad: přihlášeno, nejvyšší číslo, rezervovaná stálá čísla / od–do, neplatná).
+- fed: sady od 1 (čísla se opakují), nová přihláška bez čísla dostane stálé číslo, Přidělit čísla dá majitelům stálá a ostatním nejnižší volná mimo rezervovaná, cizí stálé číslo nejde uložit; přihláška *Jiné číslo pro tento závod* (entries.perm_off).
+- own: stálá čísla se nepoužijí, Přidělit čísla od začátku rozsahu sady, při vyčerpání hlášení; sada bez rozsahu od 1.
+- Kontrola (bib_warn): mimo rozsah, cizí stálé číslo, majitel s jiným číslem – ⚠ v Registraci s dlaždicí-filtrem, v kartě přihlášky, v Připravenosti; neblokuje uložení.
+- Převod z 0.21: stálá čísla osob, perm_off přihlášek, perm_mode off → vlastní čísla; doplnění do převedených dat tlačítkem Doplnit účty a trenéry.
+- Nový soubor app/src/Domain/Bibs.php, web/admin/bibs.tsx, migrace 017_stala_cisla.php. Databáze se mění.
 
 ## 2.9.64 (23. 12. 2026) – registrace klávesnicí
 

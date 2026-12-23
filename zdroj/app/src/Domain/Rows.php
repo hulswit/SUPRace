@@ -9,7 +9,7 @@ use Sup\Privacy\Privacy;
 /** Řádky pro výstup API: převod typů (0/1 → bool) a filtr osobních údajů podle pohledu (Privacy). */
 final class Rows
 {
-    private const BOOL = ['consent_publish', 'consent_gdpr', 'consent_photo', 'member', 'paid', 'external', 'para', 'prone', 'active'];
+    private const BOOL = ['consent_publish', 'consent_gdpr', 'consent_photo', 'member', 'paid', 'external', 'para', 'prone', 'active', 'perm_off'];
 
     public static function bools(array $r): array
     {

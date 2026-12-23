@@ -203,6 +203,10 @@ final class ImportV1
                 'para_class' => ($p['para_class'] ?? '') !== '' ? $p['para_class'] : null,
                 'consent_publish' => (int)($p['consent_public'] ?? 0), 'consent_gdpr' => (int)($p['consent_gdpr'] ?? 0), 'consent_photo' => (int)($p['consent_photo'] ?? 0),
                 'member' => (int)$p['member'], 'source' => $src[$p['source']] ?? 'import',
+                // 2.9.65: stálá startovní čísla
+                'perm_kids' => isset($p['perm_kids']) && $p['perm_kids'] !== null && $p['perm_kids'] !== '' ? (int)$p['perm_kids'] : null,
+                'perm_open' => isset($p['perm_open']) && $p['perm_open'] !== null && $p['perm_open'] !== '' ? (int)$p['perm_open'] : null,
+                'perm_sport' => isset($p['perm_sport']) && $p['perm_sport'] !== null && $p['perm_sport'] !== '' ? (int)$p['perm_sport'] : null,
                 'created_at' => (int)$p['created_at'], 'updated_at' => (int)$p['updated_at'],
             ]);
             $this->map['person'][$p['id']] = $id;
@@ -248,6 +252,7 @@ final class ImportV1
             $legacy = array_intersect_key($s, array_flip($legacyKeys));
             if ($legacy) $settings['v1'] = $legacy;
             if (($r['note'] ?? '') !== '') $settings['note'] = $r['note'];
+            if (($s['perm_mode'] ?? 'reserve') === 'off') $settings['bibs'] = ['mode' => 'own', 'ranges' => new \stdClass()];   // 2.9.65: stálá čísla nepoužívat = vlastní čísla od 1
             $id = $this->id((int)$r['created_at']);
             Db::insert('races', [
                 'id' => $id, 'slug' => $this->freeSlug($r['slug']),
@@ -303,6 +308,7 @@ final class ImportV1
                 'seq' => (int)$e['seq'], 'pay_method' => $e['pay_method'], 'paid_at' => $e['paid_at'], 'paid_how' => (int)$e['paid'] ? (['prevod' => 'transfer', 'hotove' => 'cash', 'karta' => 'card'][$e['paid_how'] ?? ''] ?? ($e['pay_method'] === 'online' ? 'transfer' : 'cash')) : '', 'discount' => $e['discount'], 'currency' => $e['currency'] ?: 'CZK',
                 'team_name' => $e['cteam'] ?? '', 'via' => $e['via'] ?? '', 'seed' => isset($e['ranking']) && $e['ranking'] !== null && (int)$e['ranking'] > 0 ? (int)$e['ranking'] : null,
                 'seed_src' => in_array($e['ranking_src'] ?? '', ['manual', 'cleared', 'rank'], true) ? $e['ranking_src'] : '',
+                'perm_off' => (int)($e['perm_off'] ?? 0),
                 'created_at' => (int)$e['registered_at'], 'updated_at' => (int)$e['updated_at'],
             ]);
             $this->map['entry'][$e['id']] = $id;
@@ -621,10 +627,37 @@ final class ImportV1
         return Db::tx(function () {
             foreach (Db::all("SELECT kind, old_id, new_id FROM v1_map WHERE kind IN ('person', 'race')") as $m) $this->map[$m['kind']][$m['old_id']] = $m['new_id'];
             $this->accounts();
+            $this->perms();
             $this->saveMap();
             Audit::log('import.v1_accounts', null, $this->stats);
             return $this->stats + ['accounts' => 0];
         });
+    }
+
+    /** 2.9.65: stálá startovní čísla osob a volba „jiné číslo pro tento závod“ do už převedených dat (doplní jen prázdné). */
+    private function perms(): void
+    {
+        if ($this->hasCol('persons', 'perm_kids')) foreach ($this->rows('SELECT id, perm_kids, perm_open, perm_sport FROM persons WHERE perm_kids IS NOT NULL OR perm_open IS NOT NULL OR perm_sport IS NOT NULL') as $p) {
+            $pid = $this->map['person'][$p['id']] ?? null;
+            if (!$pid) continue;
+            $v = fn($x) => $x === null || $x === '' ? null : (int)$x;
+            Db::exec('UPDATE persons SET perm_kids = COALESCE(perm_kids, ?), perm_open = COALESCE(perm_open, ?), perm_sport = COALESCE(perm_sport, ?) WHERE id = ?',
+                [$v($p['perm_kids']), $v($p['perm_open']), $v($p['perm_sport']), $pid]);
+            $this->stat('persons_perm');
+        }
+        if ($this->hasCol('entries', 'perm_off')) foreach ($this->rows('SELECT e.race_id, e.seq FROM entries e WHERE e.perm_off = 1') as $e) {
+            $rid = $this->map['race'][$e['race_id']] ?? null;
+            if ($rid) Db::exec('UPDATE entries SET perm_off = 1 WHERE race_id = ? AND seq = ?', [$rid, (int)$e['seq']]);
+        }
+        foreach ($this->rows('SELECT id, settings FROM races') as $r) {
+            $rid = $this->map['race'][$r['id']] ?? null;
+            $s1 = json_decode((string)$r['settings'], true) ?: [];
+            if (!$rid || ($s1['perm_mode'] ?? 'reserve') !== 'off') continue;
+            $s2 = json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$rid]), true) ?: [];
+            if (isset($s2['bibs'])) continue;
+            $s2['bibs'] = ['mode' => 'own', 'ranges' => new \stdClass()];
+            Db::update('races', ['settings' => json_encode($s2, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)], 'id = ?', [$rid]);
+        }
     }
 
     /**

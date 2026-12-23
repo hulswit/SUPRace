@@ -17,6 +17,7 @@ import { DevicesTab } from './offline';
 import { download, ResultsCfg, ResultsTab } from './results';
 import { CupResults, CupSettings, CupTab } from './cup';
 import { ParaSettings, ParaTab } from './para';
+import { BibsSettings } from './bibs';
 import { WizardPage } from './wizard';
 import { ClubLinksCard } from './accounts';
 import { RaceAuditSheet } from './audit';
@@ -38,10 +39,10 @@ addTexts({
   'ro.reg_open': 'otevřené', 'ro.reg_until': 'do {d}', 'ro.reg.off': 'vypnuté', 'ro.reg.status': 'zavřené (stav závodu)', 'ro.reg.closed': 'po uzávěrce', 'ro.reg.offline': 'měří se na notebooku',
   'ro.export': 'Kompletní export', 'ro.web': 'Veřejný web', 'ro.tm': 'Mobilní časomíra', 'ro.tm_hint': 'Otevřete v telefonu (účet nebo PIN). Funguje i bez signálu – zápisy se odešlou, až bude spojení.', 'ro.tm_open': 'Otevřít časomíru', 'ro.tm_pins': 'PINy', 'ro.series': 'Body vítěze v seriálech', 'ro.series_none': 'Závod není v žádném seriálu.', 'ro.series_pts': 'Open + Děti {o} · Sport {s}',
   'ro.est': 'odhad', 'ro.counts': 'Počty podle kategorií', 'ro.cat': 'Kategorie', 'ro.total': 'Celkem', 'ro.recent': 'Poslední změny', 'ro.all_changes': 'Celý záznam změn →', 'ro.no_recent': 'Zatím žádné změny.',
-  'ro.todo': 'Připravenost', 'ro.t_bibs': 'Startovní čísla', 'ro.t_bibs_ok': 'všichni mají číslo', 'ro.t_bibs_no': '{n} bez čísla', 'ro.t_pay': 'Platby', 'ro.t_pay_ok': 'vše zaplaceno',
+  'ro.todo': 'Připravenost', 'ro.t_bibs': 'Startovní čísla', 'ro.t_bibs_ok': 'všichni mají číslo', 'ro.t_bibs_no': '{n} bez čísla', 'ro.t_bibs_bad': '{n} s neplatným číslem', 'ro.t_pay': 'Platby', 'ro.t_pay_ok': 'vše zaplaceno',
   'ro.t_pay_no': '{n} nezaplaceno', 'ro.t_cons': 'Souhlas se zveřejněním', 'ro.t_cons_ok': 'všichni', 'ro.t_cons_no': '{n} bez souhlasu (jen číslo)', 'ro.t_check': 'Kontrola přihlášek',
   'ro.t_check_ok': 'nic nečeká', 'ro.t_check_no': '{n} ke kontrole', 'ro.t_cup': 'Soupisky soutěže klubů', 'ro.t_relay': 'Týmy štafety', 'ro.t_relay_n': '{n} týmů',
-  'rs.m_race': 'Závod', 'rs.m_reg': 'Přihlášky a startovné', 'rs.m_results': 'Výsledky', 'rs.m_cup': 'Soutěž klubů', 'rs.m_devices': 'Zařízení a offline', 'rs.m_access': 'Pořadatelé',
+  'rs.m_race': 'Závod', 'rs.m_reg': 'Přihlášky a startovné', 'rs.m_bibs': 'Startovní čísla', 'rs.m_results': 'Výsledky', 'rs.m_cup': 'Soutěž klubů', 'rs.m_devices': 'Zařízení a offline', 'rs.m_access': 'Pořadatelé',
   'rs.access_hint': 'Pořadatelé vidí a spravují celý závod včetně kontaktů a plateb.',
   'fv.note': 'Závod vidíte jako správce federace – registraci a výsledky jen ke čtení, bez kontaktů a startovného. Pořadatele přiřadíte v Nastavení, seriály ve Federaci.',
   'rd.title': 'Smazat závod', 'rd.open': 'Smazat závod…', 'rd.back': 'Zpět', 'rd.go': 'Smazat natrvalo', 'rd.lead': 'Smaže se závod {n} včetně přihlášek, rozjížděk, výsledků, PINů, videí a přiřazení pořadatelů. Tuto akci nelze vrátit. Místo smazání můžete závod archivovat.',
@@ -57,10 +58,10 @@ addTexts({
   'ro.reg_open': 'open', 'ro.reg_until': 'until {d}', 'ro.reg.off': 'off', 'ro.reg.status': 'closed (race status)', 'ro.reg.closed': 'deadline passed', 'ro.reg.offline': 'timed on a notebook',
   'ro.export': 'Full export', 'ro.web': 'Public website', 'ro.tm': 'Mobile timing', 'ro.tm_hint': 'Open on a phone (account or PIN). Works offline – records are sent when online.', 'ro.tm_open': 'Open timing', 'ro.tm_pins': 'PINs', 'ro.series': 'Winner points in series', 'ro.series_none': 'The race is in no series.', 'ro.series_pts': 'Open + Kids {o} · Sport {s}',
   'ro.est': 'estimate', 'ro.counts': 'Counts by category', 'ro.cat': 'Category', 'ro.total': 'Total', 'ro.recent': 'Recent changes', 'ro.all_changes': 'Full change log →', 'ro.no_recent': 'No changes yet.',
-  'ro.todo': 'Readiness', 'ro.t_bibs': 'Bibs', 'ro.t_bibs_ok': 'everyone has a bib', 'ro.t_bibs_no': '{n} without a bib', 'ro.t_pay': 'Payments', 'ro.t_pay_ok': 'all paid',
+  'ro.todo': 'Readiness', 'ro.t_bibs': 'Bibs', 'ro.t_bibs_ok': 'everyone has a bib', 'ro.t_bibs_no': '{n} without a bib', 'ro.t_bibs_bad': '{n} with an invalid number', 'ro.t_pay': 'Payments', 'ro.t_pay_ok': 'all paid',
   'ro.t_pay_no': '{n} unpaid', 'ro.t_cons': 'Consent to publish', 'ro.t_cons_ok': 'everyone', 'ro.t_cons_no': '{n} without consent (bib only)', 'ro.t_check': 'Entry check',
   'ro.t_check_ok': 'nothing waiting', 'ro.t_check_no': '{n} to check', 'ro.t_cup': 'Club cup rosters', 'ro.t_relay': 'Relay teams', 'ro.t_relay_n': '{n} teams',
-  'rs.m_race': 'Race', 'rs.m_reg': 'Entries and fees', 'rs.m_results': 'Results', 'rs.m_cup': 'Club cup', 'rs.m_devices': 'Devices and offline', 'rs.m_access': 'Organisers',
+  'rs.m_race': 'Race', 'rs.m_reg': 'Entries and fees', 'rs.m_bibs': 'Start numbers', 'rs.m_results': 'Results', 'rs.m_cup': 'Club cup', 'rs.m_devices': 'Devices and offline', 'rs.m_access': 'Organisers',
   'rs.access_hint': 'Organisers see and manage the whole race including contacts and payments.',
   'fv.note': 'You see this race as the federation administrator – registration and results read-only, without contacts and fees. Assign organisers in Settings, series in Federation.',
   'rd.title': 'Delete race', 'rd.open': 'Delete race…', 'rd.back': 'Back', 'rd.go': 'Delete permanently', 'rd.lead': 'The race {n} will be deleted including entries, heats, results, PINs, videos and organiser assignments. This cannot be undone. Instead of deleting you can archive the race.',
@@ -166,6 +167,7 @@ function Overview({ race, rows, ov }: { race: Race; rows: Entry[] | null; ov: Ov
   const web = act.filter(e => e.source === 'web').length;
   const check = act.filter(e => e.status === 'check').length;
   const nobib = act.filter(e => e.bib === null).length;
+  const badbib = act.filter(e => !!e.bib_warn).length;   // 2.9.65
   const due = act.reduce((a, e) => a + (e.fee.amount ?? 0), 0);
   const paid = act.filter(e => e.paid).reduce((a, e) => a + (e.fee.amount ?? 0), 0);
   const unpaid = act.filter(e => !e.paid && (e.fee.amount ?? 0) > 0).length;
@@ -184,7 +186,7 @@ function Overview({ race, rows, ov }: { race: Race; rows: Entry[] | null; ov: Ov
   const reg = ov?.reg;
   const todo: [string, boolean, string, string][] = rows ? [
     [t('ro.t_check'), !check, check ? t('ro.t_check_no', { n: check }) : t('ro.t_check_ok'), 'entries'],
-    [t('ro.t_bibs'), !nobib, nobib ? t('ro.t_bibs_no', { n: nobib }) : t('ro.t_bibs_ok'), 'entries'],
+    [t('ro.t_bibs'), !nobib && !badbib, [nobib ? t('ro.t_bibs_no', { n: nobib }) : t('ro.t_bibs_ok'), badbib ? t('ro.t_bibs_bad', { n: badbib }) : ''].filter(Boolean).join(' · '), 'entries'],
     [t('ro.t_pay'), !unpaid, unpaid ? t('ro.t_pay_no', { n: unpaid }) : t('ro.t_pay_ok'), 'entries/pay'],
     [t('ro.t_cons'), !nocons, nocons ? t('ro.t_cons_no', { n: nocons }) : t('ro.t_cons_ok'), 'entries'],
     ...(codes.includes('R') ? [[t('ro.t_relay'), (ov?.relay_teams ?? 0) > 0, t('ro.t_relay_n', { n: ov?.relay_teams ?? 0 }), 'relay'] as [string, boolean, string, string]] : []),
@@ -256,7 +258,7 @@ function Overview({ race, rows, ov }: { race: Race; rows: Entry[] | null; ov: Ov
 /* ---------------- Nastavení závodu ---------------- */
 function RaceSettingsPage({ race, sub, onSaved, setRace }: { race: Race; sub: string; onSaved: () => void; setRace: (r: Race) => void }) {
   const isAdmin = status.value?.me.user?.role === 'admin';
-  const menu: [string, string, string][] = [['wizard', 'check', t('wz.title')], ['race', 'races', t('rs.m_race')], ['reg', 'pay', t('rs.m_reg')], ['results', 'results', t('rs.m_results')], ['cup', 'cup', t('rs.m_cup')], ['links', 'clubs', t('ra.links')],
+  const menu: [string, string, string][] = [['wizard', 'check', t('wz.title')], ['race', 'races', t('rs.m_race')], ['reg', 'pay', t('rs.m_reg')], ['bibs', 'entries', t('rs.m_bibs')], ['results', 'results', t('rs.m_results')], ['cup', 'cup', t('rs.m_cup')], ['links', 'clubs', t('ra.links')],
     ...(race.categories.some(c => c.para) ? [['para', 'para', t('rt.para')] as [string, string, string]] : []), ['devices', 'devices', t('rs.m_devices')], ['pins', 'user', t('pin.title')], ...(isAdmin ? [['access', 'users', t('rs.m_access')] as [string, string, string]] : [])];
   const cur = menu.some(m => m[0] === sub) ? sub : 'race';
   return (
@@ -268,6 +270,7 @@ function RaceSettingsPage({ race, sub, onSaved, setRace }: { race: Race; sub: st
           {cur === 'wizard' ? <WizardPage race={race} setRace={setRace} onSaved={onSaved} />
             : cur === 'race' ? <><div class="card"><RaceForm race={race} onSaved={r => { setRace(r); onSaved(); }} /></div>{status.value?.me.user?.role === 'admin' && <RaceDeleteCard race={race} />}</>
             : cur === 'reg' ? <RegSettings race={race} onSaved={onSaved} />
+            : cur === 'bibs' ? <BibsSettings race={race} onSaved={onSaved} />
             : cur === 'results' ? <ResultsCfg race={race} />
             : cur === 'cup' ? <CupSettings race={race} onSaved={onSaved} />
             : cur === 'para' ? <ParaSettings race={race} onSaved={onSaved} />

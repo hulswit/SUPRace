@@ -169,6 +169,69 @@ test('osoby: historie souhlasů a přihlášek; kluby: sloučení', async ({ pag
   expect(errs).toEqual([]);
 });
 
+test('stálá a vlastní startovní čísla (2.9.65)', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  // stálé číslo u závodníka
+  await page.click('nav.rail >> text=Závodníci');
+  await page.fill('#p-q', 'adámek');
+  await expect(page.locator('#persons tbody tr')).toHaveCount(1);
+  await page.locator('#persons tbody tr').first().click();
+  await expect(page.locator('#person-form [name=last_name]')).toHaveValue('Adámek');
+  await page.fill('#person-form [name=perm_open]', '12');
+  await page.click('#person-form [type=submit]');
+  await expect(page.locator('#persons tbody tr').first()).toContainText('O 12');
+  // registrace: Adámek má číslo 5, ale stálé 12 → ⚠ a dlaždice
+  await page.click('nav.rail >> text=Závody');
+  await page.locator('#races tr', { hasText: 'JBC SUP Race 2027' }).click();
+  await page.click('[data-nav=entries]');
+  const adam = page.locator('#entries tr', { hasText: 'Adámek' });
+  await expect(adam.locator('[data-bibwarn]')).toHaveAttribute('title', /12/);
+  await expect(page.locator('#q-badbib')).toContainText('1');
+  await adam.click();
+  await expect(page.locator('#perm-info')).toContainText('12');
+  await page.fill('#entry-form [name=bib]', '12');
+  await page.click('#entry-form [type=submit]');
+  await expect(adam.locator('.bib')).toHaveText('12');
+  await expect(page.locator('#entries [data-bibwarn]')).toHaveCount(0);
+  await expect(page.locator('#q-badbib')).toHaveCount(0);
+  // nastavení: čísla federace – rezervovaná stálá čísla; vlastní čísla s rozsahem Open – Ženy 100–199
+  await page.click('[data-nav=settings]');
+  await page.click('[data-set=bibs]');
+  await expect(page.locator('#bibs-sets tr[data-set="Open – Muži"]')).toContainText('12');
+  await page.check('[data-mode=own]');
+  await page.fill('[name="from_Open – Ženy"]', '100');
+  await page.fill('[name="to_Open – Ženy"]', '199');
+  await page.click('#bibs-save');
+  await expect(page.getByTestId('toast')).toContainText('Uloženo');
+  await expect(page.locator('#bibs-sets tr[data-set="Open – Ženy"] td').last()).toContainText('2');   // Erbenová 5 a Zelená 6 mimo rozsah
+  await page.click('[data-nav=entries]');
+  await expect(page.locator('#entries tr', { hasText: 'Erbenová' }).locator('[data-bibwarn]')).toHaveAttribute('title', /100–199/);
+  // zpět na čísla federace a Adámek jako dřív
+  await page.click('[data-nav=settings]');
+  await page.click('[data-set=bibs]');
+  await page.check('[data-mode=fed]');
+  await page.click('#bibs-save');
+  await expect(page.getByTestId('toast')).toContainText('Uloženo');
+  await page.click('[data-nav=entries]');
+  await page.locator('#entries tr', { hasText: 'Adámek' }).click();
+  await page.check('#entry-form [name=perm_off]');
+  await page.fill('#entry-form [name=bib]', '5');
+  await page.click('#entry-form [type=submit]');
+  await expect(page.locator('#entries tr', { hasText: 'Adámek' }).locator('.bib')).toHaveText('5');
+  await expect(page.locator('#entries [data-bibwarn]')).toHaveCount(0);
+  await page.click('#race-back');
+  await page.click('nav.rail >> text=Závodníci');
+  await page.fill('#p-q', 'adámek');
+  await expect(page.locator('#persons tbody tr')).toHaveCount(1);
+  await page.locator('#persons tbody tr').first().click();
+  await expect(page.locator('#person-form [name=last_name]')).toHaveValue('Adámek');
+  await page.fill('#person-form [name=perm_open]', '');
+  await page.click('#person-form [type=submit]');
+  await expect(page.locator('#persons tbody tr').first()).not.toContainText('O 12');
+  expect(errs).toEqual([]);
+});
+
 test('nový závod se šablonou kategorií', async ({ page }) => {
   await login(page);
   await page.click('nav.rail >> text=Závody');

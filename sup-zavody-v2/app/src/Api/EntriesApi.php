@@ -8,6 +8,7 @@ use Sup\Core\Auth;
 use Sup\Core\Db;
 use Sup\Core\I18n;
 use Sup\Core\Ulid;
+use Sup\Domain\Bibs;
 use Sup\Domain\Clubs;
 use Sup\Domain\Fees;
 use Sup\Domain\Notify;
@@ -43,7 +44,7 @@ final class EntriesApi
                 'auth' => 'race', 'fed' => true,
                 'args' => ['race_id' => 'ulid'],
                 'ret' => Types::ENTRY . '[]',
-                'run' => fn(array $a) => Auth::fedViewer($a['race_id']) ? array_map([self::class, 'fedView'], Rows::entries($a['race_id'])) : Rows::entries($a['race_id']),
+                'run' => fn(array $a) => Auth::fedViewer($a['race_id']) ? array_map([self::class, 'fedView'], Rows::entries($a['race_id'])) : Bibs::annotate($a['race_id'], Rows::entries($a['race_id'])),
             ],
             'entrySave' => [
                 'auth' => 'race', 'write' => true,
@@ -67,6 +68,7 @@ final class EntriesApi
                     'seed' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true],
                     'consent_publish' => ['type' => 'bool', 'opt' => true, 'def' => false],
                     'consent_photo' => ['type' => 'bool', 'opt' => true, 'def' => false],
+                    'perm_off' => ['type' => 'bool', 'opt' => true, 'def' => false],   // 2.9.65: jiné číslo než stálé pro tento závod
                 ],
                 'ret' => Types::ENTRY,
                 'run' => fn(array $a) => self::save($a),
@@ -120,21 +122,46 @@ final class EntriesApi
                 'args' => ['race_id' => 'ulid'],
                 'ret' => '{ count: number; message: string }',
                 'run' => function (array $a) {
-                    // chybějícím aktivním přihláškám další volné číslo v jejich sadě (v pořadí přihlášení)
-                    $n = 0;
-                    $rows = Db::all("SELECT id, group_id, bib FROM entries WHERE race_id = ? AND status <> 'cancelled' AND group_id IS NOT NULL ORDER BY seq, id", [$a['race_id']]);
-                    $used = [];
-                    foreach ($rows as $r) if ($r['bib'] !== null) $used[$r['group_id']][(int)$r['bib']] = true;
-                    foreach ($rows as $r) {
-                        if ($r['bib'] !== null) continue;
-                        $k = 1;
-                        while (isset($used[$r['group_id']][$k])) $k++;
-                        $used[$r['group_id']][$k] = true;
-                        Db::update('entries', ['bib' => $k, 'updated_at' => time()], 'id = ?', [$r['id']]);
-                        $n++;
+                    // 2.9.65: podle režimu čísel závodu – stálá čísla majitelům / rozsahy sad (Domain\Bibs)
+                    $r = Bibs::assign($a['race_id']);
+                    Audit::log('entry.bibs', null, ['count' => $r['count']], $a['race_id']);
+                    $msg = I18n::t('bibs.done', ['n' => $r['count']]);
+                    foreach ($r['full'] as $g) $msg .= ' ' . I18n::t('bibs.full', ['s' => $g]);
+                    return ['count' => $r['count'], 'message' => $msg];
+                },
+            ],
+            'raceBibs' => [
+                'auth' => 'race',
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ mode: "fed" | "own"; ranges: Record<string, { from: number | null; to: number | null }>; sets: { group_id: string; entries: number; max: number | null; reserved: number; bad: number }[] }',
+                'run' => function (array $a) {
+                    $c = Bibs::cfgOf($a['race_id']);
+                    return ['mode' => $c['mode'], 'ranges' => (object)$c['ranges'], 'sets' => Bibs::overview($a['race_id'])];
+                },
+            ],
+            'raceBibsSave' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'mode' => ['type' => 'enum', 'values' => ['fed', 'own']],
+                    'ranges' => ['type' => 'array', 'max' => 50, 'opt' => true, 'def' => [], 'of' => ['type' => 'object', 'props' => [
+                        'group_id' => 'ulid', 'from' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true], 'to' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true]]]]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    $groups = array_column(Db::all('SELECT id, name FROM start_groups WHERE race_id = ?', [$a['race_id']]), 'name', 'id');
+                    $ranges = [];
+                    foreach ($a['ranges'] as $r) {
+                        if (!isset($groups[$r['group_id']])) throw new ApiError('VALIDATION');
+                        $from = $r['from'] ?? null; $to = $r['to'] ?? null;
+                        if ($from !== null && $to !== null && $to < $from) { $m = I18n::t('bibs.bad_range', ['s' => $groups[$r['group_id']]]); throw new ApiError('VALIDATION', $m, ['r_' . $r['group_id'] => $m]); }
+                        if ($from !== null || $to !== null) $ranges[$r['group_id']] = ['from' => $from, 'to' => $to];
                     }
-                    Audit::log('entry.bibs', null, ['count' => $n], $a['race_id']);
-                    return ['count' => $n, 'message' => I18n::t('bibs.done', ['n' => $n])];
+                    $row = Db::one('SELECT settings FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $s = json_decode((string)$row['settings'], true) ?: [];
+                    $old = Bibs::cfg($s);
+                    $s['bibs'] = ['mode' => $a['mode'], 'ranges' => (object)$ranges];
+                    Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
+                    $txt = fn(array $c) => $c['mode'] === 'fed' ? 'fed' : 'own ' . implode(', ', array_map(fn($g, $r) => ($groups[$g] ?? '?') . ' ' . ($r['from'] ?? 1) . '–' . ($r['to'] ?? ''), array_keys($c['ranges']), $c['ranges']));
+                    Audit::log('race.bibs', $a['race_id'], ['changes' => ['bibs' => [$txt($old), $txt(Bibs::cfg($s))]]], $a['race_id']);
+                    return null;
                 },
             ],
             'personSearch' => [
@@ -142,13 +169,13 @@ final class EntriesApi
                 // 2.9.63 (jako 0.21): s race_id i stav v závodě (už přihlášen), členství a poslední závod pro výběr v kartě nového závodníka
                 'args' => ['q' => ['type' => 'string', 'min' => 2, 'max' => 80], 'race_id' => ['type' => 'ulid', 'opt' => true]],
                 'ret' => '{ id: string; first_name: string; last_name: string; gender: "M" | "F" | "X"; birth_year: number | null; nation: string; club: string | null; member_no: string | null; '
-                    . 'member: boolean; in_race: { id: string; seq: number; off: boolean } | null; last: { race: string; date: string; code: string } | null }[]',
+                    . 'perm_kids: number | null; perm_open: number | null; perm_sport: number | null; member: boolean; in_race: { id: string; seq: number; off: boolean } | null; last: { race: string; date: string; code: string } | null }[]',
                 'run' => function (array $a) {
                     // bez kontaktů (pohled export) – pořadatel jen vybírá osobu do přihlášky
                     $rid = isset($a['race_id']) && Auth::canRace($a['race_id']) ? $a['race_id'] : null;
                     $out = [];
                     foreach (Persons::search($a['q'], 15) as $p) {
-                        $v = Privacy::view('person', array_intersect_key($p, array_flip(['id', 'first_name', 'last_name', 'gender', 'birth_year', 'nation', 'club', 'member_no'])), 'export');
+                        $v = Privacy::view('person', array_intersect_key($p, array_flip(['id', 'first_name', 'last_name', 'gender', 'birth_year', 'nation', 'club', 'member_no', 'perm_kids', 'perm_open', 'perm_sport'])), 'export');
                         $in = $rid ? Db::one('SELECT id, seq, status FROM entries WHERE race_id = ? AND person_id = ?', [$rid, $p['id']]) : null;
                         $last = Db::one("SELECT r.name, r.date_from, c.code FROM entries e JOIN races r ON r.id = e.race_id LEFT JOIN categories c ON c.id = e.category_id
                             WHERE e.person_id = ? AND e.status <> 'cancelled' AND r.id IS NOT ? ORDER BY r.date_from DESC LIMIT 1", [$p['id'], $rid]);
@@ -190,12 +217,18 @@ final class EntriesApi
         // 2.9.8: stav před úpravou pro čitelný záznam změn
         $snap = fn(?string $p) => $p ? (Db::one('SELECT p.first_name, p.last_name, p.gender, p.birth_year, p.nation, p.email, p.phone, p.member_no, p.para_class, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id = ?', [$p]) ?? []) : [];
         $before = $old ? $snap($old['person_id']) + ['category' => (string)Db::val('SELECT name FROM categories WHERE id = ?', [$old['category_id']]), 'events' => $oldEv]
-            + array_intersect_key($old, array_flip(['bib', 'status', 'paid', 'pay_method', 'paid_how', 'vs', 'note', 'team_name', 'discount', 'currency', 'seed', 'consent_publish', 'consent_photo'])) : [];
+            + array_intersect_key($old, array_flip(['bib', 'status', 'paid', 'pay_method', 'paid_how', 'vs', 'note', 'team_name', 'discount', 'currency', 'seed', 'consent_publish', 'consent_photo', 'perm_off'])) : [];
         $pid = Persons::save($pid, $a['person'], 'admin', $rid);
 
         if (Db::val('SELECT 1 FROM entries WHERE race_id = ? AND person_id = ? AND id IS NOT ?', [$rid, $pid, $old['id'] ?? null]))
             throw new ApiError('VALIDATION', I18n::t('entry.dup'));
         $bib = $a['bib'] ?? null;
+        // 2.9.65: nová přihláška bez čísla dostane stálé číslo (režim čísel federace); cizí stálé číslo nejde
+        if ($bib === null && !$old) $bib = Bibs::autoPerm($rid, $pid, $cat['id'], (bool)$a['perm_off']);
+        if (!$old || ($old['bib'] === null ? null : (int)$old['bib']) !== $bib || $old['group_id'] !== $cat['group_id'] || (int)$old['perm_off'] !== (int)$a['perm_off']) {
+            $m = Bibs::saveError($rid, $pid, $cat['group_id'], $bib, (bool)$a['perm_off']);
+            if ($m !== '') throw new ApiError('VALIDATION', $m, ['bib' => $m]);
+        }
         if ($bib !== null) {
             $who = Db::one("SELECT p.first_name, p.last_name FROM entries e JOIN persons p ON p.id = e.person_id
                 WHERE e.race_id = ? AND e.bib = ? AND e.group_id IS ? AND e.status <> 'cancelled' AND e.id IS NOT ?", [$rid, $bib, $cat['group_id'], $old['id'] ?? null]);
@@ -204,7 +237,7 @@ final class EntriesApi
         $now = time();
         $row = ['person_id' => $pid, 'category_id' => $cat['id'], 'group_id' => $cat['group_id'], 'bib' => $bib, 'status' => $a['status'],
             'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']), 'seed' => $a['seed'] ?? null,
-            'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'updated_at' => $now];
+            'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'perm_off' => (int)$a['perm_off'], 'updated_at' => $now];
         if ($a['currency'] !== '') {   // 2.9.53: měna startovného (€ jen při zapnuté druhé měně; stávající € zůstane)
             $fs = Fees::settings(json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$rid]), true) ?: []);
             if ($a['currency'] === 'EUR' && !Fees::eurOn($fs) && ($old['currency'] ?? '') !== 'EUR') { $m = I18n::t('fee.no_eur'); throw new ApiError('VALIDATION', $m, ['currency' => $m]); }
@@ -248,7 +281,7 @@ final class EntriesApi
             foreach (['email', 'phone', 'note', 'para_class'] as $k) if (isset($ch[$k])) $ch[$k] = ['…', '…'];   // kontakty, poznámky a para třída (zdravotní údaj) do záznamu ne – jen že se změnily
             Audit::log('entry.save', $id, $ch ? ['changes' => $ch] : [], $rid);
         } else Audit::log('entry.new', $id, ['bib' => $bib, 'category' => $cat['name'], 'events' => $a['events'], 'paid' => $a['paid'], 'status' => $a['status']], $rid);
-        return Rows::entries($rid, $id)[0];
+        return Bibs::annotate($rid, Rows::entries($rid, $id))[0];
     }
 
     /** Přihláška pro správce federace bez přiřazení k závodu (0.21.31): bez kontaktů, poznámek, startovného a plateb. */

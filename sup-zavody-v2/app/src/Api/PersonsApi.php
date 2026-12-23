@@ -21,6 +21,10 @@ final class PersonsApi
             'consent_publish' => ['type' => 'bool', 'opt' => true],
             'consent_photo' => ['type' => 'bool', 'opt' => true],
             'member' => ['type' => 'bool', 'opt' => true],
+            // 2.9.65: stálá startovní čísla (Děti, Open, Sport – Sport platí i pro ParaSup)
+            'perm_kids' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true],
+            'perm_open' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true],
+            'perm_sport' => ['type' => 'int', 'min' => 1, 'max' => 99999, 'opt' => true, 'null' => true],
         ];
         return [
             'personsList' => [
@@ -36,7 +40,8 @@ final class PersonsApi
                     foreach ($rows as $r) {
                         $p = Rows::person($r);
                         $out[] = ['id' => $p['id'], 'first_name' => $p['first_name'], 'last_name' => $p['last_name'], 'gender' => $p['gender'], 'birth_year' => $p['birth_year'],
-                            'nation' => $p['nation'], 'club' => $p['club'], 'member_no' => $p['member_no'], 'member' => $p['member'], 'entries' => $cnt[$p['id']] ?? 0];
+                            'nation' => $p['nation'], 'club' => $p['club'], 'member_no' => $p['member_no'], 'member' => $p['member'], 'entries' => $cnt[$p['id']] ?? 0,
+                            'perm' => implode(' · ', array_filter([$r['perm_kids'] ? 'D ' . $r['perm_kids'] : '', $r['perm_open'] ? 'O ' . $r['perm_open'] : '', $r['perm_sport'] ? 'S ' . $r['perm_sport'] : '']))];
                     }
                     return ['total' => (int)Db::val('SELECT COUNT(*) FROM persons'), 'rows' => $out];
                 },
@@ -72,6 +77,18 @@ final class PersonsApi
                         if ((int)$old['consent_' . $k] !== (int)$a['consent_' . $k]) Persons::consent($a['id'], $kind, (bool)$a['consent_' . $k], 'admin');
                     }
                     if (isset($a['member'])) $extra['member'] = (int)$a['member'];
+                    // 2.9.65: stálá čísla – jedno číslo nesmí mít dva závodníci (Děti a Open v rámci pohlaví, Sport společně)
+                    $lbl = ['perm_kids' => 'Děti', 'perm_open' => 'Open', 'perm_sport' => 'Sport'];
+                    foreach ($lbl as $k => $l) {
+                        if (!array_key_exists($k, $a)) continue;
+                        $n = $a[$k];
+                        if ($n !== null) {
+                            $g = $k === 'perm_sport' || $a['gender'] === 'X' ? '' : " AND (gender = '" . $a['gender'] . "' OR gender = 'X')";
+                            $who = Db::one("SELECT first_name, last_name FROM persons WHERE $k = ? AND id <> ?$g", [$n, $a['id']]);
+                            if ($who) { $m = I18n::t('perm.dup', ['n' => $n, 'k' => $l, 'who' => $who['last_name'] . ' ' . $who['first_name']]); throw new ApiError('VALIDATION', $m, [$k => $m]); }
+                        }
+                        $extra[$k] = $n;
+                    }
                     Db::update('persons', $extra, 'id = ?', [$a['id']]);
                     Audit::log('person.save', $a['id'], ['name' => $a['first_name'] . ' ' . $a['last_name']]);
                     return Rows::person(Db::one('SELECT p.*, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id = ?', [$a['id']]));

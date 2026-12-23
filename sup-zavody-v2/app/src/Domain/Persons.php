@@ -19,7 +19,8 @@ final class Persons
         $rows = Db::all('SELECT p.*, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id ORDER BY p.last_name, p.first_name');
         $out = [];
         foreach ($rows as $r) {
-            $hay = Clubs::norm($r['first_name'] . ' ' . $r['last_name'] . ' ' . ($r['club'] ?? '') . ' ' . ($r['member_no'] ?? '') . ' ' . ($r['birth_year'] ?? ''));
+            $hay = Clubs::norm($r['first_name'] . ' ' . $r['last_name'] . ' ' . ($r['club'] ?? '') . ' ' . ($r['member_no'] ?? '') . ' ' . ($r['birth_year'] ?? '')
+                . ' ' . ($r['perm_kids'] ?? '') . ' ' . ($r['perm_open'] ?? '') . ' ' . ($r['perm_sport'] ?? ''));   // 2.9.65: i stálé číslo
             foreach ($words as $w) if (!str_contains($hay, $w)) continue 2;
             $out[] = $r;
             if (count($out) >= $limit) break;

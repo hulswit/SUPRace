@@ -2,7 +2,12 @@ import { PageHead } from './shell';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
 import { Flag } from '../shared/flag';
-import { lang, t } from '../shared/i18n';
+import { addTexts, lang, t } from '../shared/i18n';
+
+addTexts({ 'pe.perm': 'Stálá startovní čísla', 'pe.perm_kids': 'Děti', 'pe.perm_open': 'Open', 'pe.perm_sport': 'Sport (i ParaSup)', 'pe.perm_col': 'Stálé č.',
+  'pe.perm_hint': 'Číslo dostane v závodech s čísly federace automaticky; ostatním se nepřidělí. Děti a Open platí v sadě podle pohlaví.' },
+  { 'pe.perm': 'Permanent start numbers', 'pe.perm_kids': 'Kids', 'pe.perm_open': 'Open', 'pe.perm_sport': 'Sport (also ParaSup)', 'pe.perm_col': 'Perm. no.',
+  'pe.perm_hint': 'Assigned automatically in races using federation numbers; never given to anyone else. Kids and Open apply in the set of the athlete’s gender.' });
 import { Badge, Button, Check, Field, fieldErrors, Select, Sheet, TextArea, toast, toastErr } from '../shared/ui';
 import { fmtDate, go } from './races';
 
@@ -26,11 +31,11 @@ export function PersonsView() {
       {data && <p class="muted small">{t('persons.total', { n: data.rows.length, t: data.total })}</p>}
       {data && data.rows.length > 0 && (
         <div class="card tablewrap"><table class="table" id="persons">
-          <thead><tr><th>{t('en.name')}</th><th>{t('en.year')}</th><th>{t('f.nation')}</th><th>{t('en.club')}</th><th>{t('f.member_no')}</th><th>{t('person.history')}</th></tr></thead>
+          <thead><tr><th>{t('en.name')}</th><th>{t('en.year')}</th><th>{t('f.nation')}</th><th>{t('en.club')}</th><th>{t('f.member_no')}</th><th class="hide-s">{t('pe.perm_col')}</th><th>{t('person.history')}</th></tr></thead>
           <tbody>{data.rows.map((p: PersonRow) => (
             <tr key={p.id} class="click" onClick={() => setOpen(p.id)}>
               <td><b>{p.last_name}</b> {p.first_name}{p.member && <> <Badge kind="info">{t('f.member')}</Badge></>}</td>
-              <td class="small">{p.birth_year}</td><td class="small nowrap">{p.nation && <><Flag code={p.nation} /> {p.nation}</>}</td><td class="small">{p.club}</td><td class="small">{p.member_no}</td><td>{p.entries || ''}</td>
+              <td class="small">{p.birth_year}</td><td class="small nowrap">{p.nation && <><Flag code={p.nation} /> {p.nation}</>}</td><td class="small">{p.club}</td><td class="small">{p.member_no}</td><td class="small hide-s nowrap">{p.perm}</td><td>{p.entries || ''}</td>
             </tr>))}</tbody>
         </table></div>
       )}
@@ -50,7 +55,8 @@ function PersonSheet({ id, onClose, onChanged }: { id: string; onClose: () => vo
       const p = r.person;
       setF({ first_name: p.first_name, last_name: p.last_name, gender: p.gender, birth_year: p.birth_year ? String(p.birth_year) : '', nation: p.nation, club: p.club ?? '',
         member_no: p.member_no ?? '', email: p.email ?? '', phone: p.phone ?? '', para_class: p.para_class ?? '', note: p.note ?? '',
-        consent_gdpr: p.consent_gdpr, consent_publish: p.consent_publish, consent_photo: p.consent_photo, member: p.member });
+        consent_gdpr: p.consent_gdpr, consent_publish: p.consent_publish, consent_photo: p.consent_photo, member: p.member,
+        perm_kids: p.perm_kids != null ? String(p.perm_kids) : '', perm_open: p.perm_open != null ? String(p.perm_open) : '', perm_sport: p.perm_sport != null ? String(p.perm_sport) : '' });
     }).catch(toastErr);
   }, [id]);
   if (!d) return null;
@@ -63,7 +69,8 @@ function PersonSheet({ id, onClose, onChanged }: { id: string; onClose: () => vo
       await call('personSave', { id, first_name: str('first_name'), last_name: str('last_name'), gender: str('gender') as 'M' | 'F' | 'X',
         birth_year: str('birth_year') ? Number(str('birth_year')) : null, nation: str('nation'), club: str('club'), member_no: str('member_no'), email: str('email'),
         phone: str('phone'), para_class: str('para_class') as '', note: str('note'), consent_gdpr: !!f.consent_gdpr, consent_publish: !!f.consent_publish,
-        consent_photo: !!f.consent_photo, member: !!f.member });
+        consent_photo: !!f.consent_photo, member: !!f.member,
+        perm_kids: str('perm_kids') ? Number(str('perm_kids')) : null, perm_open: str('perm_open') ? Number(str('perm_open')) : null, perm_sport: str('perm_sport') ? Number(str('perm_sport')) : null });
       toast(t('saved')); onChanged();
     } catch (er) { setErrs(fieldErrors(er)); toastErr(er); }
   };
@@ -89,6 +96,9 @@ function PersonSheet({ id, onClose, onChanged }: { id: string; onClose: () => vo
           <Select label={t('f.para_class')} name="para_class" value={str('para_class')} onInput={s('para_class')} options={[['', '—'], ['PD1', 'PD1'], ['PD2', 'PD2'], ['PD3', 'PD3'], ['PD4', 'PD4']]} />
           <label class="field"><span>{t('f.member')}</span><Check label={t('yes')} checked={!!f.member} onChange={b('member')} /></label>
         </div>
+        <fieldset class="field" id="perm-fld"><span>{t('pe.perm')}</span>
+          <div class="grid3">{(['perm_kids', 'perm_open', 'perm_sport'] as const).map(k => <Field label={t('pe.' + k)} name={k} type="number" inputMode="numeric" value={str(k)} onInput={s(k)} error={errs[k]} />)}</div>
+          <small class="hint">{t('pe.perm_hint')}</small></fieldset>
         <TextArea label={t('f.note')} name="note" value={str('note')} onInput={s('note')} rows={2} />
         <div class="stack" style={{ gap: '4px' }}>
           <Check label={t('f.consent_gdpr')} checked={!!f.consent_gdpr} onChange={b('consent_gdpr')} />

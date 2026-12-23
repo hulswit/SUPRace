@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.64**:
+Verze **2.9.65**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -287,7 +287,7 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     - Filtr stavu i *Osvobozeno* a *Cena neurčena*.
     - **Nový závodník se startovným:** po uložení okno *Zaplaceno hotově / QR platba / Později*.
 - **Přidat přihlášku (+ Nový závodník):**
-  - **Osoba** (od 2.9.63 jako v 0.21): nahoře je zvláštní políčko **Najít v databázi závodníků** (jméno, ročník, klub, členské nebo stálé číslo; šipky, Enter, Esc).
+  - **Osoba** (od 2.9.63 jako v 0.21; od 2.9.65 nabídka ukazuje i stálá čísla): nahoře je zvláštní políčko **Najít v databázi závodníků** (jméno, ročník, klub, členské nebo stálé číslo; šipky, Enter, Esc).
     Nabídka ukáže ročník, klub, stát a poslední závod; kdo už v závodě je, má štítek *už přihlášen #n* a kliknutím se otevře jeho přihláška.
     Po výběru jsou jméno, příjmení, ročník a pohlaví **jen ke čtení** (opravuje je správce v Závodníci) a kategorie se převezme z posledního závodu, když sedí věk.
     **Zrušit výběr** propojení zruší a pole vyprázdní. Poslední řádek nabídky **＋ Nikdo z nich – zadat nového závodníka** založí novou osobu.
@@ -305,6 +305,16 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     (jde až po správném názvu). Před smazáním se udělá záloha, záznam změn zůstává. Smazat může jen správce (od 2.9.58, i u závodu, kde není pořadatelem –
     tlačítko je pak v Nastavení pod Pořadateli), ne pořadatel ani PIN.
   - **Přihlášky a startovné:** viz Přihlašování a startovné.
+  - **Startovní čísla** (od 2.9.65, jako stálá čísla v 0.21):
+    - **Čísla federace se stálými čísly** (výchozí): každá sada čísel se čísluje od 1 a čísla se v různých sadách opakují jako dosud.
+      Závodník se **stálým číslem** ho dostane sám (nová přihláška bez čísla i Přidělit čísla); stálá čísla ostatních se nikomu jinému nepřidělí
+      a ručně zadat cizí stálé číslo nejde. V kartě přihlášky je u čísla „Stálé číslo N z evidence závodníků“ a volba **Jiné číslo pro tento
+      závod** (např. zapomněl číslo doma – dostane jiné, jeho stálé zůstane v závodě volné).
+    - **Vlastní čísla**: stálá čísla se nepoužijí. U každé sady (kategorie a pohlaví) zadáte **Od** a případně **Do** – Přidělit čísla dá
+      nejnižší volné číslo v rozsahu (když dojde, ohlásí to), sada bez rozsahu se čísluje od 1. Překrývající se rozsahy aplikace jen upozorní.
+    - Tabulka sad ukazuje přihlášené, nejvyšší číslo, rezervovaná stálá čísla (čísla federace) a počet **neplatných čísel**.
+    - **Kontrola:** číslo mimo rozsah sady, cizí stálé číslo nebo majitel stálého čísla s jiným číslem – v Registraci ⚠ u čísla (najetím důvod),
+      dlaždice *neplatné číslo* (filtr), v kartě přihlášky pod číslem a v Přehledu → Připravenost. Uložení to neblokuje (kromě cizího stálého čísla).
   - **Výsledky:** podkategorie a celkové pořadí.
   - **Soutěž klubů:** viz Soutěž klubů.
   - **Zařízení a offline:** viz Zařízení a Závod bez internetu.
@@ -987,7 +997,9 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 ## Osoby a kluby (správce)
 
 - **Osoby:**
-  - **Seznam:** hledání a úprava údajů, souhlasů a členství.
+  - **Seznam:** hledání a úprava údajů, souhlasů a členství (hledat jde i podle stálého čísla).
+  - **Stálá startovní čísla** (od 2.9.65): na kartě osoby zvlášť **Děti**, **Open** a **Sport** (Sport platí i pro ParaSup). Děti a Open platí v sadě
+    podle pohlaví (stejné číslo může mít chlapec i dívka), Sport společně; dvěma závodníkům stejné číslo dát nejde. V seznamu sloupec *Stálé č.*
   - **Karta osoby:** přihlášky ve všech závodech, členství a historie souhlasů.
   - **Sloučit s jinou osobou:** přihlášky a souhlasy se přesunou, chybějící údaje se doplní a duplicitní osoba se smaže.
     Když jsou obě osoby přihlášené do stejného závodu, sloučení nejde.
@@ -1006,6 +1018,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.64 na 2.9.65:** **Stálá startovní čísla jako v 0.21** – u závodníka (Závodníci → karta: Děti, Open, Sport) a v **Nastavení závodu → Startovní čísla** volba *Čísla federace se stálými čísly* (výchozí, čísla v sadách od 1 jako dosud) nebo *Vlastní čísla* s rozsahem od–do pro každou sadu; automatické přidělení, kontrola platného čísla (⚠ v Registraci, Připravenost), u přihlášky *Jiné číslo pro tento závod*. Stálá čísla z 0.21: **Provoz → Převod dat → Doplnit účty a trenéry** (soubor 0.21 musí být nahraný) – doplní stálá čísla osob a závody s volbou „stálá čísla nepoužívat“ přepne na vlastní čísla. **Databáze se mění** (migrace 017: stálá čísla osob a volba u přihlášky) – proběhne sama při „Zkontrolovat a ukončit“.
 
 **Z verze 2.9.63 na 2.9.64:** **Registrace ovladatelná klávesnicí** – šipky posouvají zvýrazněný řádek, Enter otevře přihlášku, mezerník zaškrtne, / hledání, Esc zruší. Oprava: okna na veřejném webu a karty v administraci se někdy nezavřela klávesou Esc stisknutou hned po otevření. **Databáze se nemění.**
 

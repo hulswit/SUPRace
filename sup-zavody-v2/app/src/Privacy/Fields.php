@@ -48,6 +48,9 @@ final class Fields
             'member' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
             'rank_open' => ['organizer' => true, 'export' => true, 'offline' => true],   // počáteční ranking
             'rank_kids' => ['organizer' => true, 'export' => true, 'offline' => true],
+            'perm_kids' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],   // 2.9.65: stálá startovní čísla
+            'perm_open' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
+            'perm_sport' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
             'photo' => ['organizer' => true],   // 2.9.1: id fotky z účtu závodníka – nikdy do offline balíčku, exportů ani veřejně (fotka jde přes foto.php se souhlasem)
             'source' => self::ORG_ONLY,
             'created_at' => self::ORG_ONLY,
@@ -78,6 +81,7 @@ final class Fields
             'currency' => ['organizer' => true, 'coach' => true, 'offline' => true],
             'team_name' => self::NAME,
             'via' => ['organizer' => true, 'coach' => true, 'offline' => true],
+            'perm_off' => self::ORG_ONLY,   // 2.9.65: jiné číslo než stálé pro tento závod
             'cup_club_id' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
             'created_at' => self::ORG_ONLY,
             'updated_at' => self::ORG_ONLY,

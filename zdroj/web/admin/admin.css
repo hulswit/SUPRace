@@ -655,3 +655,10 @@ fieldset.fmtctl { border: 0; padding: 0; margin: 0; min-width: 0; } fieldset.fmt
 #entries tr.kcur td:first-child { box-shadow: inset 3px 0 0 var(--hl); }
 .kbdhint { margin: 0; }
 @media (hover: none) { .kbdhint { display: none; } }
+/* 2.9.65: startovní čísla – volba režimu, rozsahy sad */
+.optcard { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, rgba(127,127,127,.3)); cursor: pointer; }
+.optcard.on { border-color: var(--hl); box-shadow: inset 3px 0 0 var(--hl); }
+.optcard input { margin-top: 4px; }
+input.w-num { width: 7em; }
+.bad-text { color: var(--bad, #c62828); }
+.bibwarn { color: var(--warn, #b26a00); cursor: help; margin-left: 4px; }
