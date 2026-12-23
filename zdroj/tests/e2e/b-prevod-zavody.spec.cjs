@@ -70,17 +70,17 @@ test('závod: přihlášky – hledání, filtr, nová, číslo, odhlášení, n
   await expect(page.locator('#entries')).toContainText('Adámek');
   await page.selectOption('[name=fev]', '');
 
-  // nová přihláška: hledání v registru doplní osobu
+  // nová přihláška (2.9.63 jako 0.21): zvláštní pole hledání v databázi; přihlášená osoba je označená a otevře svou přihlášku
   await page.click('#en-add');
-  await page.fill('#entry-form [name=last_name]', 'Erbe');
-  await expect(page.locator('#en-found button')).toHaveCount(1);
-  await page.click('#en-found button');
-  await expect(page.locator('#entry-form .banner.good')).toBeVisible();
-  // je už přihlášená → chyba duplicity
-  await page.selectOption('#entry-form [name=category_id]', { label: 'Open – Ženy' });
-  await page.click('#entry-form [type=submit]');
-  await expect(page.getByTestId('toast')).toContainText('už je do závodu přihlášená');
-  await page.click('#entry-form >> text=Nová osoba');
+  await page.fill('#pk-q', 'Erbe');
+  await expect(page.locator('#pk-list [data-pk="Erbenová"]')).toContainText('už přihlášen');
+  await page.click('#pk-list [data-pk="Erbenová"]');
+  await expect(page.locator('#entry-form [name=last_name]')).toHaveValue('Erbenová');   // otevřená její přihláška
+  await expect(page.locator('#pk-q')).toHaveCount(0);
+  await page.locator('.sheet').getByRole('button', { name: 'Zrušit' }).click();
+  await page.click('#en-add');
+  await page.fill('#pk-q', 'Erbe');
+  await page.click('#pk-new');                                                            // nikdo z nich – nový závodník
   await page.fill('#entry-form [name=first_name]', 'Zuzana');
   await page.fill('#entry-form [name=last_name]', 'Zelená');
   await page.selectOption('#entry-form [name=gender]', 'F');
@@ -188,6 +188,21 @@ test('nový závod bez pořadatele a smazání závodu (2.9.51)', async ({ page 
   await expect(page.locator('#ro-note')).toHaveCount(0);
   // nový pořadatel → při prvním vstupu se otevře průvodce (2.9.53); počkat na něj, ať přesměrování nepřebije další klepnutí
   await expect(page).toHaveURL(/settings\/wizard$/);
+  // 2.9.63: výběr osoby z databáze – jméno, ročník a pohlaví jen ke čtení, výběr jde zrušit
+  await page.click('nav.rail [data-nav=entries]');
+  await page.click('#en-add');
+  await page.fill('#pk-q', 'Erbe');
+  await page.click('#pk-list [data-pk="Erbenová"]');
+  await expect(page.locator('#pk-picked')).toContainText('Erbenová');
+  await expect(page.locator('#entry-form [name=last_name]')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#entry-form [name=gender]')).toBeDisabled();
+  await expect(page.locator('#pk-q')).toHaveCount(0);
+  await page.click('#pk-undo');
+  await expect(page.locator('#entry-form [name=last_name]')).toHaveValue('');
+  await expect(page.locator('#entry-form [name=last_name]')).not.toHaveAttribute('readonly', '');
+  await expect(page.locator('#pk-q')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.click('nav.rail [data-nav=settings]');
   await page.click('[data-set=race]');
   // 2.9.57 (jako 0.21): tlačítko → dialog s opsáním názvu, Smazat natrvalo jde až po správném názvu
   await page.click('#race-del');

@@ -643,3 +643,10 @@ fieldset.fmtctl { border: 0; padding: 0; margin: 0; min-width: 0; } fieldset.fmt
 .rd-row { align-items: flex-end; } .rd-row .field { margin: 0; } .rd-row .btn { min-height: 40px; }
 /* 2.9.53: ceník s jednotkou (Kč / €) */
 .money-w { display: inline-flex; align-items: center; gap: 3px; }
+/* 2.9.63: hledání v databázi závodníků v kartě nového závodníka (jako 0.21) */
+.pk-list { max-height: 320px; }
+.pk-list .pk-row { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.pk-list .pk-row.on { background: var(--sel); }
+.pk-list .pk-row.dis { opacity: .75; }
+.pk-list .pk-new { font-weight: 700; color: var(--link); }
+#entry-form input[readonly] { background: var(--card2); color: var(--muted); }

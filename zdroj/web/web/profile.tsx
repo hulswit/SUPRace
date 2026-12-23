@@ -75,15 +75,16 @@ export function ProfilePage({ slug }: { slug: string }) {
   return (
     <>
     <PubTop><nav class="ptabs"><a href="zavod.php?zavodnici=1">{t('pf.back')}</a></nav></PubTop>
+    {/* 2.9.63: hlavička jako 0.21 – pás přes celou šířku, velká fotka, jméno, klub, stát, kategorie, statistiky 2 × 2 */}
+    <header class="pf-hero pf-big" id="pf-hero"><div class="pf-in">
+      <div class="pf-photo" aria-hidden="true">{d.photo ? <img src={d.photo} alt="" id="pf-img" /> : <span class="ini">{ini(d.name)}</span>}</div>
+      <div class="pf-main"><h1>{d.name}</h1>
+        <div class="pf-meta">{d.club && <span>{d.club}</span>}{d.nat && <span><Flag code={d.nat} /> {d.nat}</span>}{d.grp && <span>{grpName(d.grp)}{d.sub ? ' · ' + d.sub : ''}</span>}</div>
+        <div class="pf-meta small">{d.since ? <>{t('pf.since', { y: d.since })} · {t('pf.last', { d: fmtDate(d.last) })}</> : t('pf.newbie')}</div></div>
+      {st.starts > 0 && <div class="pf-stats" id="pf-stats"><div><b>{st.races}</b><span>{t('pf.races')}</span></div><div><b>{st.starts}</b><span>{t('pf.starts')}</span></div>
+        <div><b>{st.wins}</b><span>{t('pf.wins')}</span></div><div><b>{st.podiums}</b><span>{t('pf.podiums')}</span></div></div>}
+    </div></header>
     <div class="wrap stack" id="pf">
-      <header class="pf-hero">
-        <div class="pf-photo" aria-hidden="true">{d.photo ? <img src={d.photo} alt="" id="pf-img" /> : <span class="ini">{ini(d.name)}</span>}</div>
-        <div class="grow"><h1 style={{ margin: 0 }}>{d.name}</h1>
-          <div class="pf-meta">{d.club && <span>{d.club}</span>}{d.nat && <span><Flag code={d.nat} /> {d.nat}</span>}{d.grp && <span>{grpName(d.grp)}{d.sub ? ' · ' + d.sub : ''}</span>}</div>
-          <div class="pf-meta small muted">{d.since ? <>{t('pf.since', { y: d.since })} · {t('pf.last', { d: fmtDate(d.last) })}</> : t('pf.newbie')}</div></div>
-        {st.starts > 0 && <div class="pf-stats" id="pf-stats"><div><b>{st.races}</b><span>{t('pf.races')}</span></div><div><b>{st.starts}</b><span>{t('pf.starts')}</span></div>
-          <div><b>{st.wins}</b><span>{t('pf.wins')}</span></div><div><b>{st.podiums}</b><span>{t('pf.podiums')}</span></div></div>}
-      </header>
       {d.upcoming.length > 0 && <section class="grp" id="pf-up"><h3>{t('pf.up')}</h3>
         <table class="table res"><thead><tr><th>{t('pf.date')}</th><th>{t('pf.race')}</th><th>{t('pf.disc')}</th><th class="hide-s">{t('pf.cat')}</th><th class="num">{t('pf.no')}</th></tr></thead>
           <tbody>{d.upcoming.map(r => <tr><td class="nowrap small muted">{dateRange(r.date, r.date_to)}</td><td><a href={raceUrl(r.slug)}><b>{r.race}</b></a>{r.place && <div class="small muted">{r.place}</div>}</td>

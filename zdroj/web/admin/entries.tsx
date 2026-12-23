@@ -8,7 +8,7 @@ import { eurOn, evName, raceYear, type Race } from './races';
 import { PageHead, Stat } from './shell';
 import { MessageSheet } from './message';
 import { Icon } from './icons';
-import { EntryStatus } from './kit';
+import { EntryStatus, openEntry } from './kit';
 import { BulkSheet, ByNumbersSheet, EditSheet, RankingSheet } from './entrytools';
 import { PaySheet, printPayments, printReceipts } from './payments';
 import { status } from './store';
@@ -18,6 +18,12 @@ import { StartListSheet } from './startlist';
  * Registrace (2.7.0): dlaždice (přihlášení, ke kontrole, nezaplaceno, bez čísla, bez souhlasu) jako rychlé filtry, filtry a řazení,
  * seskupení do kategorií, hromadné akce. Platby jsou druhý pohled Registrace (#race/<id>/entries/pay).
  */
+addTexts({ 'pk.label': 'Najít v databázi závodníků', 'pk.ph': 'jméno, ročník, klub nebo členské číslo', 'pk.hint': 'Od 2 znaků. Šipky a Enter vyberou, Esc zavře. Kdo v databázi není, zadejte níže jako nového.',
+  'pk.none': 'Nikoho takového v databázi nemáme.', 'pk.new': '＋ Zadat nového závodníka', 'pk.new2': '＋ Nikdo z nich – zadat nového závodníka', 'pk.in': 'už přihlášen(a) #{n}', 'pk.in_t': 'Otevřít jeho přihlášku',
+  'pk.member': 'člen', 'pk.last': 'naposledy {r}', 'pk.picked': 'z databáze závodníků – údaje předvyplněny. Jméno, ročník a pohlaví opravuje správce v Závodníci.', 'pk.undo': 'Zrušit výběr' },
+  { 'pk.label': 'Find in the competitor database', 'pk.ph': 'name, year, club or member number', 'pk.hint': 'From 2 characters. Arrows and Enter pick, Esc closes. Anyone not in the database, enter below as new.',
+  'pk.none': 'Nobody like that in the database.', 'pk.new': '＋ Enter a new competitor', 'pk.new2': '＋ None of them – enter a new competitor', 'pk.in': 'already entered #{n}', 'pk.in_t': 'Open their entry',
+  'pk.member': 'member', 'pk.last': 'last {r}', 'pk.picked': 'from the competitor database – details filled in. Name, year and gender are corrected by an administrator in Competitors.', 'pk.undo': 'Cancel selection' });
 addTexts({ 'f.currency': 'Měna startovného', 'f.currency_hint': 'Ceník v měně; platba v € má SEPA QR.', 'cur.czk': 'Kč', 'cur.eur': '€ (eura)' },
   { 'f.currency': 'Entry fee currency', 'f.currency_hint': 'Price list in that currency; € payments have a SEPA QR.', 'cur.czk': 'CZK', 'cur.eur': '€ (euro)' });
 addTexts({
@@ -378,17 +384,44 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
   }, [f.gender, f.birth_year]);
   const isPara = race.categories.find(c => c.id === e.category_id)?.para;
 
-  const setP = (k: keyof typeof f) => (v: string) => {
-    setF({ ...f, [k]: v });
-    if (!entry && !personId && (k === 'last_name' || k === 'first_name')) {
-      clearTimeout(timer.current);
-      const q = `${k === 'first_name' ? v : f.first_name} ${k === 'last_name' ? v : f.last_name}`.trim();
-      timer.current = window.setTimeout(() => { if (q.length >= 2) call('personSearch', { q }).then(setFound).catch(() => {}); else setFound([]); }, 250);
-    }
+  const setP = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  // 2.9.63 (jako 0.21): hledání v databázi závodníků ve zvláštním poli; po výběru jméno, ročník a pohlaví jen ke čtení, výběr jde zrušit
+  const [pq, setPq] = useState('');
+  const [act, setAct] = useState(-1);
+  const [open, setOpen] = useState(false);
+  const linked = !entry && !!personId;
+  const search = (v: string) => {
+    setPq(v); clearTimeout(timer.current);
+    if (norm(v).replace(/\s/g, '').length < 2) { setFound([]); setOpen(false); return; }
+    timer.current = window.setTimeout(() => call('personSearch', { q: v.trim(), race_id: race.id }).then(r => { setFound(r); setAct(r.findIndex(x => !x.in_race)); setOpen(true); }).catch(() => {}), 180);
   };
   const pick = (x: Found) => {
-    setPersonId(x.id); setFound([]); catTouched.current = false;
+    setPersonId(x.id); setFound([]); setOpen(false); setPq('');
     setF({ ...f, first_name: x.first_name, last_name: x.last_name, gender: x.gender, birth_year: x.birth_year ? String(x.birth_year) : '', nation: x.nation, club: x.club ?? '', member_no: x.member_no ?? '' });
+    // kategorie z poslední přihlášky (když sedí věk), jinak automaticky podle věku
+    const age = x.birth_year ? raceYear(race) - x.birth_year : null;
+    const lc = x.last?.code && !(x.last.code === 'Děti' && age !== null && age > KIDS_MAX)
+      ? race.categories.find(c => !c.prone && c.code === x.last!.code && (!c.gender || c.gender === x.gender)) : undefined;
+    catTouched.current = !!lc;
+    if (lc) setE(y => ({ ...y, category_id: lc.id }));
+  };
+  const unpick = () => {
+    setPersonId(null); catTouched.current = false;
+    setF({ ...f, first_name: '', last_name: '', birth_year: '', gender: 'M', club: '', member_no: '', nation: 'CZE' });
+    setTimeout(() => document.getElementById('pk-q')?.focus(), 0);
+  };
+  const choose = (i: number) => {
+    if (i >= found.length) { setOpen(false); document.querySelector<HTMLInputElement>('#entry-form [name=first_name]')?.focus(); return; }
+    const x = found[i];
+    if (x.in_race) { onClose(); openEntry.value = x.in_race.id; return; }
+    pick(x);
+  };
+  const pkKey = (ev: KeyboardEvent) => {
+    if (!open) return;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); setAct(Math.min(found.length, act + 1)); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); setAct(Math.max(0, act - 1)); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); choose(act < 0 ? found.length : act); }
+    else if (ev.key === 'Escape') { ev.stopPropagation(); setOpen(false); }
   };
   const toggleEv = (c: string) => setE({ ...e, events: e.events.includes(c) ? e.events.filter(x => x !== c) : [...e.events, c] });
 
@@ -418,21 +451,31 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
         <p>{created.person.last_name} {created.person.first_name} · VS <span class="mono">{created.vs_eff}</span></p><p class="muted small">{t('pay.after_s')}</p></Sheet>)}
     {!created && <Sheet title={entry ? `${t('en.edit')} · ${entry.person.last_name} ${entry.person.first_name}` : t('en.add')} onClose={onClose} wide>
       <form class="stack" onSubmit={save} id="entry-form">
-        {!entry && personId && <div class="banner good row"><span class="grow">{t('en.linked')}</span><Button size="small" onClick={() => { setPersonId(null); catTouched.current = false; }}>{t('en.unlink')}</Button></div>}
+        {!entry && !linked && <div class="pksearch stack" id="pk-box">
+          <label class="field" for="pk-q"><span>{t('pk.label')}</span>
+            <input type="search" id="pk-q" autoComplete="off" maxLength={80} placeholder={t('pk.ph')} value={pq} aria-expanded={open} aria-controls="pk-list"
+              onInput={ev => search((ev.target as HTMLInputElement).value)} onKeyDown={pkKey} onFocus={() => { if (found.length && pq.trim()) setOpen(true); }} /></label>
+          {open && <div class="suggest pk-list" id="pk-list" role="listbox">
+            {found.map((x, i) => <button type="button" role="option" aria-selected={i === act} class={'pk-row' + (x.in_race ? ' dis' : '') + (i === act ? ' on' : '')} title={x.in_race ? t('pk.in_t') : undefined}
+              onMouseEnter={() => setAct(i)} onClick={() => choose(i)} data-pk={x.last_name}>
+              <span class="row"><b class="grow">{x.last_name} {x.first_name} {x.birth_year && <span class="muted">{x.birth_year}</span>}</b>
+                {x.in_race ? <Badge kind="warn">{t('pk.in', { n: x.in_race.seq })}</Badge> : x.member ? <Badge kind="good">{t('pk.member')}{x.member_no ? ' ' + x.member_no : ''}</Badge> : null}</span>
+              <span class="small muted">{x.nation && <><Flag code={x.nation} /> {x.nation}</>}{x.club ? ' · ' + x.club : ''}{x.last ? ' · ' + t('pk.last', { r: x.last.race + ' ' + x.last.date.slice(0, 4) }) : ''}</span>
+            </button>)}
+            {!found.length && <div class="pk-row muted small">{t('pk.none')}</div>}
+            <button type="button" role="option" class={'pk-row pk-new' + (act === found.length ? ' on' : '')} onMouseEnter={() => setAct(found.length)} onClick={() => choose(found.length)} id="pk-new">{t(found.length ? 'pk.new2' : 'pk.new')}</button>
+          </div>}
+          <small class="muted">{t('pk.hint')}</small>
+        </div>}
+        {linked && <div class="banner good row" id="pk-picked"><span class="grow">✓ <b>{f.first_name} {f.last_name}</b>{f.birth_year ? ` (${f.birth_year})` : ''} {t('pk.picked')}</span>
+          <Button size="small" onClick={unpick} id="pk-undo">{t('pk.undo')}</Button></div>}
         <div class="grid3">
-          <Field label={t('f.first_name')} name="first_name" value={f.first_name} onInput={setP('first_name')} error={errs['person']} required autoComplete="off" />
-          <Field label={t('f.last_name')} name="last_name" value={f.last_name} onInput={setP('last_name')} required autoComplete="off" />
-          <Select label={t('f.gender')} name="gender" value={f.gender} onInput={setP('gender')} options={[['M', t('g.M')], ['F', t('g.F')], ['X', t('g.X')]]} />
+          <Field label={t('f.first_name')} name="first_name" value={f.first_name} onInput={setP('first_name')} error={errs['person']} required autoComplete="off" readOnly={linked} />
+          <Field label={t('f.last_name')} name="last_name" value={f.last_name} onInput={setP('last_name')} required autoComplete="off" readOnly={linked} />
+          <Select label={t('f.gender')} name="gender" value={f.gender} onInput={setP('gender')} options={[['M', t('g.M')], ['F', t('g.F')], ['X', t('g.X')]]} disabled={linked} />
         </div>
-        {found.length > 0 && (
-          <div class="stack"><small class="muted">{t('en.find_hint')}</small>
-            <div class="suggest" id="en-found">{found.map(x => (
-              <button type="button" onClick={() => pick(x)}>{x.last_name} {x.first_name} <span class="muted small">· {x.birth_year ?? '—'} · {x.club ?? ''} {x.nation}</span></button>
-            ))}</div>
-          </div>
-        )}
         <div class="grid3">
-          <Field label={t('f.birth_year')} name="birth_year" type="number" inputMode="numeric" value={f.birth_year} onInput={setP('birth_year')} />
+          <Field label={t('f.birth_year')} name="birth_year" type="number" inputMode="numeric" value={f.birth_year} onInput={setP('birth_year')} readOnly={linked} />
           <Field label={t('f.nation')} name="nation" value={f.nation} onInput={v => setP('nation')(v.toUpperCase())} maxLength={3} />
           <Field label={t('f.member_no')} name="member_no" value={f.member_no} onInput={setP('member_no')} />
         </div>

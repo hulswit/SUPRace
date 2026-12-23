@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.63 ✅ přidání závodníka v registraci s propojením na databázi jako v 0.21, hlavička veřejného profilu jako v 0.21
 - 2.9.62 ✅ rok závodu pro věk, automatická kategorie nové přihlášky
 - 2.9.61 ✅ veřejný seznam závodů od nejnovějších
 - 2.9.60 ✅ Přehled federace v liště jen pro správce (pořadatel a rozhodčí jen Závody)
@@ -109,6 +110,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.63 (23. 12. 2026) – propojení se závodníkem z databáze, hlavička profilu
+
+Zadání: „Změň logiku přidávání nového závodníka v registraci podle staré verze. Myšleno linkování se závodníky z databáze. Zvláštní políčko a po výběru zbytek jen ke čtení a možnost link zrušit.“ a „Ve veřejném profilu závodníka změň hlavičku podle staré verze (větší obrázek, ...)“
+
+- Nová přihláška: políčko *Najít v databázi závodníků* (personSearch s race_id vrací i *už přihlášen* a poslední závod), klávesy šipky/Enter/Esc, poslední řádek *Nikdo z nich – zadat nového*.
+- Po výběru: jméno, příjmení, ročník jen ke čtení, pohlaví zamčené, zelený pruh s *Zrušit výběr*; kategorie z posledního závodu, když sedí věk.
+- Už přihlášený: kliknutí otevře jeho přihlášku místo duplicity.
+- Veřejný profil: pás přes celou šířku v barvě webu, čtvercová fotka 220 px (mobil 132), jméno 46 px, řádky klub · stát · kategorie a sezóna, statistiky v mřížce 2 × 2. Soukromí beze změny.
+- Databáze se nemění.
 
 ## 2.9.62 (23. 12. 2026) – rok závodu, automatická kategorie
 

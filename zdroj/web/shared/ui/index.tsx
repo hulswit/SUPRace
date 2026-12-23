@@ -18,7 +18,7 @@ export function Button({ variant = 'default', size, busy, class: cls, type = 'bu
 /* ---------- Field ---------- */
 type FieldProps = {
   label: string; name: string; value: string; onInput: (v: string) => void; error?: string; hint?: string;
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'date' | 'datetime-local' | 'url'; required?: boolean; autoComplete?: string; inputMode?: HTMLAttributes['inputMode']; maxLength?: number; autoFocus?: boolean; list?: string; placeholder?: string; disabled?: boolean;
+  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'date' | 'datetime-local' | 'url'; required?: boolean; autoComplete?: string; inputMode?: HTMLAttributes['inputMode']; maxLength?: number; autoFocus?: boolean; list?: string; placeholder?: string; disabled?: boolean; readOnly?: boolean;
 };
 export function Field({ label, name, value, onInput, error, hint, type = 'text', ...rest }: FieldProps) {
   const id = 'f-' + name;
@@ -34,12 +34,12 @@ export function Field({ label, name, value, onInput, error, hint, type = 'text',
   );
 }
 
-type SelectProps = { label: string; name: string; value: string; onInput: (v: string) => void; options: [string, string][]; error?: string };
-export function Select({ label, name, value, onInput, options, error }: SelectProps) {
+type SelectProps = { label: string; name: string; value: string; onInput: (v: string) => void; options: [string, string][]; error?: string; disabled?: boolean };
+export function Select({ label, name, value, onInput, options, error, disabled }: SelectProps) {
   return (
     <label class={'field' + (error ? ' bad' : '')} for={'f-' + name}>
       <span>{label}</span>
-      <select id={'f-' + name} name={name} value={value} onInput={e => onInput((e.target as HTMLSelectElement).value)}>
+      <select id={'f-' + name} name={name} value={value} disabled={disabled} onInput={e => onInput((e.target as HTMLSelectElement).value)}>
         {options.map(([v, l]) => <option value={v}>{l}</option>)}
       </select>
       {error && <small class="err">{error}</small>}

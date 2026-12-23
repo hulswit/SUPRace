@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.62**:
+Verze **2.9.63**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -284,7 +284,10 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     - Filtr stavu i *Osvobozeno* a *Cena neurčena*.
     - **Nový závodník se startovným:** po uložení okno *Zaplaceno hotově / QR platba / Později*.
 - **Přidat přihlášku (+ Nový závodník):**
-  - **Osoba:** při psaní jména nabídne osoby z registru (bez kontaktů). Výběrem se údaje doplní, jinak se založí nová osoba.
+  - **Osoba** (od 2.9.63 jako v 0.21): nahoře je zvláštní políčko **Najít v databázi závodníků** (jméno, ročník, klub, členské nebo stálé číslo; šipky, Enter, Esc).
+    Nabídka ukáže ročník, klub, stát a poslední závod; kdo už v závodě je, má štítek *už přihlášen #n* a kliknutím se otevře jeho přihláška.
+    Po výběru jsou jméno, příjmení, ročník a pohlaví **jen ke čtení** (opravuje je správce v Závodníci) a kategorie se převezme z posledního závodu, když sedí věk.
+    **Zrušit výběr** propojení zruší a pole vyprázdní. Poslední řádek nabídky **＋ Nikdo z nich – zadat nového závodníka** založí novou osobu.
   - **Kategorie** (od 2.9.62 jako v 0.21): u nové přihlášky se přidělí sama podle pohlaví a ročníku – do 15 let v roce závodu Děti, jinak Open.
     Ručně ji můžete změnit (pak už ji změna ročníku nepřepíše).
     Stejné jméno, příjmení a ročník se považují za stejnou osobu.
@@ -1000,6 +1003,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.62 na 2.9.63:** **Přidání závodníka v Registraci** jako v 0.21 – zvláštní políčko *Najít v databázi závodníků*, po výběru jsou jméno, ročník a pohlaví jen ke čtení, *Zrušit výběr* propojení zruší; už přihlášeného nabídka označí a otevře jeho přihlášku. **Hlavička veřejného profilu závodníka** jako v 0.21 – pás přes celou šířku, velká fotka, velké jméno a statistiky 2 × 2. **Databáze se nemění.**
 
 **Z verze 2.9.61 na 2.9.62:** **Rok závodu (pro věk)** v údajích závodu (jako v 0.21) – podle něj se počítá věk pro Děti, podkategorie, startovné a štafetu; rok převedený z 0.21 platí. **Nová přihláška** v Registraci dostane kategorii automaticky podle pohlaví a ročníku (Děti / Open), jde ručně změnit. **Databáze se nemění.**
 

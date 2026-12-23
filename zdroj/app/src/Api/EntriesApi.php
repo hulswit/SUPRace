@@ -139,14 +139,22 @@ final class EntriesApi
             ],
             'personSearch' => [
                 'auth' => 'roles:admin,organizer,judge',
-                'args' => ['q' => ['type' => 'string', 'min' => 2, 'max' => 80]],
-                'ret' => '{ id: string; first_name: string; last_name: string; gender: "M" | "F" | "X"; birth_year: number | null; nation: string; club: string | null; member_no: string | null }[]',
+                // 2.9.63 (jako 0.21): s race_id i stav v závodě (už přihlášen), členství a poslední závod pro výběr v kartě nového závodníka
+                'args' => ['q' => ['type' => 'string', 'min' => 2, 'max' => 80], 'race_id' => ['type' => 'ulid', 'opt' => true]],
+                'ret' => '{ id: string; first_name: string; last_name: string; gender: "M" | "F" | "X"; birth_year: number | null; nation: string; club: string | null; member_no: string | null; '
+                    . 'member: boolean; in_race: { id: string; seq: number; off: boolean } | null; last: { race: string; date: string; code: string } | null }[]',
                 'run' => function (array $a) {
                     // bez kontaktů (pohled export) – pořadatel jen vybírá osobu do přihlášky
+                    $rid = isset($a['race_id']) && Auth::canRace($a['race_id']) ? $a['race_id'] : null;
                     $out = [];
                     foreach (Persons::search($a['q'], 15) as $p) {
                         $v = Privacy::view('person', array_intersect_key($p, array_flip(['id', 'first_name', 'last_name', 'gender', 'birth_year', 'nation', 'club', 'member_no'])), 'export');
-                        $out[] = $v + ['member_no' => null];
+                        $in = $rid ? Db::one('SELECT id, seq, status FROM entries WHERE race_id = ? AND person_id = ?', [$rid, $p['id']]) : null;
+                        $last = Db::one("SELECT r.name, r.date_from, c.code FROM entries e JOIN races r ON r.id = e.race_id LEFT JOIN categories c ON c.id = e.category_id
+                            WHERE e.person_id = ? AND e.status <> 'cancelled' AND r.id IS NOT ? ORDER BY r.date_from DESC LIMIT 1", [$p['id'], $rid]);
+                        $out[] = $v + ['member_no' => null] + ['member' => (bool)$p['member'],
+                            'in_race' => $in ? ['id' => $in['id'], 'seq' => (int)$in['seq'], 'off' => $in['status'] === 'cancelled'] : null,
+                            'last' => $last ? ['race' => (string)$last['name'], 'date' => (string)$last['date_from'], 'code' => (string)$last['code']] : null];
                     }
                     return $out;
                 },
