@@ -3,7 +3,7 @@ import { FqCards } from '../shared/fq';
 import { call, type Ret } from '../shared/api';
 import { Flag } from '../shared/flag';
 import { addTexts, lang, t } from '../shared/i18n';
-import { ask, Badge, Button, Check, Field, fieldErrors, toast, toastErr } from '../shared/ui';
+import { ask, Badge, Button, Check, Field, fieldErrors, Sheet, toast, toastErr } from '../shared/ui';
 import { Icon } from './icons';
 import { evName, fmtDate, fmtRange, RaceForm, type Race } from './races';
 import { EntriesTab, EntrySheet, PaymentsTab, moneySum } from './entries';
@@ -44,7 +44,8 @@ addTexts({
   'rs.m_race': 'Závod', 'rs.m_reg': 'Přihlášky a startovné', 'rs.m_results': 'Výsledky', 'rs.m_cup': 'Soutěž klubů', 'rs.m_devices': 'Zařízení a offline', 'rs.m_access': 'Pořadatelé',
   'rs.access_hint': 'Pořadatelé vidí a spravují celý závod včetně kontaktů a plateb.',
   'fv.note': 'Závod vidíte jako správce federace – registraci a výsledky jen ke čtení, bez kontaktů a startovného. Pořadatele přiřadíte v Nastavení, seriály ve Federaci.',
-  'rd.title': 'Smazat závod', 'rd.hint': 'Smaže závod se všemi přihláškami, rozjížďkami, výsledky, PINy a videi. Před smazáním se automaticky vytvoří záloha (Provoz → Zálohy). Záznam změn zůstává.',
+  'rd.title': 'Smazat závod', 'rd.open': 'Smazat závod…', 'rd.back': 'Zpět', 'rd.go': 'Smazat natrvalo', 'rd.lead': 'Smaže se závod {n} včetně přihlášek, rozjížděk, výsledků, PINů, videí a přiřazení pořadatelů. Tuto akci nelze vrátit. Místo smazání můžete závod archivovat.',
+  'rd.hint': 'Před smazáním se automaticky vytvoří záloha (Provoz → Zálohy). Záznam změn zůstává.',
   'rd.type': 'Pro potvrzení opište název „{n}“', 'rd.btn': 'Smazat závod', 'rd.mismatch': 'Název nesouhlasí – opište „{n}“.', 'rd.q': 'Opravdu smazat závod {n}? Vrátit to jde jen obnovením zálohy.', 'rd.done': 'Závod {n} byl smazán.',
   'fv.self': 'Stát se pořadatelem', 'fv.self_q': 'Přiřadit vás jako pořadatele závodu {n}? Uvidíte celý závod včetně kontaktů a plateb a budete ho moci upravovat.',
   'fv.self_done': 'Jste pořadatelem závodu.', 'fv.access_hint': 'Závod upravují jen přiřazení pořadatelé (a PIN časomíry). Pořadatelem může být i správce federace – pak uvidí celý závod.',
@@ -62,7 +63,8 @@ addTexts({
   'rs.m_race': 'Race', 'rs.m_reg': 'Entries and fees', 'rs.m_results': 'Results', 'rs.m_cup': 'Club cup', 'rs.m_devices': 'Devices and offline', 'rs.m_access': 'Organisers',
   'rs.access_hint': 'Organisers see and manage the whole race including contacts and payments.',
   'fv.note': 'You see this race as the federation administrator – registration and results read-only, without contacts and fees. Assign organisers in Settings, series in Federation.',
-  'rd.title': 'Delete race', 'rd.hint': 'Deletes the race with all entries, heats, results, PINs and videos. A backup is created automatically first (Operations → Backups). The change log stays.',
+  'rd.title': 'Delete race', 'rd.open': 'Delete race…', 'rd.back': 'Back', 'rd.go': 'Delete permanently', 'rd.lead': 'The race {n} will be deleted including entries, heats, results, PINs, videos and organiser assignments. This cannot be undone. Instead of deleting you can archive the race.',
+  'rd.hint': 'A backup is created automatically first (Operations → Backups). The change log stays.',
   'rd.type': 'To confirm, type the name “{n}”', 'rd.btn': 'Delete race', 'rd.mismatch': 'The name does not match – type “{n}”.', 'rd.q': 'Really delete the race {n}? It can only be undone by restoring a backup.', 'rd.done': 'Race {n} was deleted.',
   'fv.self': 'Become an organiser', 'fv.self_q': 'Assign yourself as an organiser of {n}? You will see the whole race including contacts and payments and will be able to edit it.',
   'fv.self_done': 'You are an organiser of the race.', 'fv.access_hint': 'Only assigned organisers (and the timing PIN) edit the race. A federation administrator can be an organiser too – then they see the whole race.',
@@ -279,25 +281,35 @@ function RaceSettingsPage({ race, sub, onSaved, setRace }: { race: Race; sub: st
   );
 }
 
-/** 2.9.51: smazání závodu (jako 0.21) – opsat název, před smazáním automatická záloha. */
+/** Smazání závodu (2.9.57 jako 0.21): tlačítko a dialog, ve kterém se opíše název závodu; před smazáním automatická záloha. */
 function RaceDeleteCard({ race }: { race: Race }) {
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const ok = name.trim() === race.name.trim();
+  const close = () => { setOpen(false); setName(''); setErr(''); };
   const del = async () => {
-    if (name.trim() !== race.name.trim()) { setErr(t('rd.mismatch', { n: race.name })); return; }
-    if (!await ask(t('rd.q', { n: race.name }), { danger: true, ok: t('rd.btn') })) return;
+    if (!ok) { setErr(t('rd.mismatch', { n: race.name })); return; }
     setBusy(true);
     try { await call('raceDelete', { race_id: race.id, confirm: name }); toast(t('rd.done', { n: race.name })); location.hash = '#races'; }
     catch (e) { setErr(fieldErrors(e).confirm ?? ''); toastErr(e); } finally { setBusy(false); }
   };
   return (
-    <section class="card stack danger-zone" id="race-delete">
-      <h2 class="display-s">{t('rd.title')}</h2>
-      <p class="small muted" style={{ margin: 0 }}>{t('rd.hint')}</p>
-      <div class="row wrap rd-row"><div class="grow"><Field label={t('rd.type', { n: race.name })} name="confirm_name" value={name} onInput={v => { setName(v); setErr(''); }} error={err} /></div>
-        <Button variant="danger" busy={busy} disabled={!name.trim()} onClick={del} id="race-del">{t('rd.btn')}</Button></div>
-    </section>
+    <div class="row">
+      <Button variant="danger" size="small" onClick={() => setOpen(true)} id="race-del">{t('rd.open')}</Button>
+      {open && <Sheet title={t('rd.title')} onClose={close} actions={<>
+        <Button onClick={close}>{t('rd.back')}</Button>
+        <Button variant="danger" busy={busy} disabled={!ok} onClick={del} id="race-del-go">{t('rd.go')}</Button></>}>
+        <div class="stack" id="race-delete">
+          <p style={{ margin: 0 }}>{t('rd.lead', { n: race.name })}</p>
+          <p class="small muted" style={{ margin: 0 }}>{t('rd.hint')}</p>
+          <form onSubmit={e => { e.preventDefault(); del(); }}>
+            <Field label={t('rd.type', { n: race.name })} name="confirm_name" value={name} onInput={v => { setName(v); setErr(''); }} error={err} autoComplete="off" />
+          </form>
+        </div>
+      </Sheet>}
+    </div>
   );
 }
 

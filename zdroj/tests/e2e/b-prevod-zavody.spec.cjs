@@ -180,13 +180,13 @@ test('nový závod bez pořadatele a smazání závodu (2.9.51)', async ({ page 
   // nový pořadatel → při prvním vstupu se otevře průvodce (2.9.53); počkat na něj, ať přesměrování nepřebije další klepnutí
   await expect(page).toHaveURL(/settings\/wizard$/);
   await page.click('[data-set=race]');
+  // 2.9.57 (jako 0.21): tlačítko → dialog s opsáním názvu, Smazat natrvalo jde až po správném názvu
+  await page.click('#race-del');
   await page.fill('#race-delete [name=confirm_name]', 'Špatně');
-  await page.click('#race-del');
-  await expect(page.locator('#race-delete .err')).toContainText('nesouhlasí');
+  await expect(page.locator('#race-del-go')).toBeDisabled();
   await page.fill('#race-delete [name=confirm_name]', 'Ke smazání 2027');
-  await page.click('#race-del');
-  await expect(page.locator('#ask-ok')).toHaveClass(/danger/);
-  await page.click('#ask-ok');
+  await expect(page.locator('#race-del-go')).toHaveClass(/danger/);
+  await page.click('#race-del-go');
   await expect(page.locator('#races')).toBeVisible();
   await expect(page.locator('#races')).not.toContainText('Ke smazání 2027');
   expect(errs).toEqual([]);

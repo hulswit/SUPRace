@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.56**:
+Verze **2.9.57**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -288,6 +288,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 - **Úprava přihlášky:** klepnutím na řádek. Tamtéž **Odhlásit** (přihláška zůstane jako odhlášená) a **Obnovit**.
 - **Závod → Nastavení** má vnitřní menu:
   - **Závod:** údaje závodu. Disciplínu s přihláškami nejde odebrat.
+    Pod formulářem tlačítko **Smazat závod…** (od 2.9.57 jako v 0.21): dialog, ve kterém se opíše název závodu, a **Smazat natrvalo**
+    (jde až po správném názvu). Před smazáním se udělá záloha, záznam změn zůstává. Smazat může pořadatel závodu nebo správce, ne PIN.
   - **Přihlášky a startovné:** viz Přihlašování a startovné.
   - **Výsledky:** podkategorie a celkové pořadí.
   - **Soutěž klubů:** viz Soutěž klubů.
@@ -990,6 +992,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.56 na 2.9.57:** **Smazání závodu jako v 0.21** – v Nastavení → Závod jen tlačítko *Smazat závod…*, název se opisuje v dialogu (tlačítko *Smazat natrvalo* je aktivní až po správném názvu). **Databáze se nemění.**
 
 **Z verze 2.9.55 na 2.9.56:** **Výchozí zásady zpracování osobních údajů jako v 0.21** (Nastavení → Přihlášky a startovné, i krok Přihlášky v průvodci): šablona s doplněním údajů správce (nová pole IČO, sídlo, telefon, zápis v rejstříku), tlačítka Vložit výchozí zásady a Doplnit údaje správce; s nevyplněnými místy [*** ***] nejde zapnout online přihlašování. Na webu se nadpisy zásad zobrazí tučně. Nový soubor `app/templates/zasady-gdpr.md`. **Databáze se nemění.**
 

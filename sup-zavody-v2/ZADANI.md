@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.57 ✅ smazání závodu jako 0.21 – tlačítko a dialog s opsáním názvu
 - 2.9.56 ✅ výchozí zásady zpracování osobních údajů převzaté z 0.21
 - 2.9.55 ✅ Můj klub – seznam přihlášek sbalený, čtvercové profilové fotky
 - 2.9.54 ✅ účet závodníka na veřejném webu vzhledem jako 0.21 (pás se jménem, záložky, řádky přihlášek)
@@ -103,6 +104,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.57 (23. 12. 2026) – smazání závodu jako 0.21
+
+Zadání: „Mazání závodu předělej podle staré verze – jen tlačítko a potvrzení s nutností zapsat název závodu v dialogu.“
+
+- `web/admin/race.tsx` RaceDeleteCard: místo karty s polem tlačítko *Smazat závod…* (`#race-del`) → Sheet `#race-delete` s textem, polem `confirm_name`, *Zpět* a *Smazat natrvalo* (`#race-del-go`, aktivní až po shodě názvu); bez druhého potvrzení. API beze změny.
+- Otevřené otázky pro zadavatele: kdo smí závod mazat a zakládat (v 0.21 obojí jen správce), instalace pro jeden závod.
 
 ## 2.9.56 (23. 12. 2026) – výchozí zásady GDPR jako 0.21
 
