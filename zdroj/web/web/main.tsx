@@ -1,4 +1,4 @@
-import { homeNat, setHomeNat } from '../shared/home';
+import { setHomeNat } from '../shared/home';
 import { ProfilePage, profUrl } from './profile';
 import { AccountPage } from './account';
 import { ClubLinkPage } from './club';
@@ -59,7 +59,7 @@ function Who({ c, id, club = true }: { c: Ctx; id: string; club?: boolean }) {
   const f = c.follow.includes(id);
   return <span class="who">
     <Bib n={p?.bib ?? null} color={p?.color} />
-    <span class="grow"><span class="nm">{p?.prof && !printMode ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{club && p?.club && <span class="muted small"> · {p.club}</span>}{p?.nat && p.nat !== homeNat.value && <> <Flag code={p.nat} /></>}</span>
+    <span class="grow"><span class="nm">{p?.prof && !printMode ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{club && p?.club && <span class="muted small"> · {p.club}</span>}{p?.nat && <> <Flag code={p.nat} /></>}</span>
     {!printMode && p?.name && <button type="button" class={'star' + (f ? ' on' : '')} aria-pressed={f} title={f ? t('p.unfollow') : t('p.follow')} onClick={() => c.toggle(id)}>{f ? '★' : '☆'}</button>}
   </span>;
 }
@@ -69,7 +69,7 @@ function WhoStack({ c, id }: { c: Ctx; id: string }) {
   const f = c.follow.includes(id);
   return <span class="who wst">
     <Bib n={p?.bib ?? null} color={p?.color} />
-    <span class="grow"><span class="nm">{p?.prof ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{p?.nat && p.nat !== homeNat.value && <> <Flag code={p.nat} /></>}
+    <span class="grow"><span class="nm">{p?.prof ? <a href={profUrl(p.prof)} class="plink">{who(p)}</a> : who(p)}</span>{p?.nat && <> <Flag code={p.nat} /></>}
       {p?.club && <div class="muted small">{p.club}</div>}</span>
     {f && <span class="star on" title={t('p.following')}>★</span>}
   </span>;

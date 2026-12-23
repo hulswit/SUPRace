@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.72 ✅ vlajka i u domácího státu, výraznější výběr v tmavé časomíře
 - 2.9.71 ✅ výchozí státní příslušnost pro závodníky bez státu (nastavitelná, jinak CZE)
 - 2.9.70 ✅ startovní číslo v kartě rozjížďky na střed řádku
 - 2.9.69 ✅ potvrzení rozjížďky v telefonu, foto finiš a video v telefonu, odhlášení a přihlášení účtem v časomíře
@@ -118,6 +119,11 @@ Přehled verzí:
 
 
 
+
+## 2.9.72 (23. 12. 2026) – vlajka i u domácího státu, výběr v tmavé časomíře
+
+- Časomíra: vybrané přepínače (disciplíny, záložky Start/Cíl/Výsledky, režimy, 123/Abc, čipy) mají `background: var(--ink); color: var(--bg)` místo napevno černé – v tmavém motivu se obrátí na bílou, ve světlém beze změny.
+- Výsledky (admin i veřejný web), medailisté, seriály, ranking, výsledky mimo aplikaci a kalendář (admin i veřejný) zobrazují vlajku u každého státu; podmínka `nat !== homeNat` odstraněna. Závodník bez státu má účinný stát výchozí (2.9.71), takže vlajku dostane také.
 
 ## 2.9.71 (23. 12. 2026) – výchozí státní příslušnost
 
