@@ -20,7 +20,7 @@ final class HeatsApi
     public const HEV = '{ id: string; code: string; name: string; name_en: string | null; kind: "heats"; base: ' . self::CFG . '; '
         . 'groups: { key: string; name: string; over: { format?: "A" | "B"; size?: number; fsize?: number; finals?: number; ll?: number; rounds?: number; pick?: string; style?: "fast" | "bal" | "more"; qrounds?: number; max_finals?: number }; n: number; seeded: number; para_run: boolean; unseeded: string[]; cfg: ' . self::CFG . ' & { points: boolean; run: boolean }; plan: ' . self::PLAN . ' | null; fits: boolean; rounds: number; final: boolean; round_done: boolean; can_advance: boolean; touched: boolean; '
         . 'standings: { complete: boolean; rows: { rank: number | null; pos: number | null; entry_id: string; detail: string; status: string; ll: boolean; fin: string; pts: number | null; val: number | null }[] } }[]; '
-        . 'starts: { id: string; grp: string; grp_name: string; type: "heat" | "semi" | "final" | "pts" | "run"; round: number; heat: number; name: string; at: number | null; timed: boolean; ce: number | null; done: boolean; touched: boolean; seq: number; time: string; para: boolean; conf: "" | "ok" | "wait"; '
+        . 'starts: { id: string; grp: string; grp_name: string; type: "heat" | "semi" | "final" | "pts" | "run"; round: number; heat: number; name: string; at: number | null; timed: boolean; ce: number | null; done: boolean; touched: boolean; seq: number; time: string; para: boolean; conf: "" | "ok" | "wait"; hold: string; hold_note: string; '
         . 'rows: { id: string; pos: number; place: number | null; time: number | null; status: "" | "DNS" | "DNF" | "DSQ"; mk: string; ll: boolean }[] }[]; '
         . 'entrants: Record<string, { id: string; bib: number | null; first: string; last: string; club: string | null; color: string; cancelled: boolean }> }';
     public const SCHED = 'items: { uid: string; code: string; grp: string; grp_name: string; round: number; heat: number; type: string; name: string; planned: boolean; start_id: string | null; n: number | null; started: boolean; done: boolean; live: boolean; seq: number; time: string; end: string; dur: number; laps: number; kind: string; phase: string; pause: boolean; warn: string; bad: boolean; rest: number | null }[]; '
@@ -53,7 +53,10 @@ final class HeatsApi
         $out = [];
         foreach ($P as [$ev, $p]) {
             $starts = $p['starts'];
-            $cf = Confirm::on($race, $settings ?? (json_decode((string)$race['settings'], true) ?: [])) ? Confirm::heats($ev)['state'] : [];
+            $set = $settings ?? (json_decode((string)$race['settings'], true) ?: []);
+            $on = Confirm::on($race, $set);
+            $cf = $on ? Confirm::heats($ev, Confirm::strict($set))['state'] : [];
+            $hold = $on ? Confirm::holds($ev) : [];   // 2.9.68: důvod „K potvrzení“ od časoměřiče
             // 2.9.48: para jízdy para závodu mimo harmonogram – vlastní číslování 1, 2, 3… v disciplíně (kolo, jízda)
             $paraG = [];
             foreach ($p['groups'] as $g) if (!empty($g['para_run'])) $paraG[$g['key']] = true;
@@ -65,6 +68,8 @@ final class HeatsApi
                 $st['para'] = isset($pn[$st['id']]);
                 [$st['seq'], $st['time']] = $st['para'] ? [$pn[$st['id']], ''] : ($pos[$st['id']] ?? [$st['seq'] + 1000, '']);
                 $st['conf'] = $cf[$st['id']] ?? '';
+                $st['hold'] = ($st['conf'] === 'wait' ? ($hold[$st['id']][0] ?? '') : '');
+                $st['hold_note'] = ($st['conf'] === 'wait' ? ($hold[$st['id']][1] ?? '') : '');
             }
             unset($st);
             usort($starts, fn($a, $b) => [$a['para'], $a['seq']] <=> [$b['para'], $b['seq']]);

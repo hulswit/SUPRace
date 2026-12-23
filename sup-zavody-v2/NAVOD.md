@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.67**:
+Verze **2.9.68**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -566,7 +566,9 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
 - **START ROZJÍŽĎKY** (když se měří časy) → do 10 s klepnout na velké **START** (siréna). **Zrušit start** ho zruší.
 - **Seznam závodníků:** klepejte v pořadí dojezdu (opětovné klepnutí pořadí zruší, čas od startu se vezme z okamžiku klepnutí),
   tlačítko stavu přepíná DNS → DNF → DSQ. Nahoře „Dojezd: 5 → 3 → …“, klepnutí do 1 s po sobě označí **těsný dojezd**.
-- **Zpět**, **Vymazat**, **ULOŽIT VÝSLEDKY** – uloží celou rozjížďku a přejde na další jízdu. Bez signálu se uložení odešle samo (⏳).
+- **Zpět**, **Vymazat**, **Uložit** – uloží celou rozjížďku (výsledek platí hned) a přejde na další jízdu. **⚠ K potvrzení** (od 2.9.68) uloží
+  výsledek s důvodem (těsný dojezd – předvybrán při těsném dojezdu, protest, jiné) a poznámkou; čeká na potvrzení pořadatelem. Bez signálu se
+  uložení odešle samo (⏳).
 - **Čas bez čísla** (od 2.8.10, rozjížďky s měřením času a para jízdy): když číslo nestihnete přečíst, klepněte po startu na
   **⏱ Čas bez čísla** v okamžiku dojezdu. V řádku *Dojezd* se objeví štítek **? 0:52.3**, který **drží místo v pořadí** (kdo dojede
   po něm, je o místo níž). Číslo přiřadíte později: klepněte na štítek a pak na závodníka – převezme místo i čas. Ve výběru jde čas
@@ -793,10 +795,18 @@ Vše je v **Závod → Výsledky** (od 2.7.0 přepínač disciplín, Celkově, M
   - **Long distance:** vyberte vlnu. Když neodstartovala v časomíře, zadejte čas startu z papíru (hh:mm:ss, dnešek). Do pole **Dojezd** čísla
     s časem na trati (`31 1:02:15 14 1:03:40`) – zapíšou se hned. V řádku jde opravit čas, penalizaci v sekundách a stav (DNF → DNS → DSQ).
     Dojezdy z časomíry potvrdíte u závodníka (**⚠ Potvrdit**) nebo všechny najednou (**Potvrdit vše z časomíry**).
-  - **Na veřejném webu** (web závodu, tabule) jsou výsledky z časomíry až po potvrzení – do té doby je vidět poslední potvrzený stav
-    (závodník na trati, rozjížďka bez výsledku). Zápis v administraci je potvrzený sám. Potvrzovat smí jen přihlášený pořadatel, ne PIN časomíry.
-    Vypnout jde v **Nastavení → Výsledky → Výsledky z časomíry zveřejnit až po potvrzení**. Proběhlé a archivované závody se zveřejňují celé.
-    Štafeta se nepotvrzuje.
+  - **Potvrzování jen na žádost (od 2.9.68):** časoměřič v telefonu ukládá rozjížďku tlačítkem **Uložit** – výsledek platí hned a je hned
+    na veřejném webu. Tlačítkem **⚠ K potvrzení** (důvod *těsný dojezd* / *protest* / *jiné* a nepovinná poznámka) výsledek uloží, ale čeká na
+    potvrzení pořadatelem. Long distance z telefonu platí hned. Rozjížďka k potvrzení je v administraci výrazná: oranžový rámeček a důvod
+    na kartě v Rozjížďkách (Po kategoriích i Podle harmonogramu) s tlačítkem **✓ Potvrdit** přímo na kartě, lišta nahoře
+    *Čeká na potvrzení: N* s odkazy na rozjížďky, počet u **Výsledků** v levém menu a důvod s poznámkou v Zápisu výsledků. Pořadateli přijde
+    upozornění (Den závodu). Potvrzovat smí jen přihlášený pořadatel nebo PIN pro správu závodu, ne PIN časomíry.
+  - **Na veřejném webu** je rozjížďka k potvrzení vidět jako *neoficiální dojezd*: oranžový rámeček, *Čeká na potvrzení · důvod* a pořadí
+    s otazníkem (*1?*, *2?*); poznámka časoměřiče veřejná není. Na tabuli je do potvrzení poslední potvrzený stav. Zápis v administraci je
+    potvrzený sám. Kdo chce potvrzovat všechno jako dřív, zapne **Nastavení → Výsledky → Všechny výsledky z časomíry vždy potvrzovat** – pak
+    jsou výsledky z časomíry (i long distance) veřejně až po potvrzení. Proběhlé a archivované závody se zveřejňují celé. Štafeta se nepotvrzuje.
+  - **Karty rozjížděk na veřejném webu** rozlišují tři stavy: před dojezdem **startovní dráhy** (čárkovaný rámeček *D1*, *D2*…), neoficiální
+    dojezd (*1?* oranžově) a **pořadí v cíli** (*1.*, *2.*, *3.* zlatě, stříbrně, bronzově).
 
 - **Veřejný web závodu** `zavod.php?z=<zkratka>` (odkaz dejte na web klubu nebo do propozic):
   - záložky Přihlášení, Rozjížďky (podle harmonogramu, další jízda orámovaná), Long distance živě a Výsledky (KONEČNÉ / PRŮBĚŽNÉ);
@@ -1035,6 +1045,12 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.67 na 2.9.68:** **Potvrzování výsledků z časomíry jen na žádost:** v telefonu **Uložit** (platí hned) a **⚠ K potvrzení**
+(těsný dojezd / protest / jiné). Rozjížďky k potvrzení jsou v administraci výrazné (rámeček, důvod, **✓ Potvrdit** na kartě, lišta nahoře, počet
+u Výsledků). Veřejný web odlišuje startovní dráhy (*D1*), neoficiální dojezd (*1?*) a pořadí v cíli (*1.* barevně). Kdo chce potvrzovat vše jako
+dřív, zapne *Nastavení → Výsledky → Všechny výsledky z časomíry vždy potvrzovat* (dosavadní nastavení se nepřebírá). **Časomíru v telefonech
+obnovte.** **Databáze se nemění.**
 
 **Z verze 2.9.66 na 2.9.67:** **Rozjížďky v administraci se obnovují samy** (zápisy z telefonů do pár sekund, ukazatel *živě*, zvýraznění právě dojeté rozjížďky; i Harmonogram a Výsledky → Zápis) a **pamatují si pohled** Po kategoriích / Podle harmonogramu; v harmonogramu volba **📍 Sledovat aktuální**. Rozepsaný zápis výsledků se nepřepíše, souběžný zápis téže rozjížďky okno ohlásí. **Databáze se nemění.**
 

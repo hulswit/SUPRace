@@ -125,7 +125,7 @@ return [
         // rozjížďka 1: start z časomíry a výsledek; rozjížďka 2 později jen zapsaná v administraci (bez startu)
         Kernel::call('timingPush', ['race_id' => $r['id'], 'device' => $dev, 'events' => [['id' => Ulid::new(), 'event_id' => $ev['S'], 'type' => 'hstart', 'start_id' => $a['id'], 'at_raw' => $now - 600000], $res($a, $now - 300000)]]);
         Kernel::call('timingPush', ['race_id' => $r['id'], 'device' => $dev, 'events' => [$res($b, $now - 60000)]]);
-        Kernel::call('resultsCfgSave', ['race_id' => $r['id'], 'sub_min' => 3, 'sub_nested' => true, 'confirm' => false, 'overall' => ['on' => false, 'discs' => [], 'points' => '', 'weights' => ['S' => 1, 'T' => 2, 'L' => 3]]]);
+        Kernel::call('resultsCfgSave', ['race_id' => $r['id'], 'sub_min' => 3, 'sub_nested' => true, 'confirm_all' => false, 'overall' => ['on' => false, 'discs' => [], 'points' => '', 'weights' => ['S' => 1, 'T' => 2, 'L' => 3]]]);
         $slug = Db::val('SELECT slug FROM races WHERE id = ?', [$r['id']]);
         $pub = Kernel::call('publicRace', ['slug' => $slug]);
         $st = array_column($pub['heats'][0]['starts'], null, 'id');

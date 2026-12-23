@@ -40,6 +40,8 @@ test('příprava: závod s long distance, měření, výsledky v administraci a 
   const people = [['Alena', 'F', 'Open – Ženy', 1, true], ['Běla', 'F', 'Open – Ženy', 2, false], ['Cyril', 'M', 'Open – Muži', 3, true]];
   for (const [n, g, c, bib, pub] of people)
     await api(page, 'entrySave', { race_id: raceId, person: { first_name: n, last_name: 'Webová', gender: g, birth_year: 1980, email: `w${bib}@example.cz` }, category_id: cat[c], events: ['L'], bib, consent_publish: pub });
+  // 2.9.68: výchozí je výsledek z časomíry platný hned – tady pořadatel chce potvrzovat vše
+  await api(page, 'resultsCfgSave', { race_id: raceId, sub_min: 3, sub_nested: true, confirm_all: true, overall: { on: false, discs: [], points: '', weights: { S: 1, T: 2, L: 3 } } });
   const t0 = Date.now() - 3600000;
   const push = list => api(page, 'timingPush', { race_id: raceId, device: { id: '01JDEVWEB00000000000000000', name: 'E2E' },
     events: list.map(x => ({ id: ulid(), event_id: ev, offset: 0, data: {}, ...x })) });

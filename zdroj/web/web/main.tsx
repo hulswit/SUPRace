@@ -133,15 +133,30 @@ function Entries({ c }: { c: Ctx }) {
     </table></div></div>;
 }
 
+/** 2.9.68: číslo v řádku rozjížďky – před dojezdem startovní dráha (čárkovaný rámeček „D1“), neoficiální dojezd čekající na potvrzení
+ * („1?“ v oranžovém rámečku), oficiální pořadí (1.–3. barevně). Dráha a pořadí tak vypadají jinak. */
+function Plc({ s, r }: { s: Start; r: { pos: number; place: number | null; status: string } }) {
+  if (s.done) return r.status ? <span class="plc st">{status(r.status)}</span> : <span class={'plc fin' + (r.place && r.place <= 3 ? ' p' + r.place : '')}>{r.place}.</span>;
+  if (s.wait && s.prov?.length) return r.status ? <span class="plc st prov">{status(r.status)}</span> : <span class="plc prov" title={t('p.prov_t')}>{r.place ?? ''}?</span>;
+  return <span class="plc lane" title={t('p.lane_t', { n: r.pos })}>{t('p.lane_n', { n: r.pos })}</span>;
+}
+/** Řádky karty: oficiální výsledek, neoficiální dojezd (čeká na potvrzení), jinak dráhy. */
+function heatRows(s: Start) {
+  if (s.done) return [...s.rows].sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || (a.place ?? 99) - (b.place ?? 99));
+  if (s.wait && s.prov?.length) return [...s.prov].map(p => ({ ...p, mk: null as string | null, ll: false })).sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || (a.place ?? 99) - (b.place ?? 99));
+  return s.rows;
+}
+const waitText = (s: Start) => t('p.wait') + (s.hold ? ' · ' + t('p.hold_' + s.hold) : '');
+
 function StartCard({ c, s, cls = '' }: { c: Ctx; s: Start & { ev?: string }; cls?: string }) {
-  const rows = s.done ? [...s.rows].sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || a.pos - b.pos) : s.rows;
+  const rows = heatRows(s);
   return (
-    <div class={'start ' + cls}>
+    <div class={'start ' + cls + (!s.done && s.wait ? ' waiting' : '')}>
       <div class="row shead">{s.time && <strong>{s.time}</strong>}<span class="grow">{s.grp_name} · {s.name}</span>
-        {s.done ? <span class="rflag fin">{t('p.done')}</span> : s.wait ? <span class="rflag prov" title={t('p.wait_t')}>{t('p.wait')}</span> : s.at !== null ? <span class="rflag live">{t('p.water')}</span> : null}</div>
+        {s.done ? <span class="rflag fin">{t('p.done')}</span> : s.wait ? <span class="rflag prov" title={t('p.wait_t')}>{waitText(s)}</span> : s.at !== null ? <span class="rflag live">{t('p.water')}</span> : null}</div>
       <ol class="plain">{rows.map(r => <li class={'line' + (c.follow.includes(r.id) ? ' followed' : '') + (match(c, r.id) ? '' : ' dim')}>
-        <span class="num lane">{s.done ? (r.place !== null ? r.place + '.' : r.status) : r.pos}</span><Who c={c} id={r.id} club={false} />
-        {s.done && <span class="muted small">{r.time !== null ? fmt(r.time, true) : ''}{r.mk && ' ' + r.mk}{r.ll && ' LL'}</span>}</li>)}</ol>
+        <Plc s={s} r={r} /><Who c={c} id={r.id} club={false} />
+        {(s.done || s.wait) && <span class="muted small">{r.time !== null ? fmt(r.time, true) : ''}{r.mk && ' ' + r.mk}{r.ll && ' LL'}</span>}</li>)}</ol>
     </div>
   );
 }
@@ -158,16 +173,18 @@ function HeatCard({ c, s, next, mobile }: { c: Ctx; s: HStart; next: boolean; mo
   const mine = !!c.q && s.rows.some(r => match(c, r.id));
   const [open, setOpen] = useState<boolean | null>(null);
   const isOpen = !mobile || (open ?? (next || mine));
-  const rows = s.done ? [...s.rows].sort((a, b) => (a.status ? 1 : 0) - (b.status ? 1 : 0) || (a.place ?? 99) - (b.place ?? 99)) : s.rows;
-  return <div class={'hc' + (s.done ? ' done' : '') + (next ? ' next' : '') + (s.planned ? ' planned' : '') + (isOpen ? ' open' : '')} data-seq={s.seq}>
+  const rows = heatRows(s);
+  const lanes = !s.done && !(s.wait && s.prov?.length) && !s.planned && rows.length > 0;
+  return <div class={'hc' + (s.done ? ' done' : '') + (!s.done && s.wait ? ' waiting' : '') + (next ? ' next' : '') + (s.planned ? ' planned' : '') + (isOpen ? ' open' : '')} data-seq={s.seq}>
     <button type="button" class="hc-h" onClick={() => mobile && setOpen(!isOpen)} aria-expanded={isOpen}>
       <b>{s.seq ? (s.para ? '#P' : '#') + s.seq + ' · ' : ''}{s.name}</b><span class="muted small">{s.grp_name}</span><span class="grow" />
       {s.time && <span class="small">{s.time}</span>}{next && <span class="badge good">{t('p.next')}</span>}
-      {!s.done && s.wait && <span class="rflag prov hc-wait" title={t('p.wait_t')}>{t('p.wait')}</span>}{!s.done && !s.wait && s.at !== null && <span class="rflag live">{t('p.water')}</span>}{s.done && <span class="badge off">{t('ph.done')}</span>}{s.planned && <span class="badge off">{t('ph.planned')}</span>}
+      {!s.done && s.wait && <span class="rflag prov hc-wait" title={t('p.wait_t')}>{waitText(s)}</span>}{!s.done && !s.wait && s.at !== null && <span class="rflag live">{t('p.water')}</span>}{s.done && <span class="badge off">{t('ph.done')}</span>}{s.planned && <span class="badge off">{t('ph.planned')}</span>}
     </button>
-    {isOpen && rows.length > 0 && <table class="hc-t"><tbody>{rows.map(r => <tr class={(c.follow.includes(r.id) ? 'followed ' : '') + (mine && match(c, r.id) ? 'hit' : '')}>
-      <td class="num"><b>{s.done ? (r.status ? '' : r.place + '.') : r.pos}</b></td><td><WhoStack c={c} id={r.id} /></td>
-      <td class="small nowrap num">{r.status ? <span class="badge">{status(r.status)}</span> : r.time !== null ? fmt(r.time, true) : ''}<Mk mk={r.mk} ll={r.ll} /></td></tr>)}</tbody></table>}
+    {isOpen && rows.length > 0 && <div class={'hc-cap small muted' + (s.done ? '' : s.wait ? ' prov' : '')}>{s.done ? t('p.cap_done') : s.wait ? t('p.cap_prov') : t('p.cap_lanes')}</div>}
+    {isOpen && rows.length > 0 && <table class={'hc-t' + (lanes ? ' lanes' : '') + (!s.done && s.wait ? ' prov' : '')}><tbody>{rows.map(r => <tr class={(c.follow.includes(r.id) ? 'followed ' : '') + (mine && match(c, r.id) ? 'hit' : '')}>
+      <td class="num"><Plc s={s} r={r} /></td><td><WhoStack c={c} id={r.id} /></td>
+      <td class="small nowrap num">{r.status && s.done ? '' : r.time !== null && (s.done || s.wait) ? fmt(r.time, true) : ''}<Mk mk={r.mk} ll={r.ll} /></td></tr>)}</tbody></table>}
   </div>;
 }
 
@@ -176,7 +193,7 @@ function Heats({ c, code, setCode, mobile }: { c: Ctx; code: string; setCode: (v
   const [mode, setMode] = useState(() => { try { return localStorage.getItem('sup2-hmode') || 'group'; } catch { return 'group'; } });
   const [follow, setFollowCur] = useState(() => { try { return localStorage.getItem('sup2-follow-cur') === '1'; } catch { return false; } });
   const h = list.find(x => x.code === code) ?? list[0];
-  const all: HStart[] = h ? [...h.starts, ...h.planned.map(p => ({ id: 'p' + p.seq, seq: p.seq, time: p.time, grp_name: p.grp_name, name: p.name, type: '', round: 0, heat: 0, done: false, wait: false, para: false, at: null, last: null, rows: [], planned: true }))].sort((a, b) => Number(a.para) - Number(b.para) || a.seq - b.seq) : [];
+  const all: HStart[] = h ? [...h.starts, ...h.planned.map(p => ({ id: 'p' + p.seq, seq: p.seq, time: p.time, grp_name: p.grp_name, name: p.name, type: '', round: 0, heat: 0, done: false, wait: false, hold: '', prov: [], para: false, at: null, last: null, rows: [], planned: true }))].sort((a, b) => Number(a.para) - Number(b.para) || a.seq - b.seq) : [];
   const next = all.find(s => !s.done && !s.wait && !s.para && !s.planned && s.at === null) ?? all.find(s => !s.done && !s.wait && !s.para && !s.planned);
   // 📍 Sledovat aktuální: posune stránku na rozjížďku na řadě (po zapnutí, při změně dat a disciplíny)
   useEffect(() => { if (follow) setTimeout(() => document.querySelector('.hc.next')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); }, [follow, next?.id, h?.code, mode]);

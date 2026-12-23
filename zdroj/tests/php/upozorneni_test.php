@@ -183,7 +183,7 @@ return [
         T::eq('Nový závod: Nový závod', nt_list('racer', $acc)['new_race'] ?? '');
         // konečné výsledky (long distance dojetý) – každému jeho umístění, jen jednou
         Db::update('races', ['date_from' => date('Y-m-d'), 'status' => 'live'], 'id = ?', [$r['id']]);
-        Kernel::call('resultsCfgSave', ['race_id' => $r['id'], 'sub_min' => 3, 'sub_nested' => true, 'confirm' => false, 'overall' => ['on' => false, 'discs' => [], 'points' => '', 'weights' => ['S' => 1, 'T' => 2, 'L' => 3]]]);
+        Kernel::call('resultsCfgSave', ['race_id' => $r['id'], 'sub_min' => 3, 'sub_nested' => true, 'confirm_all' => false, 'overall' => ['on' => false, 'discs' => [], 'points' => '', 'weights' => ['S' => 1, 'T' => 2, 'L' => 3]]]);
         $ev = array_column($r['events'], 'id', 'code')['L'];
         $t0 = (int)floor(microtime(true) * 1000) - 3600000;
         $dev = ['id' => '01JDEVN0T00000000000000000', 'name' => 'T'];

@@ -18,6 +18,7 @@ return [
         NotifyRace::$now = (int)strtotime(date('Y-m-d') . ' 06:00:00');   // před harmonogramem – „za chvíli“ jen podle fronty jízd
         $admin = (string)Db::val("SELECT id FROM users WHERE email = 'admin@example.cz'");
         $r = Kernel::call('raceCreate', ['name' => 'Den závodu', 'date_from' => date('Y-m-d'), 'status' => 'live', 'events' => ['S', 'L']]);
+        Db::exec("UPDATE races SET settings = json_patch(settings, '{\"results\":{\"confirm_all\":true}}') WHERE id = ?", [$r['id']]);   // 2.9.68: přísný režim (vše potvrzovat)
         $rid = $r['id'];
         $cat = array_column($r['categories'], 'id', 'name');
         $ev = array_column($r['events'], 'id', 'code');

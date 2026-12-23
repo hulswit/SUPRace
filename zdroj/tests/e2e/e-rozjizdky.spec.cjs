@@ -261,7 +261,7 @@ test('jednotný zápis výsledků: čísla z listu, potvrzení časomíry, long 
   // druhá rozjížďka přijde z „časomíry“ (jiné zařízení) → čeká na potvrzení
   const s2 = hs.starts[1];
   await api(page, 'timingPush', { race_id: race.id, device: { id: '01JDEVZAP00000000000000000', name: 'Telefon' }, events: [{ id: '01J' + Array.from({ length: 23 }, () => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Math.floor(Math.random() * 32)]).join(''), event_id: ev.S, type: 'result', start_id: s2.id, at_raw: Date.now(), offset: 0,
-    data: { rows: s2.rows.map((r, i) => ({ id: r.id, place: i + 1, time: null, status: '' })) } }] });
+    data: { rows: s2.rows.map((r, i) => ({ id: r.id, place: i + 1, time: null, status: '' })), hold: 'close', note: 'fotofiniš' } }] });   // 2.9.68: „K potvrzení“
   await page.goto(`./administrace#race/${race.id}/results/zapis`);
   await expect(page.locator('#ze-heat')).toBeVisible();
   const bibs = await page.locator('#ze-rows tr').evaluateAll(trs => trs.map(t => t.getAttribute('data-bib')));
@@ -276,6 +276,7 @@ test('jednotný zápis výsledků: čísla z listu, potvrzení časomíry, long 
   await page.click('#ze-save');
   // další jízda = rozjížďka z časomíry k potvrzení
   await expect(page.locator('#ze-fromtiming')).toBeVisible();
+  await expect(page.locator('#ze-fromtiming')).toContainText('těsný dojezd – fotofiniš');
   await expect(page.locator('#ze-save')).toContainText('Potvrdit');
   await page.click('#ze-save');
   await expect(page.getByTestId('toast')).toContainText('Potvrzeno');
@@ -372,5 +373,50 @@ test('formát jako 0.21: pravidla pro všechny, karty kategorií, schéma kol, z
   await page.click('#sc-save');
   await page.getByRole('button', { name: 'Zavřít' }).last().click();
   await expect(men.locator('.planviz')).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
+test('2.9.68: výsledek z telefonu platí hned, „K potvrzení“ výrazně v administraci; veřejně dráhy × neoficiální × pořadí', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  const today = new Date().toISOString().slice(0, 10);
+  const race = await api(page, 'raceCreate', { name: 'Potvrzení e2e', date_from: today, status: 'live', events: ['S'] });
+  const cat = Object.fromEntries(race.categories.map(c => [c.name, c.id]));
+  const ev = Object.fromEntries(race.events.map(e => [e.code, e.id]));
+  for (let i = 1; i <= 6; i++) await api(page, 'entrySave', { race_id: race.id, person: { first_name: 'P' + i, last_name: 'Potvrzová', gender: 'M' }, category_id: cat['Open – Muži'], events: ['S'], bib: 60 + i, seed: i, consent_publish: true });
+  await api(page, 'heatsFormatSave', { race_id: race.id, event_id: ev.S, base: { format: 'A', size: 2, fsize: 0, finals: 0, ll: 0, timed: false, style: 'bal', rounds: 3, para_runs: 3, min_races: 1, qrounds: 0, max_finals: 3 }, groups: [] });
+  await api(page, 'heatsSeed', { race_id: race.id, event_id: ev.S });
+  const hs = (await api(page, 'heatsState', { race_id: race.id })).heats[0];
+  const [s1, s2] = hs.starts;
+  const rid = () => '01J' + Array.from({ length: 23 }, () => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Math.floor(Math.random() * 32)]).join('');
+  const phone = (s, data) => api(page, 'timingPush', { race_id: race.id, device: { id: '01JDEVP0T00000000000000000', name: 'Telefon' },
+    events: [{ id: rid(), event_id: ev.S, type: 'result', start_id: s.id, at_raw: Date.now(), offset: 0, data: { rows: s.rows.map((r, i) => ({ id: r.id, place: i + 1, time: null, status: '' })), ...data } }] });
+  await phone(s1, {});                                   // Uložit → platí hned
+  await phone(s2, { hold: 'protest', note: 'dráha 2' });  // K potvrzení
+  const st = (await api(page, 'heatsState', { race_id: race.id })).heats[0].starts;
+  expect(st[0].conf).toBe('ok');
+  expect(st[1].conf).toBe('wait');
+  expect(st[1].hold).toBe('protest');
+  // veřejně: 1. rozjížďka pořadí, 2. neoficiální „1?“ s důvodem, 3. startovní dráhy
+  await page.goto(`./zavod.php?z=${race.slug}&tab=heats`);
+  const cards = page.locator('.hc');
+  await expect(cards.nth(0).locator('.plc.fin.p1')).toHaveText('1.');
+  await expect(cards.nth(1)).toHaveClass(/waiting/);
+  await expect(cards.nth(1)).toContainText('protest');
+  await expect(cards.nth(1).locator('.plc.prov').first()).toHaveText('1?');
+  await expect(cards.nth(1)).not.toContainText('dráha 2');   // poznámka časoměřiče není veřejná
+  await expect(cards.nth(2).locator('.plc.lane').first()).toHaveText('D1');
+  await expect(cards.nth(2).locator('.hc-cap')).toHaveText('Startovní dráhy');
+  // administrace: výrazná karta, lišta nahoře, počet u Výsledků, Potvrdit přímo na kartě
+  await page.goto(`./administrace#race/${race.id}/sprint`);
+  await expect(page.locator('[data-nav=results]')).toContainText('1');
+  await expect(page.locator('#hz-waitbar')).toContainText('Čeká na potvrzení: 1');
+  const w = page.locator(`[data-wait="${s2.name}"]`);
+  await expect(w).toContainText('protest – dráha 2');
+  await page.click(`[data-confirm="${s2.name}"]`);
+  await expect(page.getByTestId('toast')).toContainText('Výsledek potvrzen');
+  await expect(page.locator('#hz-waitbar')).toHaveCount(0);
+  await expect(w).toHaveCount(0);
+  expect((await api(page, 'heatsState', { race_id: race.id })).heats[0].starts[1].conf).toBe('ok');
   expect(errs).toEqual([]);
 });

@@ -177,7 +177,7 @@ test('externí kamera: nahrání videa, srovnání podle dojezdu, 🎬 ve veřej
   const ev = race.events.find(e => e.code === 'L').id;
   for (const [n, bib, pub] of [['Alena', 1, true], ['Cyril', 3, false]])
     await api(page, 'entrySave', { race_id: race.id, person: { first_name: n, last_name: 'Kamerová', gender: 'F' }, category_id: cat['Open – Ženy'], events: ['L'], bib, consent_publish: pub });
-  await api(page, 'resultsCfgSave', { race_id: race.id, sub_min: 3, sub_nested: true, confirm: false, overall: { on: false, discs: [], points: '', weights: { S: 1, T: 2, L: 3 } } });
+  await api(page, 'resultsCfgSave', { race_id: race.id, sub_min: 3, sub_nested: true, confirm_all: false, overall: { on: false, discs: [], points: '', weights: { S: 1, T: 2, L: 3 } } });
   const now = Date.now();
   const push = list => api(page, 'timingPush', { race_id: race.id, device: { id: '01JDEVKAM00000000000000000', name: 'E2E' }, events: list.map(x => ({ id: ulid(), event_id: ev, offset: 0, data: {}, ...x })) });
   await push([{ type: 'start', data: { wave: 1 }, at_raw: now - 1800000 }]);

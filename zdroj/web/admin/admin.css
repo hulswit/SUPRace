@@ -687,3 +687,8 @@ input.w-num { width: 7em; }
 .hz-heat.flash { animation: hzflash 4s ease-out; }
 @keyframes hzflash { 0%, 30% { box-shadow: 0 0 0 3px var(--hl); background: color-mix(in srgb, var(--hl) 22%, transparent); } 100% { box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .livebadge .dot, .hz-heat.flash { animation: none; } }
+/* 2.9.68: rozjížďka čekající na potvrzení – výrazně */
+.hz-heat.waitc { box-shadow: 0 0 0 3px var(--warn, #b45309); }
+.hz-waittag { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -2px 0 6px; padding: 6px 8px; background: var(--warn-soft, #fdf0dc); color: var(--warn, #b45309); font-weight: 700; font-size: 13px; }
+.hz-waitbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hz-waitbar .hz-waitlink { margin-right: 12px; white-space: nowrap; }

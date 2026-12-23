@@ -210,7 +210,7 @@ final class TimingApi
             if ($ev['kind'] === 'relay' && !Db::val('SELECT 1 FROM teams WHERE event_id = ?', [$ev['id']])) continue;
             $p = Ld::project($race, $ev, $settings);
             // 2.8.17: potvrzení výsledků z časomíry (jen long distance, ne štafeta)
-            $cf = $ev['kind'] === 'wave' && \Sup\Domain\Confirm::on($race, $settings) ? \Sup\Domain\Confirm::ld($ev, $p['outcome'])['state'] : [];
+            $cf = $ev['kind'] === 'wave' && \Sup\Domain\Confirm::on($race, $settings) ? \Sup\Domain\Confirm::ld($ev, $p['outcome'], \Sup\Domain\Confirm::strict($settings))['state'] : [];
             foreach ($p['rows'] as &$r) $r['conf'] = $cf[$r['id']] ?? '';
             unset($r, $p['outcome']);
             $evs[] = ['id' => $ev['id'], 'code' => $ev['code'], 'name' => $ev['name'], 'name_en' => $ev['name_en'], 'kind' => $ev['kind']] + $p;
@@ -295,7 +295,8 @@ final class TimingApi
             'result' => is_array($d['rows'] ?? null) && count($d['rows']) <= 60 && !array_filter($d['rows'], fn($r) => !is_array($r) || !Ulid::valid($r['id'] ?? null)
                 || !(($r['place'] ?? null) === null || (is_int($r['place']) && $r['place'] >= 1 && $r['place'] <= 60))
                 || !(($r['time'] ?? null) === null || (is_int($r['time']) && $r['time'] >= 0 && $r['time'] < 86400000))
-                || !in_array($r['status'] ?? '', ['', ...Heats::STATUSES], true)),
+                || !in_array($r['status'] ?? '', ['', ...Heats::STATUSES], true))
+                && (($d['hold'] ?? '') === '' || in_array($d['hold'], \Sup\Domain\Confirm::HOLD, true)) && mb_strlen((string)($d['note'] ?? '')) <= 200,
             default => false,
         };
         return $ok ? null : I18n::t('timing.bad_data');

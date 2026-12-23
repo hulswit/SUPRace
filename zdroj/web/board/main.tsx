@@ -113,7 +113,7 @@ function Rotation({ d, code, ld, sec, tick }: { d: Pub; code: string; ld: boolea
 type HS = Start & { planned?: boolean };
 function HeatsBoard({ d, code, sec, tick }: { d: Pub; code: string; sec: number; tick: number }) {
   const h = d.heats.find(x => x.code === code);
-  const all: HS[] = h ? [...h.starts, ...h.planned.map(p => ({ id: 'p' + p.seq, seq: p.seq, time: p.time, grp_name: p.grp_name, name: p.name, type: '', round: 0, heat: 0, done: false, wait: false, para: false, at: null, last: null, rows: [], planned: true }))].sort((a, b) => a.seq - b.seq) : [];
+  const all: HS[] = h ? [...h.starts, ...h.planned.map(p => ({ id: 'p' + p.seq, seq: p.seq, time: p.time, grp_name: p.grp_name, name: p.name, type: '', round: 0, heat: 0, done: false, wait: false, hold: '', prov: [], para: false, at: null, last: null, rows: [], planned: true }))].sort((a, b) => a.seq - b.seq) : [];
   // 2.9.48: para jízdy para závodu jsou samostatně (záložka Para), na tabuli rozjížděk ne
   const list = all.filter(s => !s.planned && !s.para);
   const done = list.filter(s => s.done).sort((a, b) => (a.last ?? a.at ?? 0) - (b.last ?? b.at ?? 0) || a.seq - b.seq);

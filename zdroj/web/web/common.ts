@@ -12,7 +12,8 @@ export type LdEv = Pub['ld'][number];
 addTexts({
   'p.entries': 'Přihlášení', 'p.heats': 'Rozjížďky', 'p.results': 'Výsledky', 'p.ld': 'Long distance živě', 'p.reg': 'Přihlásit se', 'p.search': 'Hledat jméno, číslo, klub',
   'p.overall': 'Celkově', 'p.cup': 'Soutěž klubů', 'p.cup_closed': 'Uzavřená soutěž – body z pořadí závodníků {n}. Nejnižší součet vyhrává.', 'p.cup_open': 'Body z úplného pořadí. Nejnižší součet vyhrává.', 'p.final': 'KONEČNÉ', 'p.prov': 'PRŮBĚŽNÉ', 'p.nobody': 'Zatím nikdo.', 'p.none': 'Zatím nic k zobrazení.', 'p.not_found': 'Závod nebyl nalezen.',
-  'p.next': 'Na řadě', 'p.water': 'Na vodě', 'p.wait': 'Dojeto – čeká na potvrzení', 'p.wait_t': 'Výsledek z časomíry ještě musí potvrdit pořadatel.', 'p.done': 'Dojeto', 'p.planned': 'Další kola (podle výsledků)', 'p.rank': 'Poř.', 'p.bib': 'Č.', 'p.name': 'Jméno', 'p.club': 'Klub',
+  'p.next': 'Na řadě', 'p.water': 'Na vodě', 'p.wait': 'Čeká na potvrzení', 'p.wait_t': 'Neoficiální dojezd – výsledek ještě musí potvrdit pořadatel.', 'p.hold_close': 'těsný dojezd', 'p.hold_protest': 'protest', 'p.hold_other': 'kontrola',
+  'p.lane_n': 'D{n}', 'p.lane_t': 'Startovní dráha {n}', 'p.prov_t': 'Neoficiální pořadí – čeká na potvrzení', 'p.cap_lanes': 'Startovní dráhy', 'p.cap_prov': 'Neoficiální dojezd', 'p.cap_done': 'Pořadí v cíli', 'p.done': 'Dojeto', 'p.planned': 'Další kola (podle výsledků)', 'p.rank': 'Poř.', 'p.bib': 'Č.', 'p.name': 'Jméno', 'p.club': 'Klub',
   'p.result': 'Výsledek', 'p.gap': 'Ztráta', 'p.cat': 'Kategorie', 'p.events': 'Disciplíny', 'p.count': '{n} závodníků', 'p.wave': '{n}. vlna', 'p.wave_wait': 'čeká na start',
   'p.on_course': 'na trati {n}', 'p.state_wait': 'na startu', 'p.state_course': 'na trati', 'p.state_done': 'v cíli', 'p.pen': '+{s} s penalizace', 'p.follow': 'Sledovat',
   'p.unfollow': 'Přestat sledovat', 'p.following': 'Sledujete', 'p.updated': 'Aktualizováno {t}', 'p.offline': 'Bez spojení – zobrazují se poslední data.', 'p.races': 'Závody',
@@ -23,7 +24,8 @@ addTexts({
 }, {
   'p.entries': 'Entries', 'p.heats': 'Heats', 'p.results': 'Results', 'p.ld': 'Long distance live', 'p.reg': 'Enter', 'p.search': 'Search name, bib, club',
   'p.overall': 'Overall', 'p.cup': 'Club cup', 'p.cup_closed': 'Closed cup – points from the ranking of {n} competitors. Lowest total wins.', 'p.cup_open': 'Points from the full ranking. Lowest total wins.', 'p.final': 'FINAL', 'p.prov': 'PROVISIONAL', 'p.nobody': 'Nobody yet.', 'p.none': 'Nothing to show yet.', 'p.not_found': 'Race not found.',
-  'p.next': 'Up next', 'p.water': 'On the water', 'p.wait': 'Finished – awaiting confirmation', 'p.wait_t': 'The organiser still has to confirm the timing result.', 'p.done': 'Finished', 'p.planned': 'Next rounds (by results)', 'p.rank': 'Pos.', 'p.bib': 'No.', 'p.name': 'Name', 'p.club': 'Club',
+  'p.next': 'Up next', 'p.water': 'On the water', 'p.wait': 'Awaiting confirmation', 'p.wait_t': 'Unofficial finish – the organiser still has to confirm the result.', 'p.hold_close': 'close finish', 'p.hold_protest': 'protest', 'p.hold_other': 'check',
+  'p.lane_n': 'L{n}', 'p.lane_t': 'Start lane {n}', 'p.prov_t': 'Unofficial order – awaiting confirmation', 'p.cap_lanes': 'Start lanes', 'p.cap_prov': 'Unofficial finish', 'p.cap_done': 'Finishing order', 'p.done': 'Finished', 'p.planned': 'Next rounds (by results)', 'p.rank': 'Pos.', 'p.bib': 'No.', 'p.name': 'Name', 'p.club': 'Club',
   'p.result': 'Result', 'p.gap': 'Gap', 'p.cat': 'Category', 'p.events': 'Events', 'p.count': '{n} competitors', 'p.wave': 'wave {n}', 'p.wave_wait': 'waiting for start',
   'p.on_course': '{n} on course', 'p.state_wait': 'at start', 'p.state_course': 'on course', 'p.state_done': 'finished', 'p.pen': '+{s} s penalty', 'p.follow': 'Follow',
   'p.unfollow': 'Unfollow', 'p.following': 'Following', 'p.updated': 'Updated {t}', 'p.offline': 'No connection – showing the latest data.', 'p.races': 'Races',

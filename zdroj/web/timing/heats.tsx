@@ -81,6 +81,7 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
   const [bulk, setBulk] = useState(false);
   const [hist, setHist] = useState<{ free: string; id: string; at: number }[]>([]);
   const [conf, setConf] = useState(false);
+  const [hold, setHold] = useState<{ hold: string; note: string } | null>(null);   // 2.9.68: uložit k potvrzení
   const canWrite = state.value?.can_write ?? true;
   const run = s.type === 'run';
   const R = role.value;
@@ -175,7 +176,7 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
     const st = ST_NEXT[d.status[id] || ''];
     set({ ...d, status: { ...d.status, [id]: st }, order: st ? d.order.filter(x => x !== id) : d.order });
   };
-  const save = async () => {
+  const save = async (hold?: { hold: string; note: string }) => {
     if (frIds.length) {
       // nepřiřazené časy bez čísla: zahodit jde jen, když už má každý závodník výsledek (čas / místo nebo stav)
       const open = s.rows.filter(r => !d.status[r.id] && (run ? !(d.time[r.id] ?? '').trim() : !d.order.includes(r.id))).length;
@@ -197,7 +198,8 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
     if (run) rows.filter(x => x.time !== null && !x.status).sort((a, b) => a.time! - b.time!).forEach((x, i) => { x.place = i + 1; });
     const missing = rows.filter(x => (run ? x.time === null : x.place === null) && !x.status).length;
     if (missing && !await ask(t(run ? 'th.missing_time' : 'th.missing', { n: missing }))) return;
-    const p = await emit(ev.id, 'result', { rows }, null, `${s.grp_name} · ${s.name}`, s.id);
+    // 2.9.68: „K potvrzení“ – výsledek počká na potvrzení pořadatelem (těsný dojezd, protest); jinak platí hned
+    const p = await emit(ev.id, 'result', hold ? { rows, hold: hold.hold, note: hold.note } : { rows }, null, `${s.grp_name} · ${s.name}`, s.id);
     report(p);
     const rest = { ...drafts.value }; delete rest[s.id]; drafts.value = rest; setSel(''); setBulk(false); setHist([]);
     const nx = ev.starts.find(x => !x.done && x.id !== s.id && x.seq > s.seq) ?? ev.starts.find(x => !x.done && x.id !== s.id);
@@ -262,7 +264,16 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
         <Button onClick={() => { setSel(''); setBulk(false); setHist([]); set({ order: [], status: {}, time: {}, tapAt: {}, fr: {} }); }} id="th-clear">{t('th.clear')}</Button>
         <span class="grow" />
         </div>}
-      {canFin && <Button class="th-save" onClick={save} id="th-save">{t('th.save')}</Button>}
+      {canFin && <div class="th-saves">
+        <Button class="th-save" onClick={() => save()} id="th-save">{t('th.save')}</Button>
+        <Button class="th-hold" onClick={() => setHold({ hold: close ? 'close' : '', note: '' })} id="th-hold">⚠ {t('th.hold')}</Button></div>}
+      {canFin && <small class="muted th-save-hint">{t('th.save_hint')}</small>}
+      {hold && <Sheet title={t('th.hold_t')} onClose={() => setHold(null)} actions={<><Button onClick={() => setHold(null)}>{t('cancel')}</Button>
+        <Button variant="primary" id="th-hold-go" onClick={() => { if (!hold.hold) { toast(t('th.hold_pick'), { err: true }); return; } const h = hold; setHold(null); save(h); }}>{t('th.hold_go')}</Button></>}>
+        <p class="small">{t('th.hold_text')}</p>
+        <div class="stack" role="radiogroup" id="th-hold-why">{(['close', 'protest', 'other'] as const).map(k => <label class="check"><input type="radio" name="hold" value={k} checked={hold.hold === k} onChange={() => setHold({ ...hold, hold: k })} /> {t('th.hold_' + k)}</label>)}</div>
+        <label class="field"><span>{t('th.hold_note')}</span><input name="hold_note" maxLength={200} value={hold.note} onInput={e => setHold({ ...hold, note: (e.target as HTMLInputElement).value })} /></label>
+      </Sheet>}
       {cd && <Countdown title={`${s.grp_name} · ${s.name}`} onCancel={() => setCd(false)} onFire={async () => { setCd(false); const p = await emit(ev.id, 'hstart', {}, null, '', s.id); report(p); }} />}
       {conf && (
         <Sheet title={t('th.cancel_q')} onClose={() => setConf(false)} actions={<><Button onClick={() => setConf(false)}>{t('cancel')}</Button>
@@ -289,7 +300,9 @@ addTexts({
   'th.start_elsewhere': 'Startuje jiný telefon? Klepejte dojezdy i bez startu – zapíše se čas klepnutí a čas jízdy se dopočte, až start dorazí.',
   'th.clk': 'hodiny ±{ms} ms', 'th.clk_none': 'hodiny neověřené', 'th.clk_busy': 'ověřuji hodiny…', 'th.ce': 'časy rozjížďky ±{ms} ms',
   'th.clk_t': 'Přesnost hodin telefonu proti serveru (čas = dojezd − start, start a cíl často měří jiný telefon). Do ±50 ms v pořádku. Klepnutím se hodiny ověří znovu.',
-  'th.back': 'Zpět', 'th.clear': 'Vymazat', 'th.save': 'Uložit výsledky', 'th.bad_time': 'Neplatný čas „{t}“ (m:ss.d).',
+  'th.back': 'Zpět', 'th.clear': 'Vymazat', 'th.save': 'Uložit', 'th.hold': 'K potvrzení', 'th.save_hint': 'Uložit = výsledek platí hned. K potvrzení = těsný dojezd nebo protest – pořadatel výsledek potvrdí v administraci.',
+  'th.hold_t': 'Uložit k potvrzení', 'th.hold_text': 'Výsledek se uloží, ale na webu a tabuli bude neoficiální, dokud ho pořadatel nepotvrdí. Důvod:', 'th.hold_close': 'Těsný dojezd', 'th.hold_protest': 'Protest', 'th.hold_other': 'Jiné',
+  'th.hold_note': 'Poznámka pro pořadatele (nepovinné)', 'th.hold_go': 'Uložit k potvrzení', 'th.hold_pick': 'Vyberte důvod.', 'th.bad_time': 'Neplatný čas „{t}“ (m:ss.d).',
   'th.missing': '{n} závodníků nemá pořadí ani stav. Přesto uložit?', 'th.missing_time': '{n} závodníků nemá čas ani stav. Přesto uložit?',
   'th.close': 'těsný dojezd', 'th.close_hint': 'Klepnutí do 1 s po sobě – ověřte foto finišem.',
   'th.cancel_q': 'Zrušit start rozjížďky?', 'th.cancel_text': 'Start v {t} se zruší i se zapsaným pořadím a časy bez čísla této rozjížďky.',
@@ -310,7 +323,9 @@ addTexts({
   'th.start_elsewhere': 'Another phone starts? Tap finishes even without the start – the tap time is recorded and the time is computed once the start arrives.',
   'th.clk': 'clock ±{ms} ms', 'th.clk_none': 'clock not verified', 'th.clk_busy': 'checking clock…', 'th.ce': 'heat times ±{ms} ms',
   'th.clk_t': 'Phone clock accuracy against the server (time = finish − start, often measured by different phones). Up to ±50 ms is fine. Tap to check again.',
-  'th.back': 'Back', 'th.clear': 'Clear', 'th.save': 'Save results', 'th.bad_time': 'Invalid time “{t}” (m:ss.d).',
+  'th.back': 'Back', 'th.clear': 'Clear', 'th.save': 'Save', 'th.hold': 'For confirmation', 'th.save_hint': 'Save = the result is valid at once. For confirmation = close finish or protest – the organiser confirms the result in the administration.',
+  'th.hold_t': 'Save for confirmation', 'th.hold_text': 'The result is saved but stays unofficial on the website and board until the organiser confirms it. Reason:', 'th.hold_close': 'Close finish', 'th.hold_protest': 'Protest', 'th.hold_other': 'Other',
+  'th.hold_note': 'Note for the organiser (optional)', 'th.hold_go': 'Save for confirmation', 'th.hold_pick': 'Choose a reason.', 'th.bad_time': 'Invalid time “{t}” (m:ss.d).',
   'th.missing': '{n} competitors have no place or status. Save anyway?', 'th.missing_time': '{n} competitors have no time or status. Save anyway?',
   'th.close': 'close finish', 'th.close_hint': 'Taps within 1 s – check the photo finish.',
   'th.cancel_q': 'Cancel the heat start?', 'th.cancel_text': 'The start at {t} is cancelled with the recorded order and times without number of this heat.',

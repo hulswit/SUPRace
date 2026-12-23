@@ -230,3 +230,7 @@ body[data-cmvrot] .overlay { align-items: center; }
 .cm-zoomq button.on { background: #facc15; color: #020617; min-width: 46px; }
 .cm-zoomv { color: #facc15; font: 700 13px/1 monospace; padding: 0 6px; }
 .cm-zoomr { width: min(260px, 70vw); accent-color: #facc15; }
+/* 2.9.68: Uložit / K potvrzení */
+.th-saves { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.th-hold { min-height: 52px; justify-content: center; font-weight: 800; border: 2px solid var(--warn, #b26a00); color: var(--warn, #b26a00); background: transparent; border-radius: var(--tm-r); }
+.th-save-hint { display: block; margin-top: -4px; }

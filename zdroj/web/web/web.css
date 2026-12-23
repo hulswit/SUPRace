@@ -312,3 +312,12 @@ dl.kv { margin: 0; } dl.kv dd { margin: 0; } dl.kv dt { color: var(--muted); }
   .pf-big .pf-photo { width: 132px; height: 132px; } .pf-big .pf-photo .ini { font-size: 44px; }
   .pf-big h1 { font-size: 32px; }
 }
+/* 2.9.68: dráha × neoficiální dojezd × oficiální pořadí v kartách rozjížděk */
+.plc.lane { font-weight: 600; font-size: .82em; color: var(--muted); border: 1px dashed currentColor; border-radius: 4px; padding: 1px 3px; }
+.plc.prov { color: var(--warn, #b26a00); border: 1.5px solid currentColor; border-radius: 4px; font-style: italic; padding: 0 3px; }
+.plc.fin { padding: 0 3px; }
+.plc.st { font-size: .8em; font-weight: 600; color: var(--muted); }
+.hc.waiting, .start.waiting { box-shadow: inset 0 0 0 2px var(--warn, #e0a100); }
+.hc-t.prov td:nth-child(2) { font-style: italic; opacity: .85; }
+.hc-cap { padding: 4px 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.hc-cap.prov { color: var(--warn, #b26a00); }

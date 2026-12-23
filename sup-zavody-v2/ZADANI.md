@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.68 ✅ potvrzování výsledků z časomíry jen na žádost (Uložit / K potvrzení), výrazné čekající rozjížďky, dráhy × neoficiální × pořadí na webu
 - 2.9.67 ✅ živá aktualizace rozjížděk v administraci, zapamatovaný pohled
 - 2.9.66 ✅ detail závodníka vpravo v Registraci
 - 2.9.65 ✅ stálá startovní čísla a vlastní čísla s rozsahy sad
@@ -114,6 +115,19 @@ Přehled verzí:
 
 
 
+
+## 2.9.68 (23. 12. 2026) – potvrzování jen na žádost, tři podoby karet rozjížděk
+
+- Časomíra v telefonu: **Uložit** (výsledek platí hned) a **⚠ K potvrzení** s důvodem (těsný dojezd / protest / jiné) a poznámkou;
+  událost `result` nese `data.hold` a `data.note` (max 200 znaků). Long distance z telefonu platí hned.
+- Server: `Confirm::strict()` = `settings.results.confirm_all` (výchozí vypnuto). Bez něj se výsledek z telefonu bez `hold` a `hcancel`
+  potvrzují samy; `Confirm::holds()` vrací důvod a poznámku. `heatsState` vrací `hold`, `hold_note`; `raceOverview.wait` = počet čekajících.
+  Veřejně `starts[].hold` a `prov` (neoficiální pořadí), poznámka nikdy.
+- Administrace: karta čekající rozjížďky s oranžovým rámečkem, důvodem a **✓ Potvrdit** (událost `confirm` z administrace), lišta
+  `#hz-waitbar`, počet u Výsledků, důvod v Zápisu výsledků. Nastavení přejmenováno na „Všechny výsledky z časomíry vždy potvrzovat“.
+- Veřejný web: dráhy „D1“ čárkovaně, neoficiální „1?“ oranžově, pořadí „1.–3.“ medailově; popisky Startovní dráhy / Neoficiální dojezd /
+  Pořadí v cíli.
+- Bezpečnost (schváleno uživatelem): výsledek z PINu časomíry bez „K potvrzení“ platí hned; potvrzovat smí dál jen pořadatel nebo PIN pro správu.
 
 ## 2.9.67 (23. 12. 2026) – živé rozjížďky v administraci, zapamatovaný pohled
 

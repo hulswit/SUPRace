@@ -23,7 +23,7 @@ addTexts({
   'ze.hint_heat': 'Nebo klepejte na jména v pořadí dojezdu (opětovné klepnutí pořadí zruší).', 'ze.hint_run': 'Para jízda: jen časy, pořadí se dopočte.',
   'ze.hint_ld': 'Čas se zapíše hned. Čas, penalizaci (s) a stav jde opravit i v řádku.', 'ze.bad_bib': 'Číslo {n} v této jízdě není.', 'ze.dup_bib': 'Číslo {n} je ve vlně víckrát – opravte v řádku.',
   'ze.no_bib': 'Čas „{t}“ nemá před sebou číslo.', 'ze.need_time': 'U čísla {n} chybí čas.', 'ze.bad_time': 'Neplatný čas „{t}“.', 'ze.added': 'Zapsáno: {l}',
-  'ze.back': 'Zpět', 'ze.clear': 'Vymazat', 'ze.save_next': 'Uložit a další jízda', 'ze.confirm_next': 'Potvrdit a další jízda', 'ze.from_timing': 'Výsledky přišly z časomíry – zkontrolujte je a potvrďte.', 'ze.ce': 'Časy rozjížďky mohou být nepřesné až o ±{ms} ms – hodiny telefonů se startem a s dojezdy byly ověřené jen s touto přesností (slabý signál). Postup časem s menším rozdílem ověřte (foto finiš).',
+  'ze.back': 'Zpět', 'ze.clear': 'Vymazat', 'ze.save_next': 'Uložit a další jízda', 'ze.confirm_next': 'Potvrdit a další jízda', 'ze.from_timing': 'Výsledky přišly z časomíry – zkontrolujte je a potvrďte.', 'ze.hold': 'Časoměřič žádá o potvrzení: {r}', 'ze.ce': 'Časy rozjížďky mohou být nepřesné až o ±{ms} ms – hodiny telefonů se startem a s dojezdy byly ověřené jen s touto přesností (slabý signál). Postup časem s menším rozdílem ověřte (foto finiš).',
   'ze.confirmed': 'Potvrzeno.', 'ze.missing': '{n} závodníků nemá pořadí ani stav. Přesto uložit?', 'ze.missing_time': '{n} závodníků nemá čas ani stav. Přesto uložit?',
   'ze.start': 'start {t}', 'ze.timed': 'měří se čas', 'ze.run': 'para jízda – jen časy', 'ze.not_started': 'Vlna zatím neodstartovala – zadejte čas startu z papíru:',
   'ze.start_at': 'Start vlny (hh:mm:ss)', 'ze.start_set': 'Zapsat start', 'ze.start_future': 'Čas startu je v budoucnosti.', 'ze.confirm_all': 'Potvrdit vše z časomíry ({n})',
@@ -37,7 +37,7 @@ addTexts({
   'ze.hint_heat': 'Or tap the names in finishing order (tap again to remove).', 'ze.hint_run': 'Para run: times only, places follow.',
   'ze.hint_ld': 'The time is saved at once. Time, penalty (s) and status can be corrected in the row too.', 'ze.bad_bib': 'Bib {n} is not in this race.', 'ze.dup_bib': 'Bib {n} is in the wave more than once – correct it in the row.',
   'ze.no_bib': 'Time “{t}” has no bib before it.', 'ze.need_time': 'Bib {n} has no time.', 'ze.bad_time': 'Invalid time “{t}”.', 'ze.added': 'Entered: {l}',
-  'ze.back': 'Back', 'ze.clear': 'Clear', 'ze.save_next': 'Save and next race', 'ze.confirm_next': 'Confirm and next race', 'ze.from_timing': 'Results came from timing – check and confirm them.', 'ze.ce': 'Heat times may be off by up to ±{ms} ms – the clocks of the start and finish phones were only verified to this accuracy (weak signal). Check qualification on time with smaller gaps (photo finish).',
+  'ze.back': 'Back', 'ze.clear': 'Clear', 'ze.save_next': 'Save and next race', 'ze.confirm_next': 'Confirm and next race', 'ze.from_timing': 'Results came from timing – check and confirm them.', 'ze.hold': 'The timekeeper asks for confirmation: {r}', 'ze.ce': 'Heat times may be off by up to ±{ms} ms – the clocks of the start and finish phones were only verified to this accuracy (weak signal). Check qualification on time with smaller gaps (photo finish).',
   'ze.confirmed': 'Confirmed.', 'ze.missing': '{n} competitors have no place or status. Save anyway?', 'ze.missing_time': '{n} competitors have no time or status. Save anyway?',
   'ze.start': 'start {t}', 'ze.timed': 'timed', 'ze.run': 'para run – times only', 'ze.not_started': 'The wave has not started – enter the start time from paper:',
   'ze.start_at': 'Wave start (hh:mm:ss)', 'ze.start_set': 'Set start', 'ze.start_future': 'The start time is in the future.', 'ze.confirm_all': 'Confirm all from timing ({n})',
@@ -195,7 +195,7 @@ function HeatPanel({ race, ev, s, onSaved }: { race: Race; ev: HEv; s: Start; on
     <section class="card stack" id="ze-heat" data-start={s.name}>
       <div class="row wrap"><b class="big grow">{s.seq < 1000 ? (s.para ? '#P' : '#') + s.seq + ' · ' : ''}{evName(ev)} · {s.grp_name} · {s.name}</b>
         {s.time && <span class="badge">{t('ze.start', { t: s.time })}</span>}{run ? <span class="badge">{t('ze.run')}</span> : s.timed && <span class="badge">{t('ze.timed')}</span>}</div>
-      {s.conf === 'wait' && <div class="banner warn small" id="ze-fromtiming">⚠ {t('ze.from_timing')}</div>}
+      {s.conf === 'wait' && <div class="banner warn small" id="ze-fromtiming">⚠ {t('ze.from_timing')}{s.hold && <> <b>{t('ze.hold', { r: t('hz.hold_' + s.hold) })}</b>{s.hold_note ? ' – ' + s.hold_note : ''}</>}</div>}
       {s.timed && s.ce !== null && s.ce > 50 && <div class="banner warn small" id="ze-ce">⏱ {t('ze.ce', { ms: s.ce })}</div>}
       {!run && <div class="row"><Button size="small" onClick={() => setPfOpen(true)} id="ze-pf">{t('pf.btn')}</Button></div>}
       {prop && <ProposalBox p={prop} names={names} current={order} onApply={applyProp} onDrop={() => setProp(null)} />}

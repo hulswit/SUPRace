@@ -56,6 +56,13 @@ export async function pushResults(raceId: string, eventId: string, items: { star
   if (bad) throw new Error(bad.msg);
   return res.results[res.results.length - 1]?.msg ?? '';
 }
+/** 2.9.68: potvrzení výsledku rozjížďky z administrace (výsledek uložený v telefonu „K potvrzení“). */
+export async function confirmStart(raceId: string, eventId: string, startId: string) {
+  const res = await call('timingPush', { race_id: raceId, device: { id: dev(), name: 'admin' },
+    events: [{ id: ulid(), event_id: eventId, type: 'confirm' as const, start_id: startId, at_raw: Date.now(), offset: 0, seq: 0, entrant_id: null, data: {} }] });
+  const bad = res.results.find(r => !r.ok);
+  if (bad) throw new Error(bad.msg);
+}
 /** Časovaná jízda: pořadí podle času (bez stavu). */
 export const placeByTime = (rows: ResRow[]) => { rows.filter(x => x.time !== null && !x.status).sort((a, b) => a.time! - b.time!).forEach((x, i) => { x.place = i + 1; }); rows.filter(x => x.time === null || x.status).forEach(x => { x.place = null; }); return rows; };
 
@@ -135,6 +142,7 @@ function HeatsBoard({ race, hs, ev, sc, reload, toFormat, sub, fresh, live }: { 
   // 2.9.48: para jízdy para závodu sem nepatří – jsou samostatně v záložce Para s vlastním číslováním
   const all = hs.flatMap(h => h.starts.filter(s => !s.para).map(s => ({ ev: h, s }))).sort((a, b) => a.s.seq - b.s.seq);
   const next = all.find(x => !x.s.done);
+  const waiting = all.filter(x => x.s.conf === 'wait');   // 2.9.68: výsledky čekající na potvrzení (výrazně)
   // 2.8.19: aktuální rozjížďka = spuštěná a nedojetá, jinak první nedojetá podle harmonogramu (orámovaná)
   const curId = (all.find(x => x.s.at !== null && !x.s.done) ?? next)?.s.id ?? '';
   // souběžný zápis: rozjížďka otevřená k zápisu se mezitím změnila (telefon, jiný uživatel)
@@ -164,6 +172,9 @@ function HeatsBoard({ race, hs, ev, sc, reload, toFormat, sub, fresh, live }: { 
         </div>
         <p class="small muted" style={{ margin: 0 }}>{t('hz.fmt_line', { f: fmt, n: b.size })}{b.finals ? ' · ' + t('hz.fmt_finals', { n: b.finals }) : ''}{b.ll ? ' · ' + t('hz.fmt_ll', { n: b.ll }) : ''}{sc?.end ? ' · ' + t('sch.end_est', { e: sc.end }) : ''} · <a href="#" onClick={e => { e.preventDefault(); toFormat(); }}>{t('hz.change')}</a>
           {custom.length > 0 && <><br />{t('hz.custom', { l: custom.join(', ') })}</>}</p>
+        {waiting.length > 0 && <div class="banner warn hz-waitbar" id="hz-waitbar"><b>⚠ {t('hz.wait_n', { n: waiting.length })}</b>
+          <span class="grow">{waiting.map(x => <a href="#" class="hz-waitlink" onClick={e => { e.preventDefault(); document.querySelector<HTMLElement>(`[data-sid="${x.s.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }}>{t('hz.no', { n: x.s.seq })} · {x.s.grp_name} · {x.s.name}{x.s.hold ? ' (' + t('hz.hold_' + x.s.hold) + ')' : ''}</a>)}</span>
+          <a class="btn small" href={`#race/${race.id}/results/zapis`}>{t('hz.to_entry')}</a></div>}
         {next && <div class="nextbar" id="hz-next"><b>▶ {t('hz.next')}:</b> <span class="grow">{t('hz.no', { n: next.s.seq })} · {next.s.grp_name} · {next.s.name}{next.s.time ? ' · ' + next.s.time : ''}</span>
           <Button variant="primary" onClick={() => setEdit(next)}>{t('hz.write')}</Button></div>}
         {ev.groups.some(g => g.para_run && (g.n || g.rounds)) && <p class="small muted" id="hz-para" style={{ margin: 0 }}>♿ {t('hz.para_apart')} <a href={`#race/${race.id}/para/${ev.code}`}>{t('hz.para_go')}</a></p>}
@@ -194,7 +205,9 @@ function HeatCard({ race, ev, s, grp, cur, onEdit, reload }: { race: Race; ev: H
   const E = ev.entrants;
   const rows = s.done ? [...s.rows].sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || a.pos - b.pos) : [...s.rows].sort((a, b) => a.pos - b.pos);
   return (
-    <div class={'hz-heat ' + kindOf(s.type) + (s.done ? ' done' : cur ? ' cur' : s.at ? ' live' : '') + (flashStarts.value.has(s.id) ? ' flash' : '')} data-start={s.name} data-sid={s.id} onDblClick={onEdit}>
+    <div class={'hz-heat ' + kindOf(s.type) + (s.done ? ' done' : cur ? ' cur' : s.at ? ' live' : '') + (s.conf === 'wait' ? ' waitc' : '') + (flashStarts.value.has(s.id) ? ' flash' : '')} data-start={s.name} data-sid={s.id} onDblClick={onEdit}>
+      {s.conf === 'wait' && <div class="hz-waittag" data-wait={s.name}>⚠ {t('hz.wait_big')}{s.hold ? ' · ' + t('hz.hold_' + s.hold) : ''}{s.hold_note ? ' – ' + s.hold_note : ''}
+        <span class="grow" /><Button size="small" variant="primary" data-confirm={s.name} onClick={async e => { e.stopPropagation(); try { await confirmStart(race.id, ev.id, s.id); toast(t('hz.confirmed')); reload(); } catch (er) { toastErr(er); } }}>✓ {t('hz.confirm')}</Button></div>}
       {cur && !s.done && <div class="hz-curtag">▶ {s.at !== null ? t('hz.running') : t('hz.next')}</div>}
       <div class="row hz-hh"><b class="grow">{t('hz.no', { n: s.seq })} · {s.name}</b>{grp && <small class="muted">{s.grp_name}</small>}<small class="mono">{s.time}</small>{s.done && (s.conf === 'wait' ? <span class="badge warn hz-wait" title={t('hz.wait_t')}>⚠ {t('hz.wait')}</span> : <span class="badge good">✓</span>)}</div>
       <table class="hz-lanes"><tbody>{rows.map(x => (
@@ -655,7 +668,8 @@ addTexts({
 });
 
 addTexts({
-  'hz.m_heats': 'Rozjížďky', 'hz.m_format': 'Formát', 'hz.v_cat': 'Po kategoriích', 'hz.v_sch': 'Podle harmonogramu', 'hz.follow': '📍 Sledovat aktuální', 'hz.follow_t': 'Stránka se sama posune na rozjížďku, která je na řadě', 'hz.stale': 'Tuto rozjížďku mezitím zapsal jiný telefon nebo uživatel. Uložením jeho zápis přepíšete – zavřete okno a podívejte se na aktuální stav.', 'hz.to_sched': 'Harmonogram dne →', 'hz.print': 'Tisk', 'hz.print_one': 'Tisk rozjížďky',
+  'hz.m_heats': 'Rozjížďky', 'hz.m_format': 'Formát', 'hz.v_cat': 'Po kategoriích', 'hz.v_sch': 'Podle harmonogramu', 'hz.wait_big': 'Čeká na potvrzení', 'hz.confirm': 'Potvrdit', 'hz.confirmed': 'Výsledek potvrzen.', 'hz.wait_n': 'Čeká na potvrzení: {n}', 'hz.to_entry': 'Zápis výsledků →', 'hz.hold_close': 'těsný dojezd', 'hz.hold_protest': 'protest', 'hz.hold_other': 'jiné',
+  'hz.follow': '📍 Sledovat aktuální', 'hz.follow_t': 'Stránka se sama posune na rozjížďku, která je na řadě', 'hz.stale': 'Tuto rozjížďku mezitím zapsal jiný telefon nebo uživatel. Uložením jeho zápis přepíšete – zavřete okno a podívejte se na aktuální stav.', 'hz.to_sched': 'Harmonogram dne →', 'hz.print': 'Tisk', 'hz.print_one': 'Tisk rozjížďky',
   'hz.fmt_line': 'Formát: {f} · max. {n} v rozjížďce', 'hz.fmt_finals': 'finále: {n}', 'hz.fmt_ll': 'lucky losers: {n}', 'hz.change': 'změnit', 'hz.custom': 'Vlastní nastavení: {l}',
   'hz.next': 'Na řadě', 'hz.running': 'Jede', 'hz.wait': 'potvrdit', 'hz.wait_t': 'Výsledek z časomíry čeká na potvrzení (Zápis výsledků) – do té doby ho veřejný web neukazuje.', 'hz.no': 'č. {n}', 'hz.para_apart': 'Para jízdy para závodu jsou samostatně s vlastním číslováním.', 'hz.para_go': 'Para →', 'hz.write': 'Zapsat výsledky', 'hz.to_seed': '{n} k nasazení', 'hz.res_prov': 'Výsledky (průběžné)', 'hz.res_final': 'Výsledky (konečné)',
   'hz.seeded': 'Nasazeno', 'hz.plan_b': 'Plán', 'hz.n_heats': '{n} rozjížďky', 'hz.planned_hint': 'Plánováno – nasadí se po předchozím kole.', 'hz.card_hint': 'Jméno = přihláška, ⇄ přesun, dvojklik = zápis',
@@ -666,7 +680,8 @@ addTexts({
   'hz.own': 'vlastní nastavení', 'hz.races_a': '{n} jízd pro finalisty A', 'hz.rounds_l': 'Kol:', 'hz.like_all': 'jako ostatní', 'hz.scheme': 'Schéma kol', 'hz.pv_heats': '{n} rozjížděk', 'hz.pv_semi': '{n} semifinále',
   'hz.lg_heat': 'rozjížďka', 'hz.lg_semi': 'semifinále / kvalifikace', 'hz.lg_final': 'finále', 'hz.lg_rec': 'doporučený plán',
 }, {
-  'hz.m_heats': 'Heats', 'hz.m_format': 'Format', 'hz.v_cat': 'By category', 'hz.v_sch': 'By schedule', 'hz.follow': '📍 Follow current', 'hz.follow_t': 'The page scrolls to the heat that is next by itself', 'hz.stale': 'Another phone or user has recorded this heat in the meantime. Saving overwrites it – close the window and check the current state.', 'hz.to_sched': 'Day schedule →', 'hz.print': 'Print', 'hz.print_one': 'Print heat',
+  'hz.m_heats': 'Heats', 'hz.m_format': 'Format', 'hz.v_cat': 'By category', 'hz.v_sch': 'By schedule', 'hz.wait_big': 'Awaiting confirmation', 'hz.confirm': 'Confirm', 'hz.confirmed': 'Result confirmed.', 'hz.wait_n': 'Awaiting confirmation: {n}', 'hz.to_entry': 'Enter results →', 'hz.hold_close': 'close finish', 'hz.hold_protest': 'protest', 'hz.hold_other': 'other',
+  'hz.follow': '📍 Follow current', 'hz.follow_t': 'The page scrolls to the heat that is next by itself', 'hz.stale': 'Another phone or user has recorded this heat in the meantime. Saving overwrites it – close the window and check the current state.', 'hz.to_sched': 'Day schedule →', 'hz.print': 'Print', 'hz.print_one': 'Print heat',
   'hz.fmt_line': 'Format: {f} · max. {n} per heat', 'hz.fmt_finals': 'finals: {n}', 'hz.fmt_ll': 'lucky losers: {n}', 'hz.change': 'change', 'hz.custom': 'Own settings: {l}',
   'hz.next': 'Up next', 'hz.running': 'Racing', 'hz.wait': 'confirm', 'hz.wait_t': 'The timing result awaits confirmation (Enter results) – the public site does not show it until then.', 'hz.no': 'No. {n}', 'hz.para_apart': 'Para race runs are separate, with their own numbering.', 'hz.para_go': 'Para →', 'hz.write': 'Enter results', 'hz.to_seed': '{n} to seed', 'hz.res_prov': 'Results (provisional)', 'hz.res_final': 'Results (final)',
   'hz.seeded': 'Seeded', 'hz.plan_b': 'Plan', 'hz.n_heats': '{n} heats', 'hz.planned_hint': 'Planned – seeded after the previous round.', 'hz.card_hint': 'Name = entry, ⇄ move, double-click = enter',

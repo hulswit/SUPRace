@@ -88,7 +88,7 @@ function railItems(race: Race, rows: Entry[] | null, ov: Ov | null, tab = ''): R
     ['overview', 'overview', true], ['entries', 'entries', true, n, check > 0], ['sprint', 'sprint', has('S', 'PS')], ['technical', 'technical', has('T', 'PT')],
     ['ld', 'ld', has('L', 'PL')], ['para', 'para', !!ov?.para || race.categories.some(c => c.para) && !!rows?.some(e => e.status !== 'cancelled' && race.categories.find(c => c.id === e.category_id)?.para)],
     ['schedule', 'schedule', has('S', 'T', 'PS', 'PT')], ['relay', 'relay', has('R')], ['cup', 'cup', !!ov?.cup], ['videos', 'videos', !!(ov?.cam.n || ov?.cam.part) || tab === 'videos', ov?.cam.n],
-    ['results', 'results', true], ['settings', 'settings', true],
+    ['results', 'results', true, ov?.wait || undefined, !!ov?.wait], ['settings', 'settings', true],
   ];
   return items.filter(x => x[2]).map(([k, icon, , count, warn]) => ({ key: k, href: base + k, icon, label: t('rt.' + k), count: count ?? null, warn }));
 }

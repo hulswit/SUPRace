@@ -156,6 +156,7 @@ return [
         T::fresh();
         [$r, $L, $e] = cm_setup();
         $rid = $r['id'];
+        Db::exec("UPDATE races SET settings = json_patch(settings, '{\"results\":{\"confirm_all\":true}}') WHERE id = ?", [$rid]);   // 2.9.68: přísný režim
         $now = (int)floor(microtime(true) * 1000);
         // MOV jen z externí kamery; externí smí být i několik dní staré
         $mov = "\0\0\0\x14ftypqt  " . str_repeat('m', 1188);
@@ -189,7 +190,7 @@ return [
         T::err('VALIDATION', fn() => Kernel::call('camSync', ['race_id' => $rid, 'id' => $m['id'], 'pos_ms' => 100, 'no' => '2', 'clock' => '']));
         // zpět k dojezdu č. 2 → video pro závodníka; jen z veřejných (potvrzených) dat
         T::eq([], Camera::racerClips(Db::one('SELECT * FROM races WHERE id = ?', [$rid])), 'nepotvrzený dojezd = bez videa');
-        Kernel::call('resultsCfgSave', ['race_id' => $rid, 'sub_min' => 3, 'sub_nested' => true, 'confirm' => false, 'overall' => ['on' => false, 'discs' => [], 'points' => '', 'weights' => ['S' => 1, 'T' => 2, 'L' => 3]]]);
+        Kernel::call('resultsCfgSave', ['race_id' => $rid, 'sub_min' => 3, 'sub_nested' => true, 'confirm_all' => false, 'overall' => ['on' => false, 'discs' => [], 'points' => '', 'weights' => ['S' => 1, 'T' => 2, 'L' => 3]]]);
         Kernel::call('camSync', ['race_id' => $rid, 'id' => $c['id'], 'pos_ms' => 2500, 'no' => '2', 'clock' => '']);
         $rc = Camera::racerClips(Db::one('SELECT * FROM races WHERE id = ?', [$rid]));
         T::eq([$c['id']], array_column($rc[$e['Bohuš']] ?? [], 'clip'), 'Bohuš má video');
