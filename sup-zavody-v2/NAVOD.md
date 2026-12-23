@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.63**:
+Verze **2.9.64**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -241,6 +241,9 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Seskupit do kategorií** (zapnuté): přihlášky pod barvou sady čísel.
   - **Sloupce:** číslo v barvě sady, jméno a klub, podkategorie (Děti 9, Junior, Master 40+…) barevně, ročník, disciplíny, stát, stav, startovné (✓ = zaplaceno).
   - **Přidělit čísla**, **Startovní listina** (tisk), hromadné akce po zaškrtnutí.
+  - **Klávesnice** (od 2.9.64): **↑ ↓** posouvá zvýrazněný řádek (také PageUp / PageDown, Home / End), **Enter** otevře přihlášku, **mezerník**
+    ji zaškrtne pro hromadné akce, **/** skočí do hledání (z hledání **↓** nebo **Enter** zpět do tabulky), **Esc** zvýraznění zruší.
+    Po zavření karty přihlášky zůstane zvýrazněný stejný řádek.
   - **Startovní listina** (od 2.8.19 jako v 0.21) ve dvou podobách:
     - *Pro kluby* – výdej čísel: každý klub na samostatné stránce, závodníci abecedně (číslo v barvě sady, ročník, kategorie a podkategorie,
       disciplíny), volitelně **startovné a platba** (zaplaceno / částka, dole *K doplacení* s VS); výběr všech klubů, jednoho klubu, nebo jen
@@ -1003,6 +1006,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.63 na 2.9.64:** **Registrace ovladatelná klávesnicí** – šipky posouvají zvýrazněný řádek, Enter otevře přihlášku, mezerník zaškrtne, / hledání, Esc zruší. Oprava: okna na veřejném webu a karty v administraci se někdy nezavřela klávesou Esc stisknutou hned po otevření. **Databáze se nemění.**
 
 **Z verze 2.9.62 na 2.9.63:** **Přidání závodníka v Registraci** jako v 0.21 – zvláštní políčko *Najít v databázi závodníků*, po výběru jsou jméno, ročník a pohlaví jen ke čtení, *Zrušit výběr* propojení zruší; už přihlášeného nabídka označí a otevře jeho přihlášku. **Hlavička veřejného profilu závodníka** jako v 0.21 – pás přes celou šířku, velká fotka, velké jméno a statistiky 2 × 2. **Databáze se nemění.**
 

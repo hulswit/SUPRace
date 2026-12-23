@@ -650,3 +650,8 @@ fieldset.fmtctl { border: 0; padding: 0; margin: 0; min-width: 0; } fieldset.fmt
 .pk-list .pk-row.dis { opacity: .75; }
 .pk-list .pk-new { font-weight: 700; color: var(--link); }
 #entry-form input[readonly] { background: var(--card2); color: var(--muted); }
+/* 2.9.64: řádek vybraný klávesnicí v Registraci */
+#entries tr.kcur td { background: color-mix(in srgb, var(--hl) 18%, transparent); }
+#entries tr.kcur td:first-child { box-shadow: inset 3px 0 0 var(--hl); }
+.kbdhint { margin: 0; }
+@media (hover: none) { .kbdhint { display: none; } }

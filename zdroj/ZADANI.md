@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.64 ✅ registrace ovladatelná klávesnicí
 - 2.9.63 ✅ přidání závodníka v registraci s propojením na databázi jako v 0.21, hlavička veřejného profilu jako v 0.21
 - 2.9.62 ✅ rok závodu pro věk, automatická kategorie nové přihlášky
 - 2.9.61 ✅ veřejný seznam závodů od nejnovějších
@@ -110,6 +111,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.64 (23. 12. 2026) – registrace klávesnicí
+
+Zadání: „Je možnost v registraci nahradit pohled na závodníky tabulkou, kde se dá pohybovat klávesami?“ – zvolena varianta *Pohyb a otevření* (bez úprav v buňkách).
+
+- Tabulka přihlášek: ↑ ↓, PageUp/PageDown, Home/End posouvají zvýrazněný řádek (s posunem do viditelné části), Enter otevře kartu, mezerník zaškrtne, / hledání, ↓/Enter z hledání do tabulky, Esc zruší zvýraznění; nápověda pod tabulkou (na dotykových zařízeních skrytá).
+- Klávesy se neberou při psaní do polí ani při otevřené kartě; správce bez přiřazení (jen ke čtení) se jen pohybuje.
+- Oprava: Esc hned po otevření okna (veřejný web, karty administrace) se neztratí – posluchač se připojuje hned po vykreslení.
+- Databáze se nemění.
 
 ## 2.9.63 (23. 12. 2026) – propojení se závodníkem z databáze, hlavička profilu
 

@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import type { ButtonHTMLAttributes, ComponentChildren, HTMLAttributes, InputHTMLAttributes } from 'preact';
 import { render } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { addTexts, t } from '../i18n';
 import { ApiError } from '../api';
 import { inkOn } from '../color';
@@ -108,13 +108,18 @@ export function Toaster() {
 /* ---------- Sheet (dialog) ---------- */
 export function Sheet({ title, onClose, children, actions, wide }: { title: string; onClose: () => void; children: ComponentChildren; actions?: ComponentChildren; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // 2.9.64: Esc se připojí hned po vykreslení (useLayoutEffect) – Esc stisknutý hned po otevření se neztratí; vždy aktuální onClose
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  useLayoutEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button');
     first?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); prev?.focus(); };
+    return () => { prev?.focus(); };
   }, []);
   return (
     <div class="overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>

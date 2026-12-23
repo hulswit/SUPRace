@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call, type Args, type Ret } from '../shared/api';
 import { Flag } from '../shared/flag';
 import { addTexts, lang, t } from '../shared/i18n';
@@ -30,7 +30,7 @@ addTexts({
   'rg.title': 'Registrace', 'rg.v_list': 'Přihlášky', 'rg.v_pay': 'Platby', 'rg.entered': 'přihlášených', 'rg.check': 'ke kontrole', 'rg.unpaid': 'nezaplaceno', 'rg.nobib': 'bez čísla',
   'rg.nocons': 'bez souhlasu se zveřejněním', 'rg.cancelled': 'odhlášených', 'rg.club_all': 'Všechny kluby', 'rg.sort': 'Řadit', 'rg.s_bib': 'Řadit: číslo', 'rg.s_name': 'Řadit: jméno',
   'rg.s_club': 'Řadit: klub', 'rg.s_new': 'Řadit: nejnovější', 'rg.group': 'Seskupit do kategorií', 'rg.g_all': 'Muži i ženy', 'rg.g_M': 'Muži', 'rg.g_F': 'Ženy', 'rg.sub': 'Podkat.',
-  'rg.nat': 'Stát', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma',
+  'rg.nat': 'Stát', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.keys': '↑ ↓ pohyb · Enter otevřít · mezerník vybrat · / hledat · Esc zrušit',
   'pay.due': 'Předepsáno', 'pay.n': '{n} závodníků', 'pay.paid': 'Zaplaceno', 'pay.how': 'převodem {o} · hotově {c}{k}', 'pay.unpaid': 'Nezaplaceno', 'pay.unpaid_n': '{n} závodníků',
   'pay.free': 'Osvobozeno', 'pay.free_s': 'startovné 0', 'pay.search': 'Hledat jméno, VS…', 'pay.st_all': 'Vše', 'pay.st_yes': 'Zaplacené', 'pay.st_no': 'Nezaplacené',
   'pay.m_all': 'Každý způsob', 'pay.m_online': 'převodem', 'pay.m_cash': 'hotově', 'pay.m_none': 'neuvedeno', 'pay.h_transfer': 'převodem', 'pay.h_cash': 'hotově', 'pay.h_card': 'kartou', 'pay.paid_how': 'Uhrazeno', 'pay.planned': 'Zvolený způsob', 'pay.how_all': 'Každá úhrada', 'pay.b_transfer': 'Převodem', 'pay.b_cash': 'Hotově', 'pay.who': 'Závodník', 'pay.fee': 'Startovné', 'pay.method': 'Způsob',
@@ -39,7 +39,7 @@ addTexts({
   'rg.title': 'Registration', 'rg.v_list': 'Entries', 'rg.v_pay': 'Payments', 'rg.entered': 'entered', 'rg.check': 'to check', 'rg.unpaid': 'unpaid', 'rg.nobib': 'no bib',
   'rg.nocons': 'no consent to publish', 'rg.cancelled': 'cancelled', 'rg.club_all': 'All clubs', 'rg.sort': 'Sort', 'rg.s_bib': 'Sort: bib', 'rg.s_name': 'Sort: name',
   'rg.s_club': 'Sort: club', 'rg.s_new': 'Sort: newest', 'rg.group': 'Group by category', 'rg.g_all': 'Men and women', 'rg.g_M': 'Men', 'rg.g_F': 'Women', 'rg.sub': 'Subcat.',
-  'rg.nat': 'Country', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free',
+  'rg.nat': 'Country', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.keys': '↑ ↓ move · Enter open · Space select · / search · Esc clear',
   'pay.due': 'Due', 'pay.n': '{n} competitors', 'pay.paid': 'Paid', 'pay.how': 'transfer {o} · cash {c}{k}', 'pay.unpaid': 'Unpaid', 'pay.unpaid_n': '{n} competitors',
   'pay.free': 'Exempt', 'pay.free_s': 'fee 0', 'pay.search': 'Search name, ref…', 'pay.st_all': 'All', 'pay.st_yes': 'Paid', 'pay.st_no': 'Unpaid',
   'pay.m_all': 'Any method', 'pay.m_online': 'transfer', 'pay.m_cash': 'cash', 'pay.m_none': 'not set', 'pay.h_transfer': 'by transfer', 'pay.h_cash': 'in cash', 'pay.h_card': 'by card', 'pay.paid_how': 'Paid', 'pay.planned': 'Chosen method', 'pay.how_all': 'Any payment', 'pay.b_transfer': 'Transfer', 'pay.b_cash': 'Cash', 'pay.who': 'Competitor', 'pay.fee': 'Fee', 'pay.method': 'Method',
@@ -153,8 +153,47 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
   };
   const bibs = async () => { try { const r = await call('bibsAssign', { race_id: race.id }); toast(r.message); reload(); } catch (e) { toastErr(e); } };
   const allSel = list.length > 0 && list.every(e => sel.has(e.id));
+  // 2.9.64: ovládání tabulky klávesnicí – šipky posouvají zvýrazněný řádek, Enter otevře přihlášku, mezerník zaškrtne, / hledání, Esc zruší
+  const flat = useMemo(() => sections.flatMap(x => x.rows), [sections]);
+  const [cur, setCur] = useState(-1);
+  const curRef = useRef(-1); curRef.current = cur;
+  useEffect(() => { if (cur >= flat.length) setCur(flat.length ? flat.length - 1 : -1); }, [flat.length]);
+  useEffect(() => {
+    if (cur < 0) return;
+    document.querySelector<HTMLElement>(`#entries tr[data-k="${cur}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [cur]);
+  const keyRef = useRef<(ev: KeyboardEvent) => void>(() => {});
+  // jeden posluchač, vždy s aktuálním stavem (posluchač z useEffect by se po změně připojil až po vykreslení a rychlý druhý stisk by šel do starého)
+  useLayoutEffect(() => { const k = (ev: KeyboardEvent) => keyRef.current(ev); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, []);
+  {
+    keyRef.current = (ev: KeyboardEvent) => {
+      if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (document.querySelector('.overlay')) return;   // otevřená karta nebo dialog
+      const el = document.activeElement as HTMLElement | null;
+      const inSearch = el?.id === 'en-q';
+      const typing = !!el && !inSearch && (el.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'checkbox' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+      if (typing) return;
+      const ctl = !!el && (el.tagName === 'BUTTON' || el.tagName === 'A' || (el.tagName === 'INPUT' && !inSearch));
+      if (ctl && (ev.key === 'Enter' || ev.key === ' ')) return;   // tlačítko nebo zaškrtávátko má vlastní Enter / mezerník
+      const n = flat.length, c = curRef.current;
+      const go = (i: number) => { ev.preventDefault(); if (n) { const v = Math.max(0, Math.min(n - 1, i)); curRef.current = v; setCur(v); } if (inSearch) el!.blur(); };
+      if (inSearch) { if (ev.key === 'ArrowDown') go(c < 0 ? 0 : c); else if (ev.key === 'Enter' && n) go(c < 0 ? 0 : c); return; }
+      switch (ev.key) {
+        case 'ArrowDown': go(c + 1); break;
+        case 'ArrowUp': go(c < 0 ? 0 : c - 1); break;
+        case 'PageDown': go(c + 10); break;
+        case 'PageUp': go(c - 10); break;
+        case 'Home': go(0); break;
+        case 'End': go(n - 1); break;
+        case 'Enter': if (c >= 0 && flat[c] && !ro) { ev.preventDefault(); setEdit(flat[c]); } break;
+        case ' ': if (c >= 0 && flat[c] && !ro) { ev.preventDefault(); toggleOne(flat[c].id); } break;
+        case '/': ev.preventDefault(); document.getElementById('en-q')?.focus(); break;
+        case 'Escape': if (c >= 0) { ev.preventDefault(); curRef.current = -1; setCur(-1); } break;
+      }
+    };
+  }
   const toggleAll = () => setSel(allSel ? new Set() : new Set(list.map(e => e.id)));
-  const toggleOne = (id: string) => { const s = new Set(sel); if (s.has(id)) s.delete(id); else s.add(id); setSel(s); };
+  const toggleOne = (id: string) => setSel(prev => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
   const sum = moneySum(list.filter(e => e.status !== 'cancelled'));
   const unpaid = moneySum(list.filter(e => e.status !== 'cancelled' && !e.paid));
   const tog = (k: Quick) => setQuick(quick === k ? '' : k);
@@ -203,6 +242,7 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
             <span class="grow" /><Button size="small" variant="link" onClick={() => setSel(new Set())}>{t('cancel')}</Button>
           </div>
         )}
+        {rows && list.length > 0 && <p class="muted small kbdhint" id="en-keys">{t('rg.keys')}</p>}
         {rows && <p class="muted small" id="en-count">{t('en.count', { n: list.length })}{!ro && <> · {t('en.sum', { s: sum, u: unpaid })}</>}</p>}
         {rows && !list.length && <p class="muted">{t('en.none')}</p>}
         {list.length > 0 && (
@@ -215,8 +255,9 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
                   {sec.name && <tr class="grp"><td colSpan={ro ? 7 : 9}><span class="swatch-s" style={{ background: sec.color || 'transparent' }} /> {sec.name} <small>{sec.rows.length}</small></td></tr>}
                   {sec.rows.map(e => {
                     const c = e.category_id ? cats[e.category_id] : null;
+                    const k = flat.indexOf(e);
                     return (
-                      <tr key={e.id} class={(ro ? '' : 'click') + (e.status === 'cancelled' ? ' off' : '')} onClick={ro ? undefined : () => setEdit(e)}>
+                      <tr key={e.id} data-k={k} aria-selected={k === cur || undefined} class={(ro ? '' : 'click') + (e.status === 'cancelled' ? ' off' : '') + (k === cur ? ' kcur' : '')} onClick={() => { setCur(k); if (!ro) setEdit(e); }}>
                         {!ro && <td onClick={ev => ev.stopPropagation()}><input type="checkbox" aria-label={e.person.last_name} checked={sel.has(e.id)} onChange={() => toggleOne(e.id)} /></td>}
                         <td class="num"><Bib n={e.bib} color={e.group_id ? groups[e.group_id]?.color : null} /></td>
                         <td><b>{e.person.last_name} {e.person.first_name}</b><div class="small muted">{e.person.club || '—'}{!grouped && c ? ' · ' + catName(c) : ''}</div></td>

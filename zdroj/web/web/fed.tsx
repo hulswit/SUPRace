@@ -1,6 +1,6 @@
 // Veřejný kalendář federace: závody (malý kalendář, filtry), seriály s pořadím, ranking, výsledky závodu mimo aplikaci.
 import { FqLine } from '../shared/fq';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState, useLayoutEffect } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
 import { addTexts, lang, t } from '../shared/i18n';
 import { dateRange, params, raceName } from './common';
@@ -73,7 +73,8 @@ function MiniCal({ races, today, onDay }: { races: CRace[]; today: string; onDay
 
 /** Okno přes stránku (odběr kalendáře, detail závodu). */
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: preact.ComponentChildren }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  // 2.9.64: useLayoutEffect – Esc platí hned po otevření (useEffect se připojil až po vykreslení a rychlé Esc se ztratilo)
+  useLayoutEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return <div class="pmodal" role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div class="pcard pmodal-in"><div class="row"><h3 class="grow" style={{ margin: 0 }}>{title}</h3><button type="button" class="btn small" onClick={onClose} aria-label={t('f.close')}>✕</button></div>{children}</div></div>;
 }

@@ -69,6 +69,26 @@ test('závod: přihlášky – hledání, filtr, nová, číslo, odhlášení, n
   await expect(page.locator('#entries tbody tr:not(.grp)')).toHaveCount(1);
   await expect(page.locator('#entries')).toContainText('Adámek');
   await page.selectOption('[name=fev]', '');
+  // 2.9.64: tabulka klávesnicí – / hledání, ↓ do tabulky, ↓ další řádek, mezerník vybere, Enter otevře přihlášku, Esc zruší výběr řádku
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('/');
+  await expect(page.locator('#en-q')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#entries tr.kcur')).toHaveAttribute('data-k', '0');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#entries tr.kcur')).toHaveAttribute('data-k', '1');
+  await page.keyboard.press(' ');
+  await expect(page.locator('#en-bulk')).toContainText('1');
+  await page.keyboard.press(' ');
+  await expect(page.locator('#en-bulk')).toHaveCount(0);
+  const nm = (await page.locator('#entries tr.kcur td:nth-child(3) b').textContent()).split(' ')[0];
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#entry-form [name=last_name]')).toHaveValue(nm);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#entry-form')).toHaveCount(0);
+  await expect(page.locator('#entries tr.kcur')).toHaveAttribute('data-k', '1');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#entries tr.kcur')).toHaveCount(0);
 
   // nová přihláška (2.9.63 jako 0.21): zvláštní pole hledání v databázi; přihlášená osoba je označená a otevře svou přihlášku
   await page.click('#en-add');
