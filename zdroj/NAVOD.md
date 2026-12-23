@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.68**:
+Verze **2.9.69**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -459,6 +459,9 @@ přepne na Cíl a zvolená záložka se pamatuje.
   Režimy **DNF / DNS / DSQ / ⚠ Pen.** označí závodníka klepnutím (penalizace +10 / 30 / 60 / 120 s s důvodem nebo ✕ zrušení);
   po 20 s nečinnosti se režim vrátí na Cíl.
 - **Výsledky:** hledání čísla nebo jména, filtr kategorie; klepnutím na závodníka stav, penalizace, ruční čas, zrušení dojezdu nebo prohození času.
+- **Přihlášení a odhlášení** (od 2.9.69): přihlašovací obrazovka časomíry má přepínač **PIN / Účet** (PIN časomíry nebo správy závodu,
+  nebo e-mail a heslo pořadatele či rozhodčího – pak výběr závodu). V nabídce z titulku je vidět, kdo je přihlášen, a **Odhlásit**;
+  neodeslané zápisy zůstanou v telefonu (aplikace se zeptá) a odešlou se po dalším přihlášení k tomu závodu.
 - **Bez signálu:** zapisujte dál. Vpravo nahoře je ⏳ s počtem čekajících zápisů; po připojení se odešlou samy (● = vše odesláno).
   Aby se časomíra otevřela i bez signálu, otevřete ji v telefonu předem, když je signál.
 
@@ -569,6 +572,16 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
 - **Zpět**, **Vymazat**, **Uložit** – uloží celou rozjížďku (výsledek platí hned) a přejde na další jízdu. **⚠ K potvrzení** (od 2.9.68) uloží
   výsledek s důvodem (těsný dojezd – předvybrán při těsném dojezdu, protest, jiné) a poznámkou; čeká na potvrzení pořadatelem. Bez signálu se
   uložení odešle samo (⏳).
+- **Rozjížďky k potvrzení v telefonu** (od 2.9.69): když nějaká rozjížďka čeká na potvrzení (uložená *K potvrzení*), svítí na **všech
+  telefonech** časomíry nahoře oranžové **⚠ K potvrzení: N**. Klepnutí otevře seznam s důvodem a poznámkou; **Otevřít** přepne na rozjížďku
+  (pohled, disciplína, jízda). U čekající rozjížďky je pruh *Čeká na potvrzení* s tlačítky **🎬 Foto finiš a video** a **✓ Potvrdit**.
+  Potvrdit smí jen telefon přihlášený **účtem pořadatele** nebo **PINem pro správu závodu** (i rovnou ze seznamu ✓); s PINem časomíry se
+  tlačítko nezobrazí – pořadí jde opravit a uložit znovu (Uložit = platí, nebo znovu K potvrzení). Ve výběru jízdy má čekající rozjížďka ⚠.
+- **🎬 Foto finiš a video v telefonu** (od 2.9.69, u rozjížďky po startu nebo zápisu): nejdřív se načte jen **pás foto finiše** (malý obrázek) –
+  klepnutím nebo tažením se posouvá kurzor (žlutý) s časem snímku a časem od startu, přiblížení *Celý / 2× / 4× / 8×*, červeně průjezdy
+  kamery, modře klepnutí časoměřiče s číslem; ◀ ▶ po snímku, ⏪ ⏩ po 10, posuvník. **Video** se stáhne až tlačítkem *Načíst video (N MB)*
+  (šetří data) a jde s kurzorem, ▶ 0,25× přehraje zpomaleně. Víc videí k rozjížďce = přepínač nahoře. Značky a návrh pořadí z foto finiše
+  zůstávají v administraci.
 - **Čas bez čísla** (od 2.8.10, rozjížďky s měřením času a para jízdy): když číslo nestihnete přečíst, klepněte po startu na
   **⏱ Čas bez čísla** v okamžiku dojezdu. V řádku *Dojezd* se objeví štítek **? 0:52.3**, který **drží místo v pořadí** (kdo dojede
   po něm, je o místo níž). Číslo přiřadíte později: klepněte na štítek a pak na závodníka – převezme místo i čas. Ve výběru jde čas
@@ -1045,6 +1058,10 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.68 na 2.9.69:** **Potvrzení rozjížďky v telefonu** – na všech telefonech upozornění *⚠ K potvrzení: N* se seznamem a skokem na rozjížďku,
+potvrdit smí telefon s účtem pořadatele nebo PINem pro správu. **Foto finiš v telefonu** – pás s kurzorem, průjezdy a klepnutími, video na vyžádání.
+**Odhlášení v časomíře** a přihlášení **PINem nebo účtem**. Časomíru v telefonech obnovte. **Databáze se nemění.**
 
 **Z verze 2.9.67 na 2.9.68:** **Potvrzování výsledků z časomíry jen na žádost:** v telefonu **Uložit** (platí hned) a **⚠ K potvrzení**
 (těsný dojezd / protest / jiné). Rozjížďky k potvrzení jsou v administraci výrazné (rámeček, důvod, **✓ Potvrdit** na kartě, lišta nahoře, počet

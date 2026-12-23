@@ -6,7 +6,8 @@ import { Button, Sheet, toast, ask } from '../shared/ui';
 import { Countdown, report, SOUND } from './common';
 import { FINISH_SOUND, playSound, preloadSound } from '../shared/sound';
 preloadSound(FINISH_SOUND);
-import { CLOCK_OK, clock, clockErr, emit, fmt, now, poll, queue, serverNow, state, syncClock, type HEv } from './sync';
+import { CLOCK_OK, clock, clockErr, emit, fmt, now, online, outcomeOf, poll, queue, serverNow, state, syncClock, type HEv } from './sync';
+import { FinishSheet } from './finish';
 
 /**
  * Časomíra rozjížděk (2.8.0 – jako 0.21): výběr jízdy (č. podle harmonogramu, „▶ Na řadě“), start rozjížďky se sirénou, seznam závodníků
@@ -27,6 +28,35 @@ const role = signal<Role>((() => { try { const v = localStorage.getItem('sup2-th
 const setRole = (v: Role) => { role.value = v; try { localStorage.setItem('sup2-th-role', v); } catch { /* */ } };
 let frSeq = 0;
 const curStart = signal('');
+/** 2.9.69: smí tento telefon potvrzovat výsledky? (účet pořadatele nebo PIN správy závodu – PIN časomíry ne; nastaví main.tsx) */
+export const canConfirm = signal(false);
+export const openStart = (id: string) => { curStart.value = id; };
+/** Rozjížďka čeká na potvrzení (a potvrzení z tohoto telefonu ještě neodešlo). */
+export const isWaiting = (s: Start) => s.conf === 'wait' && !queue.value.some(p => p.type === 'confirm' && p.start_id === s.id);
+const holdText = (s: Start) => (s.hold ? t('th.hold_' + s.hold) : t('th.cf_check')) + (s.hold_note ? ' – ' + s.hold_note : '');
+export async function confirmHeat(ev: HEv, s: Start) {
+  const p = await emit(ev.id, 'confirm', {}, null, `${s.grp_name} · ${s.name}`, s.id);
+  toast(online.value ? t('th.cf_done', { h: s.name }) : t('th.cf_queued'));
+  const o = await outcomeOf(p.id);
+  if (!o.ok) toast(o.msg, { err: true }); else void poll();
+}
+export type WaitItem = { key: string; ev: HEv; s: Start };
+/** Výrazné upozornění na všech telefonech: rozjížďky čekající na potvrzení; potvrdit hned smí jen pořadatel / PIN správy. */
+export function WaitBar({ items, go }: { items: WaitItem[]; go: (x: WaitItem) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!items.length) return null;
+  return <>
+    <button type="button" class="tm-waitbar" id="th-waitbar" onClick={() => setOpen(true)}><b>⚠ {t('th.cf_n', { n: items.length })}</b><span>{t('th.cf_open')} →</span></button>
+    {open && <Sheet title={t('th.cf_title')} onClose={() => setOpen(false)} actions={<Button onClick={() => setOpen(false)}>{t('ff.close')}</Button>}>
+      <p class="small muted" style={{ margin: 0 }}>{canConfirm.value ? t('th.cf_hint') : t('th.cf_hint_pin')}</p>
+      <div class="stack" id="th-cflist">{items.map(x => <div class="th-cfi row" data-cf={x.s.name}>
+        <span class="grow"><b>č. {x.s.para ? 'P' : ''}{x.s.seq} · {x.s.grp_name} · {x.s.name}</b><small>{holdText(x.s)}</small></span>
+        <Button size="small" onClick={() => { setOpen(false); go(x); }} data-cfshow>{t('th.cf_show')}</Button>
+        {canConfirm.value && <Button size="small" variant="primary" data-cfgo onClick={() => { void confirmHeat(x.ev, x.s); }}>✓</Button>}
+      </div>)}</div>
+    </Sheet>}
+  </>;
+}
 const drafts = signal<Record<string, Draft>>({});
 const ST_NEXT: Record<string, string> = { '': 'DNS', DNS: 'DNF', DNF: 'DSQ', DSQ: '' };
 const CLOSE_TAP = 1000;
@@ -36,7 +66,7 @@ function Bib({ ev, id }: { ev: HEv; id: string }) {
   return <span class="tm-bib" style={{ background: x?.color ?? '#ddd', color: inkOn(x?.color ?? '#dddddd') }}>{x?.bib ?? '–'}</span>;
 }
 
-const heatLabel = (s: Start) => `č. ${s.para ? "P" : ""}${s.seq} · ${s.grp_name} · ${s.name}${s.time ? ' · ' + s.time : ''}${s.done ? ' ✓' : ''}`;
+const heatLabel = (s: Start) => `č. ${s.para ? "P" : ""}${s.seq} · ${s.grp_name} · ${s.name}${s.time ? ' · ' + s.time : ''}${s.done ? (isWaiting(s) ? ' ⚠' : ' ✓') : ''}`;
 
 export function HeatsTiming({ ev }: { ev: HEv }) {
   if (!ev.starts.length) return <main class="tm-main"><div class="banner warn">{t('th.no_heats')}</div></main>;
@@ -82,6 +112,8 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
   const [hist, setHist] = useState<{ free: string; id: string; at: number }[]>([]);
   const [conf, setConf] = useState(false);
   const [hold, setHold] = useState<{ hold: string; note: string } | null>(null);   // 2.9.68: uložit k potvrzení
+  const [ff, setFf] = useState(false);   // 2.9.69: foto finiš / video z cíle
+  const wait = isWaiting(s);
   const canWrite = state.value?.can_write ?? true;
   const run = s.type === 'run';
   const R = role.value;
@@ -208,8 +240,13 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
   return (
     <div class="card stack tm-heat" data-heat={s.seq}>
       <div class="row"><b class="grow">{s.grp_name} · {s.name}</b>{s.time && <small class="muted">{s.time}</small>}
-        {s.done && <span class="badge good">{t('th.saved')}</span>}{pendSave && <span class="badge warn">⏳</span>}
-        {close && <span class="badge warn" title={t('th.close_hint')}>⚠ {t('th.close')}</span>}</div>
+        {s.done && (wait ? <span class="badge warn">⚠ {t('th.cf_badge')}</span> : <span class="badge good">{t('th.saved')}</span>)}{pendSave && <span class="badge warn">⏳</span>}
+        {close && <span class="badge warn" title={t('th.close_hint')}>⚠ {t('th.close')}</span>}
+        {(s.done || started) && <button type="button" class="btn small" id="th-ff" title={t('th.ff')} aria-label={t('th.ff')} onClick={() => setFf(true)}>🎬</button>}</div>
+      {s.done && wait && <div class="banner warn th-cfban" id="th-cfban"><span class="grow"><b>⚠ {t('th.cf_wait')}</b> · {holdText(s)}<br /><small>{canConfirm.value ? t('th.cf_can') : t('th.cf_pin')}</small></span>
+        <span class="row"><Button size="small" onClick={() => setFf(true)} id="th-cfff">🎬 {t('th.ff')}</Button>
+          {canConfirm.value && <Button size="small" variant="primary" id="th-confirm" onClick={() => { void confirmHeat(ev, s); }}>✓ {t('th.cf_go')}</Button>}</span></div>}
+      {ff && <FinishSheet startId={s.id} title={`${s.grp_name} · ${s.name}`} names={Object.fromEntries(s.rows.map(r => [r.id, `${ev.entrants[r.id]?.bib ?? '–'} ${ev.entrants[r.id]?.last ?? ''}`]))} onClose={() => setFf(false)} />}
       {showClock && (started
         ? <div class="row tm-hstart"><span class="tm-run mono" id="th-clock">{s.done ? t('th.start_at', { t: clock(startAt) }) : fmt(sn - (startAt ?? sn))}</span>
             <span class="grow small muted">{s.done ? '' : t('th.start_at', { t: clock(startAt) })}</span>
@@ -290,6 +327,7 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
 }
 
 addTexts({
+  'th.cf_n': 'K potvrzení: {n}', 'th.cf_open': 'ukázat', 'th.cf_title': 'Rozjížďky k potvrzení', 'th.cf_hint': 'Rozjížďku si otevřete (pořadí, foto finiš, oprava) nebo ji potvrďte rovnou ✓.', 'th.cf_hint_pin': 'Potvrdit smí pořadatel (účet) nebo PIN pro správu závodu. Rozjížďku si můžete otevřít, prohlédnout foto finiš a opravit pořadí.', 'th.cf_show': 'Otevřít', 'th.cf_check': 'ke kontrole', 'th.cf_badge': 'k potvrzení', 'th.cf_wait': 'Čeká na potvrzení', 'th.cf_can': 'Zkontrolujte pořadí (🎬 foto finiš) a potvrďte, nebo pořadí opravte a uložte.', 'th.cf_pin': 'Potvrdí pořadatel nebo PIN pro správu. Pořadí můžete opravit a uložit znovu.', 'th.cf_go': 'Potvrdit', 'th.cf_done': 'Rozjížďka {h} potvrzena.', 'th.cf_queued': 'Potvrzení se odešle po připojení.', 'th.ff': 'Foto finiš a video',
   'th.no_heats': 'Rozjížďky ještě nejsou nasazené – nasadí je pořadatel v administraci.', 'th.pick': 'Jízda', 'th.up': 'Na řadě', 'th.saved': 'zapsáno',
   'th.start': 'START ROZJÍŽĎKY', 'th.start_at': 'start {t}', 'th.cancel_start': 'Zrušit start', 'th.order': 'Dojezd',
   'th.tap_hint': 'Klepejte na závodníky v pořadí dojezdu (opětovné klepnutí pořadí zruší). Tlačítko stavu přepíná DNS → DNF → DSQ.',
@@ -313,6 +351,7 @@ addTexts({
   'th.bk_next_run': 'další: {t} (zbývá {n}). Klepejte na závodníky v pořadí, jak dojeli.', 'th.bk_none': 'všechny časy přiřazené.',
   'th.bk_undo': 'Vrátit poslední', 'th.bk_off': 'Hotovo', 'th.bk_done': 'Všechny časy přiřazené.',
 }, {
+  'th.cf_n': 'To confirm: {n}', 'th.cf_open': 'show', 'th.cf_title': 'Heats to confirm', 'th.cf_hint': 'Open a heat (order, photo finish, correction) or confirm it right away ✓.', 'th.cf_hint_pin': 'Only an organiser (account) or the race management PIN may confirm. You can open the heat, view the photo finish and correct the order.', 'th.cf_show': 'Open', 'th.cf_check': 'to check', 'th.cf_badge': 'to confirm', 'th.cf_wait': 'Awaiting confirmation', 'th.cf_can': 'Check the order (🎬 photo finish) and confirm, or correct the order and save.', 'th.cf_pin': 'An organiser or the management PIN confirms. You can correct the order and save again.', 'th.cf_go': 'Confirm', 'th.cf_done': 'Heat {h} confirmed.', 'th.cf_queued': 'The confirmation will be sent when online.', 'th.ff': 'Photo finish and video',
   'th.no_heats': 'Heats are not seeded yet – the organiser seeds them in the administration.', 'th.pick': 'Race', 'th.up': 'Up next', 'th.saved': 'saved',
   'th.start': 'START HEAT', 'th.start_at': 'start {t}', 'th.cancel_start': 'Cancel start', 'th.order': 'Finish',
   'th.tap_hint': 'Tap competitors in finishing order (tap again to remove). The status button cycles DNS → DNF → DSQ.',

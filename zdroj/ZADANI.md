@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.69 ✅ potvrzení rozjížďky v telefonu, foto finiš a video v telefonu, odhlášení a přihlášení účtem v časomíře
 - 2.9.68 ✅ potvrzování výsledků z časomíry jen na žádost (Uložit / K potvrzení), výrazné čekající rozjížďky, dráhy × neoficiální × pořadí na webu
 - 2.9.67 ✅ živá aktualizace rozjížděk v administraci, zapamatovaný pohled
 - 2.9.66 ✅ detail závodníka vpravo v Registraci
@@ -115,6 +116,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.69 (23. 12. 2026) – potvrzení a foto finiš v telefonu, odhlášení v časomíře
+
+- Časomíra: oranžové `#th-waitbar` „⚠ K potvrzení: N“ na všech telefonech (mimo pohled Kamera), seznam s důvodem a poznámkou, skok na rozjížďku
+  (pohled heats/para, disciplína, jízda). Pruh `#th-cfban` u čekající rozjížďky. Potvrzení = událost `confirm` z telefonu; jen účet nebo PIN
+  správy (pravidlo beze změny, server odmítá `res.confirm_pin`), PIN časomíry tlačítko nemá.
+- `web/timing/finish.tsx`: pás foto finiše (`camStart` + `camGet`, PIN smí číst), kurzor, přiblížení, průjezdy (`events`) a klepnutí (`taps`),
+  video až na vyžádání (`video.php`), synchronizace kurzoru s videem (vt / frames). Jen prohlížení.
+- Přihlášení časomíry PIN / Účet (`login`), v nabídce kdo je přihlášen a Odhlásit (`logout`, upozornění na neodeslané zápisy).
 
 ## 2.9.68 (23. 12. 2026) – potvrzování jen na žádost, tři podoby karet rozjížděk
 

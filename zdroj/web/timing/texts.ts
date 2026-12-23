@@ -2,6 +2,7 @@ import { addTexts } from '../shared/i18n';
 
 addTexts({
   'save': 'Uložit', 'cancel': 'Zrušit',
+  'tm.lm_pin': 'PIN', 'tm.lm_acct': 'Účet', 'tm.email': 'E-mail', 'tm.password': 'Heslo', 'tm.logout': 'Odhlásit', 'tm.logout_q': 'V telefonu je {n} neodeslaných zápisů. Zůstanou tu a odešlou se po dalším přihlášení k tomuto závodu. Odhlásit?', 'tm.as_user': 'Přihlášen: {n}', 'tm.as_pin': 'PIN časomíry {n}', 'tm.as_manage': 'PIN správy závodu {n}',
   'tm.title': 'Časomíra', 'tm.race': 'Závod', 'tm.pick': '— vyberte závod —', 'tm.pin': 'PIN časomíry', 'tm.login': 'Přihlásit', 'tm.account': 'Přihlásit účtem pořadatele',
   'tm.v_ld': 'Long', 'tm.v_relay': 'Štafeta', 'tm.v_heats': 'Rozjížďky', 'tm.v_para': 'Para', 'tm.v_cam': 'Kamera', 'tm.refresh': 'Obnovit data', 'tm.change_race': 'Změnit závod', 'tm.language': 'Jazyk', 'tm.theme': 'Motiv', 'tm.pick_race': 'Vyberte závod', 'tm.no_races': 'Žádný závod s měřením.', 'tm.loading': 'Načítám…', 'tm.no_ld': 'Závod nemá long distance ani rozjížďky.',
   'tm.offline': 'bez signálu', 'tm.sync': 'Odeslat a obnovit', 'tm.auth_lost': 'Přihlášení vypršelo – zápisy čekají v telefonu.', 'tm.maint': 'Na serveru probíhá aktualizace – zapisujte dál, zápisy se odešlou.',
@@ -19,6 +20,7 @@ addTexts({
   'tm.saved_offline': 'Uloženo v telefonu ({t}) – odešle se, až bude signál.', 'tm.undo': 'VRÁTIT', 'tm.undone': 'Vráceno.',
 }, {
   'save': 'Save', 'cancel': 'Cancel',
+  'tm.lm_pin': 'PIN', 'tm.lm_acct': 'Account', 'tm.email': 'E-mail', 'tm.password': 'Password', 'tm.logout': 'Sign out', 'tm.logout_q': 'There are {n} unsent records in the phone. They stay here and are sent after the next sign-in to this race. Sign out?', 'tm.as_user': 'Signed in: {n}', 'tm.as_pin': 'Timing PIN {n}', 'tm.as_manage': 'Race management PIN {n}',
   'tm.title': 'Timing', 'tm.race': 'Race', 'tm.pick': '— choose a race —', 'tm.pin': 'Timing PIN', 'tm.login': 'Sign in', 'tm.account': 'Sign in with an organiser account',
   'tm.v_ld': 'Long', 'tm.v_relay': 'Relay', 'tm.v_heats': 'Heats', 'tm.v_cam': 'Camera', 'tm.v_para': 'Para', 'tm.refresh': 'Refresh data', 'tm.change_race': 'Change race', 'tm.language': 'Language', 'tm.theme': 'Theme', 'tm.pick_race': 'Choose a race', 'tm.no_races': 'No race with timing.', 'tm.loading': 'Loading…', 'tm.no_ld': 'The race has no long distance or heats.',
   'tm.offline': 'offline', 'tm.sync': 'Send and refresh', 'tm.auth_lost': 'Sign-in expired – records wait in the phone.', 'tm.maint': 'The server is being updated – keep recording, records will be sent.',

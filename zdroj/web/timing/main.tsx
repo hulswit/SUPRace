@@ -12,7 +12,7 @@ import { lang, setLang, t, type Lang } from '../shared/i18n';
 import { Button, Sheet, ThemeSwitch, Toaster, toast, toastErr, ask } from '../shared/ui';
 import { authLost, lockedRace, clock, emit, flush, fmt, init, maint, now, online, pendingCount, queue, raceId, refresh, serverNow, state, type Ev, type HEv, type Row } from './sync';
 import { Countdown, report, SOUND } from './common';
-import { HeatsTiming } from './heats';
+import { canConfirm, HeatsTiming, isWaiting, openStart, WaitBar, type WaitItem } from './heats';
 import { camInit, camPending, CamView } from './camera';
 
 type Me = Ret<'status'>['me'];
@@ -24,28 +24,56 @@ const setTab = (k: 'start' | 'fin' | 'res') => { tab.value = k; try { localStora
 
 function Login() {
   const [races, setRaces] = useState<Ret<'pinRaces'>>([]);
+  // 2.9.69: přihlášení PINem nebo účtem pořadatele / rozhodčího (dřív jen odkaz do administrace)
+  const [mode, setMode] = useState<'pin' | 'acct'>(() => { try { return localStorage.getItem('sup2-tm-login') === 'acct' ? 'acct' : 'pin'; } catch { return 'pin'; } });
   const [slug, setSlug] = useState('');
   const [pin, setPin] = useState('');
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
   const [err, setErr] = useState('');
   useEffect(() => { call('pinRaces', {}).then(r => { setRaces(r); if (r.length === 1) setSlug(r[0].slug); }).catch(e => setErr(e.message)); }, []);
+  const setM = (m: 'pin' | 'acct') => { setMode(m); setErr(''); try { localStorage.setItem('sup2-tm-login', m); } catch { /* */ } };
   const go = async (e: Event) => {
     e.preventDefault(); setErr('');
-    try { const m = await call('loginPin', { slug, pin }); setCsrf(m.csrf); me.value = m; } catch (er) { setErr(er instanceof Error ? er.message : String(er)); }
+    try {
+      const m = mode === 'pin' ? await call('loginPin', { slug, pin }) : await call('login', { email, password: pass });
+      setCsrf(m.csrf); me.value = m;
+    } catch (er) { setErr(er instanceof Error ? er.message : String(er)); }
   };
   return (
     <main class="tm-center">
       <form class="card stack" onSubmit={go} id="tm-login">
         <div class="row"><h1 class="grow">{t('tm.title')}</h1><LangSw /></div>
-        <label class="field"><span>{t('tm.race')}</span>
-          <select name="race" value={slug} onInput={e => setSlug((e.target as HTMLSelectElement).value)}>
-            <option value="">{t('tm.pick')}</option>{races.map(r => <option value={r.slug}>{r.name}</option>)}</select></label>
-        <label class="field"><span>{t('tm.pin')}</span><input name="pin" inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={pin} onInput={e => setPin((e.target as HTMLInputElement).value)} /></label>
+        <div class="seg" role="tablist" id="tm-login-mode">{(['pin', 'acct'] as const).map(k => <button type="button" role="tab" aria-selected={mode === k} class={mode === k ? 'on' : ''} data-lm={k} onClick={() => setM(k)}>{t('tm.lm_' + k)}</button>)}</div>
+        {mode === 'pin' ? <>
+          <label class="field" key="race"><span>{t('tm.race')}</span>
+            <select name="race" value={slug} onInput={e => setSlug((e.target as HTMLSelectElement).value)}>
+              <option value="">{t('tm.pick')}</option>{races.map(r => <option value={r.slug}>{r.name}</option>)}</select></label>
+          <label class="field" key="pin"><span>{t('tm.pin')}</span><input name="pin" inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={pin} onInput={e => setPin((e.target as HTMLInputElement).value)} /></label>
+        </> : <>
+          <label class="field" key="email"><span>{t('tm.email')}</span><input name="email" type="email" autoComplete="username" value={email} onInput={e => setEmail((e.target as HTMLInputElement).value)} /></label>
+          <label class="field" key="pass"><span>{t('tm.password')}</span><input name="password" type="password" autoComplete="current-password" value={pass} onInput={e => setPass((e.target as HTMLInputElement).value)} /></label>
+        </>}
         {err && <div class="banner bad" role="alert">{err}</div>}
-        <Button type="submit" variant="primary" size="big" disabled={!slug || pin.length < 4}>{t('tm.login')}</Button>
-        <a class="small" href="administrace">{t('tm.account')}</a>
+        <Button type="submit" variant="primary" size="big" disabled={mode === 'pin' ? !slug || pin.length < 4 : !email || !pass}>{t('tm.login')}</Button>
       </form>
     </main>
   );
+}
+
+/** 2.9.69: odhlášení z časomíry (neodeslané zápisy zůstanou v telefonu a odešlou se po dalším přihlášení k závodu). */
+async function logout() {
+  const q = pendingCount.value;
+  if (q && !await ask(t('tm.logout_q', { n: q }))) return;
+  try { await call('logout', {}); } catch { /* bez spojení – relace vyprší sama */ }
+  try { localStorage.removeItem('sup2-tm-race'); } catch { /* */ }
+  location.href = 'casomira.php';
+}
+function whoAmI(m: Me | null) {
+  if (!m) return '';
+  if (m.user) return t('tm.as_user', { n: m.user.name });
+  if (m.pin) return t(m.pin.kind === 'manage' ? 'tm.as_manage' : 'tm.as_pin', { n: m.pin.label });
+  return t('tm.as_pin', { n: '' });
 }
 
 function RacePick() {
@@ -107,6 +135,10 @@ function Timing() {
   const sel = list.find(e => e.id === discSel.value[view ?? '']) ?? list[0];
   const ev = sel && 'waves' in sel ? sel as Ev : undefined;
   const hev = sel && 'starts' in sel ? sel as HEv : undefined;
+  // 2.9.69: rozjížďky čekající na potvrzení – upozornění na všech telefonech (mimo kameru), skok na rozjížďku
+  const waiting: (WaitItem & { view: View })[] = (['heats', 'para'] as View[]).flatMap(v => (lists[v] as (Ev | HEv)[]).filter((e): e is HEv => 'starts' in e)
+    .flatMap(h => h.starts.filter(x => x.done && isWaiting(x)).map(x => ({ key: v + x.id, ev: h, s: x, view: v }))));
+  const goWait = (x: WaitItem) => { const w = waiting.find(y => y.key === x.key); if (!w) return; viewSel.value = w.view; discSel.value = { ...discSel.value, [w.view]: w.ev.id }; openStart(w.s.id); };
   const curTab = tab.value || (ev && !ev.closed && (s.can_write ?? true) && ev.waves.some(w => w.count && w.start === null) ? 'start' : 'fin');
   const discName = (e: Ev | HEv) => view === 'para' ? ({ S: 'Sprint', T: 'Technical', L: 'Long', PS: 'Prone Sprint', PT: 'Prone Technical', PL: 'Prone Long' }[e.code] ?? e.code) : (lang.value === 'en' && e.name_en) || e.name;
   return (
@@ -120,6 +152,7 @@ function Timing() {
       {authLost.value && <div class="banner bad">{t('tm.auth_lost')} <a href="casomira.php">{t('tm.login')}</a></div>}
       {maint.value && <div class="banner warn small">{t('tm.maint')}</div>}
       {lockedRace.value && <div class="banner warn small" id="tm-locked">{t('tm.locked')}</div>}
+      {view !== 'cam' && <WaitBar items={waiting} go={goWait} />}
       {view === 'cam' && <CamView />}
       {list.length > 1 && <div class="chips tm-evs">{list.map(e => <button class={'chip' + (e.id === sel?.id ? ' on' : '')} onClick={() => { discSel.value = { ...discSel.value, [view!]: e.id }; }} data-ev={e.code}>{discName(e)}</button>)}</div>}
       {hev && <HeatsTiming ev={hev} />}
@@ -141,6 +174,10 @@ function Timing() {
             {me.value?.user && <button class="tm-mi" onClick={() => { localStorage.removeItem('sup2-tm-race'); location.href = 'casomira.php'; }}><span class="tm-mic" aria-hidden="true">⇄</span><span class="grow">{t('tm.change_race')}</span></button>}
             <div class="tm-mi"><span class="tm-mic" aria-hidden="true">🌐</span><span class="grow">{t('tm.language')}</span><LangSw /></div>
             <div class="tm-mi"><span class="tm-mic" aria-hidden="true">◐</span><span class="grow">{t('tm.theme')}</span><ThemeSwitch lang={lang.value} /></div>
+          </div>
+          <div class="tm-menu tm-menu2">
+            <div class="tm-mi tm-who" id="tm-who"><span class="tm-mic" aria-hidden="true">👤</span><span class="grow">{whoAmI(me.value)}</span></div>
+            <button class="tm-mi" id="tm-logout" onClick={() => { menuOpen.value = false; void logout(); }}><span class="tm-mic" aria-hidden="true">⎋</span><span class="grow">{t('tm.logout')}</span></button>
           </div>
         </Sheet>
       )}
@@ -380,6 +417,7 @@ function App() {
       if (e instanceof ApiError && e.code === 'NET' && last) { me.value = { kind: 'pin', csrf: '', user: null, race: null, pin: null }; start(last); } else setErr(e.message);
     });
   }, []);
+  useEffect(() => { const m = me.value; canConfirm.value = !!m?.user || m?.pin?.kind === 'manage'; }, [me.value]);
   useEffect(() => {
     const m = me.value;
     if (!m || started.value) return;

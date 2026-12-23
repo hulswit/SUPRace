@@ -234,3 +234,23 @@ body[data-cmvrot] .overlay { align-items: center; }
 .th-saves { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
 .th-hold { min-height: 52px; justify-content: center; font-weight: 800; border: 2px solid var(--warn, #b26a00); color: var(--warn, #b26a00); background: transparent; border-radius: var(--tm-r); }
 .th-save-hint { display: block; margin-top: -4px; }
+/* 2.9.69: rozjížďky k potvrzení a foto finiš v telefonu */
+.tm-waitbar { display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); margin: 6px 8px 0; padding: 10px 12px; border: 2px solid var(--warn, #b45309); background: var(--warn-soft, #fdf0dc); color: var(--warn, #b45309); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.tm-waitbar b { flex: 1; }
+.tm-waitbar span { font-size: 14px; text-decoration: underline; }
+.th-cfi { padding: 8px 0; border-top: 1px solid var(--line); gap: 6px; }
+.th-cfi small { display: block; color: var(--warn, #b45309); }
+.th-cfban { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ff-sc { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); background: #000; touch-action: pan-y; }
+.ff-in { position: relative; height: 150px; touch-action: none; }
+.ff-in img { display: block; image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
+.ff-in i { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; }
+.ff-ev { border-left: 1px solid #ff3b30; }
+.ff-ev span, .ff-tap span { position: absolute; font: 700 11px/1 var(--mono, monospace); padding: 1px 3px; white-space: nowrap; transform: translateX(-50%); color: #fff; font-style: normal; }
+.ff-ev span { top: 0; background: #ff3b30; }
+.ff-tap { border-left: 1px dashed #4aa8ff; }
+.ff-tap span { bottom: 0; background: #1d6fd6; }
+.ff-cur { border-left: 2px solid #ffd60a; }
+.ff-range { width: 100%; }
+.ff-info b { font-size: 18px; }
+.ff-vid video { width: 100%; max-height: 50vh; background: #000; display: block; }

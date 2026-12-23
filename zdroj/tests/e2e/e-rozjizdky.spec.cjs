@@ -420,3 +420,82 @@ test('2.9.68: výsledek z telefonu platí hned, „K potvrzení“ výrazně v a
   expect((await api(page, 'heatsState', { race_id: race.id })).heats[0].starts[1].conf).toBe('ok');
   expect(errs).toEqual([]);
 });
+
+test('2.9.69: potvrzení rozjížďky v telefonu – upozornění všude, potvrdit jen pořadatel; foto finiš v telefonu', async ({ page, browser }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  const today = new Date().toISOString().slice(0, 10);
+  const race = await api(page, 'raceCreate', { name: 'Telefon potvrzení e2e', date_from: today, status: 'live', events: ['S'] });
+  const cat = Object.fromEntries(race.categories.map(c => [c.name, c.id]));
+  const ev = Object.fromEntries(race.events.map(e => [e.code, e.id]));
+  for (let i = 1; i <= 4; i++) await api(page, 'entrySave', { race_id: race.id, person: { first_name: 'T' + i, last_name: 'Telefonová', gender: 'M' }, category_id: cat['Open – Muži'], events: ['S'], bib: 70 + i, seed: i });
+  await api(page, 'heatsFormatSave', { race_id: race.id, event_id: ev.S, base: { format: 'A', size: 2, fsize: 0, finals: 0, ll: 0, timed: false, style: 'bal', rounds: 3, para_runs: 3, min_races: 1, qrounds: 0, max_finals: 3 }, groups: [] });
+  await api(page, 'heatsSeed', { race_id: race.id, event_id: ev.S });
+  const s2 = (await api(page, 'heatsState', { race_id: race.id })).heats[0].starts[1];
+  const rid = () => '01J' + Array.from({ length: 23 }, () => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Math.floor(Math.random() * 32)]).join('');
+  await api(page, 'timingPush', { race_id: race.id, device: { id: '01JDEVTE100000000000000000', name: 'Telefon' },
+    events: [{ id: rid(), event_id: ev.S, type: 'result', start_id: s2.id, at_raw: Date.now(), offset: 0, data: { rows: s2.rows.map((r, i) => ({ id: r.id, place: i + 1, time: null, status: '' })), hold: 'close', note: 'fotka' } }] });
+  // pás foto finiše z aplikace k rozjížďce (bez videa)
+  const W = 300;
+  const b64 = await page.evaluate(w => { const c = document.createElement('canvas'); c.width = w; c.height = 120; const x = c.getContext('2d'); x.fillStyle = '#0369a1'; x.fillRect(0, 0, w, 120); x.fillStyle = '#ef4444'; x.fillRect(150, 30, 20, 60); return c.toDataURL('image/jpeg', 0.8).split(',')[1]; }, W);
+  const st0 = Date.now() - 4000;
+  await api(page, 'camAppStrip', { race_id: race.id, start_id: s2.id, mime: 'image/jpeg', b64, clip: { uid: 'app-E2ETEL0000000001', device: '📱 E2E', started_at: st0, ended_at: st0 + Math.round((W - 1) / 480 * 1000),
+    frames: Array.from({ length: W }, (_, i) => Math.round(i / 480 * 1000) / 1000), fps: 480, width: 1280, height: 720, events: [st0 + 312] } });
+  const now = Math.floor(Date.now() / 1000);
+  const pin = (await api(page, 'pinCreate', { race_id: race.id, label: 'Cíl', valid_from: now - 60, valid_to: now + 86400 })).pin;
+  // PIN časomíry: upozornění vidí, potvrdit nesmí
+  const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, hasTouch: true });
+  const ph = await ctx.newPage();
+  const errs2 = watchErrors(ph);
+  await ph.goto('casomira.php');
+  await ph.selectOption('#tm-login [name=race]', race.slug);
+  await ph.fill('#tm-login [name=pin]', pin);
+  await ph.click('#tm-login [type=submit]');
+  await expect(ph.locator('#th-waitbar')).toContainText('K potvrzení: 1');
+  await ph.click('#th-waitbar');
+  await expect(ph.locator('#th-cflist')).toContainText('Těsný dojezd – fotka');
+  await expect(ph.locator('[data-cfgo]')).toHaveCount(0);
+  await ph.click('[data-cfshow]');
+  await expect(ph.locator('#th-cfban')).toContainText('Potvrdí pořadatel');
+  await expect(ph.locator('#th-confirm')).toHaveCount(0);
+  // foto finiš v telefonu: pás, průjezd, kurzor klepnutím, bez videa
+  await ph.click('#th-cfff');
+  await expect(ph.locator('#ff-img')).toBeVisible();
+  await expect(ph.locator('#ff .ff-ev')).toHaveCount(1);
+  await expect(ph.locator('#ff')).toContainText('Video zůstalo v telefonu');
+  const t1 = await ph.locator('#ff-time').textContent();
+  await ph.click('#ff-next');
+  await ph.click('[aria-label="+10"]');
+  await expect(ph.locator('#ff-time')).not.toHaveText(t1);
+  await ph.click('[data-ffz="4"]');
+  await ph.click('#ff-close');
+  // pořadatel v časomíře potvrdí
+  await page.goto(`casomira.php?race=${race.id}`);
+  await page.click('#th-waitbar');
+  await page.click('[data-cfshow]');
+  await page.click('#th-confirm');
+  await expect(page.getByTestId('toast')).toContainText('potvrzena');
+  await expect(page.locator('#th-waitbar')).toHaveCount(0);
+  await expect.poll(async () => (await api(page, 'heatsState', { race_id: race.id })).heats[0].starts[1].conf).toBe('ok');
+  // telefon s PINem: upozornění po obnovení zmizí
+  await ph.click('#tm-net');
+  await expect(ph.locator('#th-waitbar')).toHaveCount(0, { timeout: 15000 });
+  // odhlášení a přihlášení účtem v časomíře
+  await ph.click('#tm-title');
+  await expect(ph.locator('#tm-who')).toContainText('PIN časomíry Cíl');
+  const nav = ph.waitForEvent('load');
+  await ph.click('#tm-logout');
+  await nav;
+  await expect(ph.locator('#tm-login')).toBeVisible();
+  await ph.click('[data-lm=acct]');
+  await ph.fill('#tm-login [name=email]', ADMIN.email);
+  await ph.fill('#tm-login [name=password]', ADMIN.password);
+  await ph.click('#tm-login [type=submit]');
+  await expect(ph.locator('#tm-races')).toBeVisible();
+  await ph.locator('#tm-races button', { hasText: 'Telefon potvrzení e2e' }).click();
+  await ph.click('#tm-title');
+  await expect(ph.locator('#tm-who')).toContainText('Přihlášen:');
+  expect(errs).toEqual([]);
+  expect(errs2).toEqual([]);
+  await ctx.close();
+});
