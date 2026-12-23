@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.75 ✅ Cílová čára u otočeného videa
 - 2.9.74 ✅ 🗂 Záznamy v aplikaci, správná poloha videa, ↻ Otočit video
 - 2.9.73 ✅ foto finiš na celou výšku, video z aplikace pro Android na vyžádání
 - 2.9.72 ✅ vlajka i u domácího státu, výraznější výběr v tmavé časomíře
@@ -121,6 +122,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.75 (23. 12. 2026) – cílová čára u otočeného videa
+
+- Chyba: `Camera::rotate` otáčel s videem i čáru, ale čára z aplikace do 0.14 je v obrazu telefonu (snímač otočený o 90°), ne v souřadnicích souboru – po otočení videa na výšku byla čára otočená navíc.
+- Model: `meta.line` v obrazu otočeném o `lrot` proti snímkům souboru, `meta.rot` = otočení souboru (tkhd, i čtené ze souboru – `fileDeg`); `Camera::view` vrací čáru otočenou o rot − lrot (`shownLine`, `rotLine`). `lineMeta` doplní staré záznamy (aplikace do 0.14: lrot 90; 0.15: lrot = otočení souboru; ostatní: lrot = rot; otočené ve 2.9.74: čára se vrátí o −rot), `lv = 2`. `rotate` mění jen rot, `extSet` ukládá čáru s lrot = rot.
+- Aplikace 0.16: `camAppStrip` clip.lrot = (SENSOR_ORIENTATION + view.rot) % 360.
 
 ## 2.9.74 (23. 12. 2026) – záznamy v aplikaci, poloha videa
 

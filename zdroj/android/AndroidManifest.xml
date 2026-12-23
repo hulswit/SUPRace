@@ -2,8 +2,8 @@
 <!-- SUP Fotofiniš – krok 1: test telefonu (2.9.25) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="cz.supzavody.fotofinis"
-    android:versionCode="15"
-    android:versionName="0.15">
+    android:versionCode="16"
+    android:versionName="0.16">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />

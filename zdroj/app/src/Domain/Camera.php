@@ -56,7 +56,8 @@ final class Camera
             'received' => (int)$r['received'], 'reason' => (string)$r['reason'], 'status' => (string)$r['status'], 'created_at' => (int)$r['created_at'], 'created_by' => (string)$r['created_by'],
             // 2.9.31: foto finiš z aplikace pro Android je jen pás (bez videa) → url null
             'url' => $r['status'] === 'ok' && (string)$r['file'] !== '' ? 'video.php?race=' . rawurlencode((string)$r['race_id']) . '&id=' . (int)$r['id'] : null,
-            'line' => is_array($meta['line'] ?? null) ? $meta['line'] : null,
+            // 2.9.75: čára v poloze, v jaké se video přehrává (soubor může být otočený – hlavička tkhd)
+            'line' => self::shownLine($r, $meta),
             // 2.9.18: video z externí kamery (soubor) – čas odhadnutý ze souboru, srovná se podle dojezdu nebo času snímku
             // 2.9.24: slow = zpomalení videa (zpomalený záznam uložený pomaleji, např. 240 → 30 snímků/s = 8); fps klipu = skutečné snímky/s
             'ext' => is_array($meta['ext'] ?? null) ? ['src' => (string)($meta['ext']['src'] ?? ''), 'est' => (string)($meta['ext']['est'] ?? 'guess'), 'synced' => $meta['ext']['synced'] ?? null,
@@ -317,7 +318,8 @@ final class Camera
         else Db::insert('cam_clips', $row + [
             'race_id' => $raceId, 'uid' => $uid, 'device' => mb_substr(trim((string)($in['device'] ?? '')), 0, 60),
             'mime' => '', 'size' => 0, 'received' => 0, 'file' => '', 'reason' => 'app', 'status' => 'ok',
-            'meta' => json_encode(['vt' => [], 'line' => self::normLine($in['line'] ?? null), 'app' => true], JSON_UNESCAPED_UNICODE), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
+            'meta' => json_encode(['vt' => [], 'line' => self::normLine($in['line'] ?? null), 'app' => true]
+                + (($in['lrot'] ?? null) !== null && in_array((int)$in['lrot'], [0, 90, 180, 270], true) ? ['lrot' => (int)$in['lrot'], 'lv' => 2] : []), JSON_UNESCAPED_UNICODE), 'created_at' => time(), 'created_by' => mb_substr($by, 0, 120),
         ]);
         $id = (int)Db::val('SELECT id FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid]);
         $v = self::strip($raceId, $id, $mime, $b64);
@@ -375,14 +377,71 @@ final class Camera
             fseek($fh, $at);
             fwrite($fh, pack('N9', ...$mat));
         } finally { fclose($fh); }
-        $meta = json_decode((string)($r['meta'] ?? ''), true) ?: [];
-        if (is_array($meta['line'] ?? null)) {   // čára otočená s videem o 90° po směru hodin: (x, y) → (1 − y, x)
-            $l = $meta['line'];
-            $meta['line'] = ['ax' => round(1 - (float)$l['ay'], 4), 'ay' => (float)$l['ax'], 'bx' => round(1 - (float)$l['by'], 4), 'by' => (float)$l['bx']] + $l;
-        }
+        // 2.9.75: čára zůstává ve své poloze (lrot), zobrazí se otočená o rot − lrot
+        $meta = self::lineMeta($r, json_decode((string)($r['meta'] ?? ''), true) ?: [], $cur);
         $meta['rot'] = $deg;
         Db::update('cam_clips', ['meta' => json_encode($meta, JSON_UNESCAPED_UNICODE), 'width' => (int)$r['height'], 'height' => (int)$r['width']], 'id = ?', [$id]);
         return $deg;
+    }
+
+    /**
+     * 2.9.75: poloha cílové čáry. meta.line je v souřadnicích obrazu otočeného o lrot (po směru hodin) proti snímkům v souboru,
+     * video se přehrává otočené o rot (hlavička tkhd) → zobrazená čára = čára otočená o rot − lrot.
+     * Starší záznamy (bez lv): aplikace pro Android do 0.14 kreslila čáru v obrazu telefonu na výšku (snímač otočený o 90°) a video
+     * ukládala neotočené → lrot 90; aplikace 0.15 video otočila jako náhled a čáru také → lrot = otočení souboru; ostatní videa → lrot = rot.
+     * Záznam otočený ve 2.9.74 měl čáru už otočenou o rot – vrátí se zpět.
+     */
+    public static function lineMeta(array $r, array $meta, ?int $fileDeg = null): array
+    {
+        $old = ($meta['lv'] ?? 0) < 2;
+        $rotated = $old && array_key_exists('rot', $meta);   // otočeno ve 2.9.74 – čára se otáčela se souborem
+        if (!isset($meta['rot'])) $meta['rot'] = $fileDeg ?? self::fileDeg($r);
+        if (!$old) return $meta;
+        $app = (string)$r['reason'] === 'app';
+        $rot = (int)$meta['rot'];
+        if ($rotated) {
+            if (is_array($meta['line'] ?? null)) $meta['line'] = self::rotLine($meta['line'], -$rot);
+            $meta['lrot'] = $app ? 90 : 0;
+        } else $meta['lrot'] = $app ? ($rot ?: 90) : $rot;
+        $meta['lv'] = 2;
+        return $meta;
+    }
+
+    private static function shownLine(array $r, array $meta): ?array
+    {
+        if (!is_array($meta['line'] ?? null)) return null;
+        if ((string)$r['file'] === '' || $r['status'] !== 'ok') return $meta['line'];   // jen pás bez videa
+        $m = self::lineMeta($r, $meta);
+        $d = (((int)$m['rot'] - (int)$m['lrot']) % 360 + 360) % 360;
+        return $d ? self::rotLine($m['line'], $d) : $m['line'];
+    }
+
+    /** Čára otočená o deg (po směru hodin, násobek 90): 90 → (1 − y, x). */
+    public static function rotLine(array $l, int $deg): array
+    {
+        $p = function (float $x, float $y) use ($deg): array {
+            return match ((($deg % 360) + 360) % 360) { 90 => [1 - $y, $x], 180 => [1 - $x, 1 - $y], 270 => [$y, 1 - $x], default => [$x, $y] };
+        };
+        [$ax, $ay] = $p((float)$l['ax'], (float)$l['ay']); [$bx, $by] = $p((float)$l['bx'], (float)$l['by']);
+        return ['ax' => round($ax, 4), 'ay' => round($ay, 4), 'bx' => round($bx, 4), 'by' => round($by, 4)] + $l;
+    }
+
+    /** Otočení videa podle hlavičky tkhd (0 / 90 / 180 / 270), u souboru bez ní 0. */
+    private static function fileDeg(array $r): int
+    {
+        if ($r['status'] !== 'ok' || !preg_match('/^\d+\.(mp4|mov)$/', (string)$r['file'])) return 0;
+        $p = self::dir((string)$r['race_id']) . '/' . $r['file'];
+        $fh = is_file($p) ? @fopen($p, 'rb') : false;
+        if (!$fh) return 0;
+        try {
+            $at = self::tkhdMatrix($fh, 0, (int)filesize($p), 0);
+            if ($at === null) return 0;
+            fseek($fh, $at);
+            $m = unpack('N2', (string)fread($fh, 8));
+            $s = fn($v) => $v >= 0x80000000 ? $v - 0x100000000 : $v;
+            [$a, $b] = [$s($m[1]), $s($m[2])];
+            return $a > 0 ? 0 : ($b > 0 ? 90 : ($a < 0 ? 180 : 270));
+        } finally { fclose($fh); }
     }
 
     /** Pozice matice v tkhd stopy videa (moov → trak → tkhd se šířkou > 0), nebo null. */
@@ -599,7 +658,9 @@ final class Camera
             $msg[] = $slow === 1 ? 'Video v reálné rychlosti.' : "Zpomalení {$slow}× – skutečně " . round($vfps * $slow) . ' snímků/s.' . ($hadSync ? ' Čas videa srovnejte znovu.' : '');
         }
         if ($line !== null) {
+            $meta = self::lineMeta($r, $meta);
             $meta['line'] = self::normLine($line);
+            $meta['lrot'] = (int)$meta['rot'];   // zakreslená v poloze, ve které se video přehrává
             if (is_array($meta['pf'] ?? null)) { foreach (self::PF_MIMES as $e) @unlink(self::dir($raceId) . '/' . $id . '-pf.' . $e); unset($meta['pf']); }
             $msg[] = 'Cílová čára uložena.';
         }

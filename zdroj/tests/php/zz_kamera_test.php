@@ -363,11 +363,22 @@ return [
         Kernel::call('camChunk', ['race_id' => $rid, 'id' => $v4['id'], 'offset' => 0, 'b64' => base64_encode($mp4)]);
         T::err('FORBIDDEN', fn() => Kernel::call('camRotate', ['race_id' => $rid, 'id' => $v4['id']]), 'PIN časomíry neotáčí');
         T::as('admin@example.cz', 'Admin-heslo-1');
+        $xy = fn($l) => array_intersect_key($l, array_flip(['ax', 'ay', 'bx', 'by']));
+        // 2.9.75: aplikace do 0.14 – čára v obrazu na výšku (snímač 90°), video neotočené → přes neotočené video čára otočená o −90°
+        T::eq(['ax' => 0.1, 'ay' => 0.8, 'bx' => 0.9, 'by' => 0.7], $xy(Kernel::call('camGet', ['race_id' => $rid, 'id' => $v4['id']])['line']), 'čára přes neotočené video');
         T::eq(90, Kernel::call('camRotate', ['race_id' => $rid, 'id' => $v4['id']])['rot']);
         $raw = file_get_contents(Camera::file($rid, $v4['id'])[1]);
         T::eq([0, 0x10000, 0, 0xFFFF0000, 0], array_slice(array_values(unpack('N9', substr($raw, strpos($raw, 'tkhd') + 4 + 40, 36))), 0, 5), 'matice 90°');
         $g = Kernel::call('camGet', ['race_id' => $rid, 'id' => $v4['id']]);
-        T::eq(['ax' => 0.9, 'ay' => 0.2, 'bx' => 0.1, 'by' => 0.3], array_intersect_key($g['line'], array_flip(['ax', 'ay', 'bx', 'by'])));
+        T::eq(['ax' => 0.2, 'ay' => 0.1, 'bx' => 0.3, 'by' => 0.9], $xy($g['line']), 'po otočení na výšku čára jak ji telefon nakreslil');
         T::eq([180, 270, 0], array_map(fn() => Kernel::call('camRotate', ['race_id' => $rid, 'id' => $v4['id']])['rot'], [1, 2, 3]), 'dokola');
+        T::eq(['ax' => 0.1, 'ay' => 0.8, 'bx' => 0.9, 'by' => 0.7], $xy(Kernel::call('camGet', ['race_id' => $rid, 'id' => $v4['id']])['line']), 'dokola zpět');
+        // záznam otočený ve 2.9.74 (čára se otáčela se souborem) se opraví
+        Kernel::call('camRotate', ['race_id' => $rid, 'id' => $v4['id']]);
+        Db::update('cam_clips', ['meta' => json_encode(['vt' => [], 'app' => true, 'rot' => 90, 'line' => ['ax' => 0.1, 'ay' => 0.2, 'bx' => 0.1, 'by' => 0.3]])], 'id = ?', [$v4['id']]);
+        T::eq(['ax' => 0.2, 'ay' => 0.9, 'bx' => 0.3, 'by' => 0.9], $xy(Kernel::call('camGet', ['race_id' => $rid, 'id' => $v4['id']])['line']), 'oprava čáry z 2.9.74');
+        // aplikace 0.16 posílá lrot = otočení videa – čára sedí bez otáčení
+        Db::update('cam_clips', ['meta' => json_encode(['vt' => [], 'app' => true, 'lrot' => 90, 'lv' => 2, 'line' => ['ax' => 0.2, 'ay' => 0.1, 'bx' => 0.3, 'by' => 0.9]])], 'id = ?', [$v4['id']]);
+        T::eq(['ax' => 0.2, 'ay' => 0.1, 'bx' => 0.3, 'by' => 0.9], $xy(Kernel::call('camGet', ['race_id' => $rid, 'id' => $v4['id']])['line']), 'lrot z aplikace');
     },
 ];

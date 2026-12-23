@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.74**:
+Verze **2.9.75**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -729,7 +729,8 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   nejvýš 50 záznamů – při překročení maže nejdřív nejstarší s videem už na serveru. Záznam z jiného závodu se do přihlášeného závodu neposílá.
   **Otočení videa:** od aplikace 0.15 má video v hlavičce otočení jako náhled při natáčení (na výšku zůstane na výšku). Video, které se nahrálo
   naležato (dřívější verze aplikace, kamera uložená na bok), otočí v přehrávači administrace **↻ Otočit** (o 90° po směru hodin; mění se jen hlavička
-  souboru, cílová čára přes video se otočí s ním, pás foto finiše zůstává).
+  souboru, pás foto finiše zůstává). Cílová čára přes video se od 2.9.75 zobrazí vždy v poloze, ve které ji telefon zakreslil – po otočení
+  videa do správné polohy sedí (aplikace 0.16 posílá i polohu čáry).
 - **📱 Aplikace pro Android – test telefonu** (od 2.9.25, v aplikaci 🔧 Test telefonu): cíl je foto finiš přímo v telefonu (natočit, poskládat a hned poslat do
   aplikace, bez nošení videa k počítači). Nejdřív je potřeba zjistit, které telefony to umějí. **📹 Videa z cíle → 📱 Aplikace pro Android** ukáže
   QR kód stránky **aplikace.php** – v telefonu s Androidem aplikaci **SUP Fotofiniš** stáhněte a nainstalujte (není z Obchodu Play; povolit instalaci
@@ -1073,6 +1074,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.74 na 2.9.75:** Oprava: po **↻ Otočit** video v administraci zůstávala **cílová čára** otočená špatně – teď se zobrazí v poloze, ve které ji telefon zakreslil (i u videí otočených ve 2.9.74). Aplikace pro Android 0.16 posílá polohu čáry s pásem – **aplikaci v telefonu stáhněte znovu**. Časomíru obnovovat není potřeba. **Databáze se nemění.**
 
 **Z verze 2.9.73 na 2.9.74:** Aplikace pro Android 0.15: **🗂 Záznamy** – procházení uložených foto finišů a videí, přehrání, odeslání pásu a nahrání videa na vyžádání (i všech najednou přes Wi-Fi). Video se nahrává ve správné poloze (dřív na výšku natočené video bylo naležato); už nahrané video otočí v administraci **↻ Otočit**. **Aplikaci v telefonu stáhněte znovu** (verze 0.15). Časomíru obnovovat není potřeba. **Databáze se nemění.**
 

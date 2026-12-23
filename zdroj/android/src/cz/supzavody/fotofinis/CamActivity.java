@@ -704,7 +704,7 @@ public class CamActivity extends Activity {
                 .put("uid", uid).put("device", dev.substring(0, Math.min(60, dev.length())))
                 .put("started_at", started).put("ended_at", ended).put("frames", fr).put("fps", (int) Math.round(Math.min(1000, fps)))
                 .put("width", c.o.size.getWidth()).put("height", c.o.size.getHeight()).put("events", evs)
-                .put("line", lineJson(line, recRot));
+                .put("line", lineJson(line, recRot)).put("lrot", (sensorDeg() + recRot) % 360);   // 0.16: čára je v poloze otočeného videa
         JSONObject args = new JSONObject().put("clip", clip).put("mime", "image/jpeg").put("b64", Base64.encodeToString(jpg, Base64.NO_WRAP));
         if (heat != null) args.put("start_id", heat);
         // 0.14: časy snímků ve videu (snímky videa = sloupce pásu) pro pozdější nahrání videa
