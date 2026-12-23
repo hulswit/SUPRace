@@ -2,8 +2,8 @@
 <!-- SUP Fotofiniš – krok 1: test telefonu (2.9.25) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="cz.supzavody.fotofinis"
-    android:versionCode="17"
-    android:versionName="0.17">
+    android:versionCode="18"
+    android:versionName="0.18">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -12,7 +12,7 @@
     <application
         android:label="SUP Fotofiniš"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.Material.Light.DarkActionBar"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false"
         android:largeHeap="true"
         android:usesCleartextTraffic="true">

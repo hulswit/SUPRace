@@ -49,7 +49,7 @@ class Finish {
     final LinearLayout root;
     TextView raceV, clockV, pendV, measV;
     Spinner camS;
-    Button openBtn, recBtn;
+    Button openBtn;
     final List<MainActivity.Opt> opts = new ArrayList<MainActivity.Opt>();
 
     Finish(MainActivity a) {
@@ -63,36 +63,53 @@ class Finish {
         if (api.loggedIn()) clock();
     }
 
+    TextView raceSt, recInfo, recTodo;
+    Button loginBtn;
+
+    /** 0.18: karty Závod, Kamera, Záznamy a velké tlačítko kamery (vzhled jako web). */
     void build() {
-        a.text(root, "📷 Foto finiš", 20, true);
-        LinearLayout r1 = new LinearLayout(a);
-        r1.setOrientation(LinearLayout.HORIZONTAL);
-        root.addView(r1);
-        raceV = new TextView(a); raceV.setTextSize(14); raceV.setTextColor(Color.rgb(15, 23, 42));
-        r1.addView(raceV, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2));
-        Button lb = new Button(a); lb.setText("Přihlásit PINem"); lb.setAllCaps(false);
-        lb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { loginDialog(); } });
-        r1.addView(lb, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        clockV = a.text(root, "", 12, false);
-        a.text(root, "Kamera", 14, true);
+        Ui.section(a, root, "Závod");
+        LinearLayout rc = Ui.card(a, root);
+        raceV = Ui.title(a, rc, "", 20);
+        raceSt = Ui.text(a, rc, "", 13);
+        clockV = Ui.text(a, rc, "", 12);
+        clockV.setTypeface(Ui.mono(a)); clockV.setTextColor(Ui.muted(a));
+        clockV.setPadding(0, a.dp(2), 0, a.dp(8));
+        loginBtn = Ui.outline(a, rc, "Přihlásit PINem", new View.OnClickListener() { public void onClick(View v) { loginDialog(); } });
+
+        Ui.section(a, root, "Kamera");
+        LinearLayout cc = Ui.card(a, root);
         camS = new Spinner(a);
-        root.addView(camS);
-        measV = a.text(root, "", 12, false);   // 0.13: naposledy naměřené snímky/s pro vybranou volbu
+        cc.addView(camS);
+        measV = Ui.text(a, cc, "", 12);   // 0.13: naposledy naměřené snímky/s pro vybranou volbu
+        measV.setPadding(0, a.dp(4), 0, 0);
         camS.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) { showMeas(); }
             public void onNothingSelected(android.widget.AdapterView<?> p) { }
         });
-        openBtn = new Button(a);
-        openBtn.setText("📷 Otevřít kameru"); openBtn.setAllCaps(false); openBtn.setTextSize(20); openBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        openBtn.setTextColor(Color.WHITE); openBtn.setBackgroundColor(Color.rgb(8, 145, 178));
-        openBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { open(); } });
-        root.addView(openBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.dp(64)));
+
+        openBtn = Ui.primary(a, root, "📷 Otevřít kameru", new View.OnClickListener() { public void onClick(View v) { open(); } });
+        ((LinearLayout.LayoutParams) openBtn.getLayoutParams()).setMargins(0, a.dp(16), 0, 0);
+        pendV = Ui.text(a, root, "", 13);
+        pendV.setTextColor(Ui.warn(a));
+        pendV.setPadding(0, a.dp(6), 0, 0);
+
         // 0.15: uložené záznamy (pás, video) – odeslání a nahrání na vyžádání
-        recBtn = a.button(root, "🗂 Záznamy", new View.OnClickListener() { public void onClick(View v) { a.startActivity(new Intent(a, RecordsActivity.class)); } });
-        pendV = a.text(root, "", 13, true);
-        TextView hint = a.text(root, "Kamera se otevře přes celou obrazovku a otáčí se s telefonem. Rozjížďku vyberete nahoře, čáru A–B přetáhnete "
-                + "v obraze, ⏺ / ⏹ dole. Pás se po zastavení sám složí a odešle k rozjížďce.", 12, false);
-        hint.setTextColor(Color.rgb(100, 116, 139));
+        Ui.section(a, root, "Záznamy");
+        LinearLayout rr = Ui.card(a, root);
+        rr.setOrientation(LinearLayout.HORIZONTAL);
+        rr.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        recInfo = Ui.text(a, null, "", 15);
+        recInfo.setTypeface(Ui.display(a));
+        rr.addView(recInfo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        recTodo = Ui.text(a, rr, "", 13);
+        rr.setBackground(Ui.press(Ui.surface(a), Ui.dark(a) ? 0xff1c2424 : 0xffeef9ff, Ui.line(a), a.dp(1)));
+        rr.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { a.startActivity(new Intent(a, RecordsActivity.class)); } });
+
+        TextView hint = Ui.text(a, root, "Kamera se otevře přes celou obrazovku a otáčí se s telefonem. Rozjížďku vyberete nahoře, čáru A–B přetáhnete "
+                + "v obraze, ⏺ / ⏹ dole. Pás se po zastavení sám složí a odešle k rozjížďce.", 12);
+        hint.setTextColor(Ui.muted(a));
+        hint.setPadding(0, a.dp(14), 0, 0);
     }
 
     void showMeas() {
@@ -100,11 +117,11 @@ class Finish {
         if (!(o instanceof MainActivity.Opt)) { measV.setText(""); return; }
         MainActivity.Opt op = (MainActivity.Opt) o;
         int m = a.prefs.getInt("ff_meas_" + op.label, 0);
-        if (m <= 0) { measV.setText(""); measV.setTextColor(Color.rgb(100, 116, 139)); return; }
+        if (m <= 0) { measV.setText(""); measV.setTextColor(Ui.muted(a)); return; }
         boolean bad = m < op.fps * 0.6;
         measV.setText(bad ? "⚠ Naposledy naměřeno jen " + m + " snímků/s – tento telefon tak rychle aplikacím snímat nedovolí. Pro foto finiš použijte "
                 + "zpomalené video z Fotoaparátu a nahrajte ho v administraci." : "Naposledy naměřeno " + m + " snímků/s ✓");
-        measV.setTextColor(bad ? Color.rgb(185, 28, 28) : Color.rgb(21, 128, 61));
+        measV.setTextColor(bad ? Ui.bad(a) : Ui.good(a));
     }
 
     void resume() {
@@ -112,7 +129,9 @@ class Finish {
         java.util.List<Records.Rec> l = Records.list(a);
         int todo = 0;
         for (Records.Rec x : l) if ((x.hasVideo() && !x.video()) || (!x.sent() && x.jpg.isFile())) todo++;
-        recBtn.setText("🗂 Záznamy (" + l.size() + ")" + (todo > 0 ? " · " + todo + " k odeslání" : ""));
+        recInfo.setText("🗂 " + l.size() + " · " + VideoUp.mb(Records.bytes(l)) + " MB");
+        recTodo.setText(todo > 0 ? todo + " k odeslání ›" : "vše odesláno ›");
+        recTodo.setTextColor(todo > 0 ? Ui.warn(a) : Ui.muted(a));
         showRace();
         pendV.setText(Store.pending != null ? "⚠ Neodeslaný pás " + Store.pendingInfo + " – odešle se po přihlášení nebo v kameře." : "");
     }
@@ -135,7 +154,7 @@ class Finish {
         camS.setAdapter(ad);
         String last = a.prefs.getString("ff_opt", "");
         for (int i = 0; i < opts.size(); i++) if (opts.get(i).label.equals(last)) camS.setSelection(i);
-        if (opts.isEmpty()) { openBtn.setEnabled(false); openBtn.setText("Telefon zpomalené snímání nenabízí"); }
+        if (opts.isEmpty()) { openBtn.setEnabled(false); openBtn.setText("TELEFON ZPOMALENÉ SNÍMÁNÍ NENABÍZÍ"); }
     }
 
     void open() {
@@ -154,7 +173,10 @@ class Finish {
     }
 
     void showRace() {
-        raceV.setText(api.loggedIn() ? "Závod: " + api.raceName : "Nepřihlášeno – pás zůstane jen v telefonu");
+        raceV.setText(api.loggedIn() ? api.raceName : "Nepřihlášeno");
+        raceSt.setText(api.loggedIn() ? "● přihlášeno PINem časomíry" : "Pás zůstane jen v telefonu – odešle se po přihlášení");
+        raceSt.setTextColor(api.loggedIn() ? Ui.good(a) : Ui.muted(a));
+        loginBtn.setText(api.loggedIn() ? "ZMĚNIT ZÁVOD / PIN" : "PŘIHLÁSIT PINEM");
     }
 
     void toast(final String s) { ui.post(new Runnable() { public void run() { Toast.makeText(a, s, Toast.LENGTH_LONG).show(); } }); }

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.77 ✅ Vzhled aplikace pro Android, zoom posuvníkem, tmavý motiv
 - 2.9.76 ✅ Pás foto finiše z aplikace 0.15–0.16 na výšku
 - 2.9.75 ✅ Cílová čára u otočeného videa
 - 2.9.74 ✅ 🗂 Záznamy v aplikaci, správná poloha videa, ↻ Otočit video
@@ -123,6 +124,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.77 (23. 12. 2026) – vzhled aplikace pro Android
+
+- Požadavek: tlačítka zoomu nastojato nejsou vidět; vzhled bližší webu, ať aplikace vypadá i s vypnutou kamerou. Zvolena varianta B (jedno tlačítko zoomu + posuvník) a tmavý motiv.
+- `Ui` (barvy podle tokens.css, světlý / tmavý podle `uiMode`, `Ui.theme` = Theme.Material(.Light).NoActionBar, písma Barlow Condensed 600 a JetBrains Mono 500 v `assets/fonts`, OFL), `build.sh` balí `-A assets`.
+- Úvod: hlavička, karty Závod / Kamera / Záznamy, primární tlačítko; Záznamy s hlavičkou. Kamera: horní lišta ve dvou řádcích (rozjížďka, ⏱, ⋮ – dialog: obnovit, náhled, Záznamy), `layoutCtl` – nastojato pruh dole, naležato sloupec 84 dp vpravo (`onConfigurationChanged`); zoom: tlačítko s hodnotou, posuvník logaritmicky 1× … max, schová se po 4 s, dvojklik 1×; stavový pruh jen s textem.
 
 ## 2.9.76 (23. 12. 2026) – pás foto finiše na výšku
 

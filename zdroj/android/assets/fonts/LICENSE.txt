@@ -1,0 +1,3 @@
+Barlow Condensed (barlow-600.ttf) – Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1.
+JetBrains Mono (mono-500.ttf) – Copyright 2020 The JetBrains Mono Project Authors, SIL Open Font License 1.1.
+https://openfontlicense.org

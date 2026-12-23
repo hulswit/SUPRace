@@ -76,7 +76,7 @@ import java.util.regex.Pattern;
  * Nic neukládá ani neodesílá kromě dotazů na cas.php; výsledek jde sdílet jako text.
  */
 public class MainActivity extends Activity {
-    static final String VER = "0.17";
+    static final String VER = "0.18";
     static final int REQ_CAM = 1;
 
     /** Volba zpomaleného snímání: kamera + rozlišení + snímky/s. */
@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        Ui.theme(this);   // 0.18: světlý / tmavý motiv podle systému
         super.onCreate(b);
         prefs = getSharedPreferences("supff", MODE_PRIVATE);
         buildUi();
@@ -129,17 +130,17 @@ public class MainActivity extends Activity {
 
     TextView text(LinearLayout p, String s, float sp, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(Color.rgb(15, 23, 42));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setText(s); t.setTextSize(sp); t.setTextColor(Ui.ink(this));
+        if (bold) t.setTypeface(Ui.display(this));
+        if (bold) t.setTextSize(sp + 2);
         t.setPadding(0, dp(6), 0, dp(6));
         p.addView(t);
         return t;
     }
 
     Button button(LinearLayout p, String s, View.OnClickListener l) {
-        Button bt = new Button(this);
-        bt.setText(s); bt.setAllCaps(false); bt.setOnClickListener(l);
-        p.addView(bt, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Button bt = Ui.outline(this, p, s, l);
+        ((LinearLayout.LayoutParams) bt.getLayoutParams()).setMargins(0, dp(4), 0, dp(4));
         return bt;
     }
 
@@ -147,10 +148,16 @@ public class MainActivity extends Activity {
     LinearLayout testBox;
 
     void buildUi() {
+        // 0.18: černá hlavička jako web, pod ní karty
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(Ui.bg(this));
+        page.addView(Ui.header(this, "SUP Fotofiniš", VER, null));
         ScrollView sv = new ScrollView(this);
+        page.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
-        main.setPadding(dp(16), dp(12), dp(16), dp(24));
+        main.setPadding(dp(14), 0, dp(14), dp(24));
         sv.addView(main);
         // 0.6: krok 2 – foto finiš; test telefonu (krok 1) je pod tlačítkem
         url = new EditText(this);
@@ -160,7 +167,10 @@ public class MainActivity extends Activity {
         testBox = new LinearLayout(this);
         testBox.setOrientation(LinearLayout.VERTICAL);
         testBox.setVisibility(View.GONE);
-        button(main, "🔧 Test telefonu", new View.OnClickListener() {
+        TextView tl = Ui.text(this, main, "🔧 Test telefonu ›", 14);
+        tl.setTextColor(Ui.link(this));
+        tl.setPadding(0, dp(18), 0, dp(10));
+        tl.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { testBox.setVisibility(testBox.getVisibility() == View.GONE ? View.VISIBLE : View.GONE); }
         });
         main.addView(testBox);
@@ -248,10 +258,10 @@ public class MainActivity extends Activity {
         out.setTypeface(Typeface.MONOSPACE);
         out.setTextSize(12);
         out.setTextIsSelectable(true);
-        out.setTextColor(Color.rgb(30, 41, 59));
+        out.setTextColor(Ui.muted(this)); out.setTypeface(Ui.mono(this));
         out.setPadding(0, dp(10), 0, 0);
         p.addView(out);
-        setContentView(sv);
+        setContentView(page);
     }
 
     /** Odkaz z webu závodů: supfotofinis://nastav?u=https://… – uloží adresu a ověří hodiny. */

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.76**:
+Verze **2.9.77**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -722,6 +722,12 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů). **⬆ Nahrát video** (od 2.9.73, aplikace 0.14) – tlačítko se objeví po odeslání pásu a nahraje
   video k tomuto záznamu po částech (po výpadku stačí klepnout znovu, naváže); na mobilních datech se aplikace nejdřív zeptá (video má desítky MB).
   Pak jde video přehrát s kurzorem foto finiše v administraci i v časomíře (🎬 Foto finiš a video).
+  **Vzhled aplikace** (od 2.9.77, aplikace 0.18) jako web: černá hlavička, karty *Závod* (přihlášení, hodiny, *Přihlásit PINem* / *Změnit závod / PIN*),
+  *Kamera* (volba a naměřené snímky/s) a *Záznamy* (počet, místo, kolik čeká na odeslání), velké tlačítko **📷 Otevřít kameru**; tmavý motiv
+  podle nastavení telefonu. V kameře nahoře rozjížďka přes celou šířku, pod ní hodiny a automatika, **⏱** automatika a **⋮** (obnovit rozjížďky,
+  jiný způsob náhledu, Záznamy); dole │ ─ ↻, ⏺ a **zoom** – tlačítko s aktuálním přiblížením (např. *2,4×*): klepnutí otevře posuvník
+  (1× … nejvíc, klepnutí na krajní hodnotu skočí na ni), **dvojklik vrátí 1×**, dál jde přibližovat dvěma prsty. Telefon naležato má ovládání
+  ve sloupci vpravo, obraz přes celou výšku.
   **🗂 Záznamy** (od 2.9.74, aplikace 0.15) na úvodní obrazovce aplikace: seznam uložených záznamů (nejnovější nahoře) s náhledem pásu, rozjížďkou,
   délkou, snímky/s, průjezdy a stavem *Pás ✓ odeslán / ⚠ neodeslán* a *Video ✓ na serveru / jen v telefonu / ⬆ %* (stav se ověří na serveru).
   Klepnutím detail: pás, **přehrání videa** (▶, 0,25× / 1×, |◀ ▶| po snímku, posuvník s časem), **📤 Odeslat pás** (i k jiné rozjížďce nebo znovu),
@@ -1074,6 +1080,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.76 na 2.9.77:** **Nový vzhled aplikace pro Android** (0.18) jako web, tmavý motiv podle telefonu, zoom jedním tlačítkem s posuvníkem (dřív se tlačítka zoomu na výšku nevešla), naležato ovládání ve sloupci vpravo. **Aplikaci v telefonu stáhněte znovu** (verze 0.18). Časomíru obnovovat není potřeba. **Databáze se nemění.**
 
 **Z verze 2.9.75 na 2.9.76:** Oprava aplikace pro Android (0.17): od verze 0.15 se pás foto finiše při telefonu na výšku skládal špatně (z vodorovných pruhů), protože telefon natočené video při skládání otočil. **Aplikaci v telefonu stáhněte znovu** (verze 0.17). Časomíru obnovovat není potřeba. **Databáze se nemění.**
 

@@ -28,6 +28,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -72,7 +73,6 @@ public class CamActivity extends Activity {
     /** 0.8: náhled přes TextureView (ff_tv) – když se náhled přes OpenGL zasekne, aplikace jednou sama přepne. */
     TextureView tv;
     // 0.9: zoom a automatické natáčení podle startu rozjížďky
-    LinearLayout zoomRow;
     TextView zoomV, autoV;
     long rev = -1, autoEnd = 0, lastPoll = 0;
     boolean polling;
@@ -151,14 +151,15 @@ public class CamActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
+    /** 0.18: tlačítko nad obrazem – ostré hrany, poloprůhledné černé, písmo Barlow. */
     Button small(LinearLayout p, String s, View.OnClickListener l) {
         Button b = new Button(this);
-        b.setText(s); b.setAllCaps(false); b.setTextColor(Color.WHITE); b.setTextSize(18);
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(Color.argb(150, 15, 23, 42)); bg.setCornerRadius(dp(10)); bg.setStroke(dp(1), Color.argb(120, 255, 255, 255));
-        b.setBackground(bg);
+        b.setText(s); b.setAllCaps(false); b.setTextColor(Color.WHITE); b.setTextSize(17); b.setTypeface(Ui.display(this));
+        b.setPadding(0, 0, 0, 0); b.setStateListAnimator(null);
+        b.setBackground(Ui.press(Color.argb(150, 0, 0, 0), Color.argb(220, 40, 60, 70), Color.argb(130, 255, 255, 255), dp(1)));
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(52), dp(48));
-        lp.setMargins(dp(4), 0, dp(4), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        lp.setMargins(dp(3), dp(3), dp(3), dp(3));
         p.addView(b, lp);
         return b;
     }
@@ -166,10 +167,18 @@ public class CamActivity extends Activity {
     TextView label(float sp, boolean bold) {
         TextView t = new TextView(this);
         t.setTextColor(Color.WHITE); t.setTextSize(sp);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) t.setTypeface(Ui.display(this));
         t.setShadowLayer(4, 0, 1, Color.BLACK);
         return t;
     }
+
+    LinearLayout ctl, lineBox, zoomPanel, info;
+    LinearLayout.LayoutParams recLp;
+    Button zoomBtn;
+    SeekBar zoomBar;
+    TextView zoomMax;
+    long zoomTap;
+    static final int BAR = 0xb4000000;
 
     void build() {
         FrameLayout fr = new FrameLayout(this);
@@ -198,105 +207,234 @@ public class CamActivity extends Activity {
         } };
         fr.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // horní lišta: zpět, rozjížďka, obnovit, hodiny
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setBackgroundColor(Color.argb(140, 0, 0, 0));
-        top.setPadding(dp(6), dp(6), dp(6), dp(6));
-        small(top, "✕", new View.OnClickListener() { public void onClick(View v) { if (!recording && !busy) finish(); } });
+        // horní lišta (0.18): ✕, rozjížďka přes celou šířku, ⏱ automatika, ⋮ další volby; pod tím hodiny a automatika
+        top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.VERTICAL);
+        top.setBackgroundColor(BAR);
+        top.setPadding(dp(4), dp(2), dp(4), dp(4));
+        LinearLayout r1 = new LinearLayout(this);
+        r1.setOrientation(LinearLayout.HORIZONTAL);
+        r1.setGravity(Gravity.CENTER_VERTICAL);
+        small(r1, "✕", new View.OnClickListener() { public void onClick(View v) { if (!recording && !busy) finish(); } });
         heatS = new Spinner(this);
-        top.addView(heatS, new LinearLayout.LayoutParams(0, dp(48), 1));
-        small(top, "⟳", new View.OnClickListener() { public void onClick(View v) { loadHeats(); } });
-        small(top, "👁", new View.OnClickListener() { public void onClick(View v) { if (!recording && !busy) nextMode("Jiný způsob náhledu…"); } });
-        Button ab = small(top, "⏱", new View.OnClickListener() { public void onClick(View v) { autoDialog(); } });
-        autoV = label(12, true);
-        autoV.setPadding(dp(4), 0, 0, 0);
-        top.addView(autoV);
-        clockV = label(12, false);
-        clockV.setPadding(dp(6), 0, dp(4), 0);
-        top.addView(clockV);
+        r1.addView(heatS, new LinearLayout.LayoutParams(0, dp(48), 1));
+        small(r1, "⏱", new View.OnClickListener() { public void onClick(View v) { autoDialog(); } });
+        small(r1, "⋮", new View.OnClickListener() { public void onClick(View v) { menu(v); } });
+        top.addView(r1);
+        LinearLayout r2 = new LinearLayout(this);
+        r2.setOrientation(LinearLayout.HORIZONTAL);
+        r2.setPadding(dp(8), 0, dp(8), 0);
+        clockV = label(11, false); clockV.setTypeface(Ui.mono(this)); clockV.setTextColor(0xffcfd8dc);
+        r2.addView(clockV);
+        autoV = label(11, false); autoV.setTypeface(Ui.mono(this)); autoV.setTextColor(Ui.HL);
+        autoV.setPadding(dp(10), 0, 0, 0);
+        r2.addView(autoV);
+        top.addView(r2);
         fr.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
-        // dole: stav, pás, ovládání
-        LinearLayout bot = new LinearLayout(this);
-        bot.setOrientation(LinearLayout.VERTICAL);
-        bot.setPadding(dp(8), dp(4), dp(8), dp(10));
-        statusV = label(15, true);
-        bot.addView(statusV);
-        retryBtn = new Button(this);
-        retryBtn.setText("Odeslat znovu"); retryBtn.setAllCaps(false);
-        retryBtn.setVisibility(View.GONE);
-        retryBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sendPending(api, CamActivity.this); } });
-        bot.addView(retryBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        vidBtn = new Button(this);
-        vidBtn.setText("⬆ Nahrát video"); vidBtn.setAllCaps(false);
-        vidBtn.setVisibility(View.GONE);
-        vidBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (vidUid != null) askVideo(vidUid); } });
-        bot.addView(vidBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // nad ovládáním: stav, tlačítka po záznamu, hotový pás, posuvník zoomu
+        info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(dp(8), 0, dp(8), dp(6));
+        statusV = label(14, true);
+        statusV.setBackgroundColor(BAR);
+        statusV.setPadding(dp(10), dp(6), dp(10), dp(6));
+        statusV.setShadowLayer(0, 0, 0, 0);
+        statusV.setVisibility(View.GONE);
+        statusV.addTextChangedListener(new android.text.TextWatcher() {   // prázdný stav = bez pruhu
+            public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            public void afterTextChanged(android.text.Editable e) { statusV.setVisibility(e.length() == 0 ? View.GONE : View.VISIBLE); }
+        });
+        info.addView(statusV, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout acts = new LinearLayout(this);
+        acts.setOrientation(LinearLayout.HORIZONTAL);
+        retryBtn = barBtn(acts, "ODESLAT ZNOVU", new View.OnClickListener() { public void onClick(View v) { sendPending(api, CamActivity.this); } });
+        vidBtn = barBtn(acts, "⬆ NAHRÁT VIDEO", new View.OnClickListener() { public void onClick(View v) { if (vidUid != null) askVideo(vidUid); } });
+        info.addView(acts);
         stripBox = new LinearLayout(this);
         stripBox.setOrientation(LinearLayout.VERTICAL);
-        stripBox.setBackgroundColor(Color.argb(170, 0, 0, 0));
+        stripBox.setBackgroundColor(BAR);
         stripBox.setPadding(dp(6), dp(6), dp(6), dp(6));
         stripBox.setVisibility(View.GONE);
         stripV = new ImageView(this);
         stripV.setScaleType(ImageView.ScaleType.FIT_XY);
-        stripBox.addView(stripV, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110)));
+        stripBox.addView(stripV, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(100)));
         infoV = label(12, false);
         stripBox.addView(infoV);
         stripBox.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { stripBox.setVisibility(View.GONE); } });
-        bot.addView(stripBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        zoomRow = new LinearLayout(this);
-        zoomRow.setOrientation(LinearLayout.HORIZONTAL);
-        zoomRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        zoomRow.setPadding(0, dp(6), 0, 0);
-        bot.addView(zoomRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(6), 0, 0);
-        small(row, "│", new View.OnClickListener() { public void onClick(View v) { if (!recording && !busy) view.preset(true); } });
-        small(row, "─", new View.OnClickListener() { public void onClick(View v) { if (!recording && !busy) view.preset(false); } });
-        small(row, "↻", new View.OnClickListener() { public void onClick(View v) { prefs.edit().putInt("ff_rot", (prefs.getInt("ff_rot", 0) + 90) % 360).apply(); rotate(); } });
-        View sp = new View(this);
-        row.addView(sp, new LinearLayout.LayoutParams(0, 1, 1));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sl.topMargin = dp(4);
+        info.addView(stripBox, sl);
+        buildZoomPanel();
+        LinearLayout.LayoutParams zl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        zl.topMargin = dp(4);
+        info.addView(zoomPanel, zl);
+        fr.addView(info, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+
+        // ovládání: čára (│ ─ ↻), ⏺, zoom – nastojato dole, naležato ve sloupci vpravo
+        ctl = new LinearLayout(this);
+        ctl.setBackgroundColor(BAR);
+        ctl.setGravity(Gravity.CENTER);
+        lineBox = new LinearLayout(this);
+        lineBox.setGravity(Gravity.CENTER);
+        small(lineBox, "│", new View.OnClickListener() { public void onClick(View v) { if (!recording && !busy) view.preset(true); } });
+        small(lineBox, "─", new View.OnClickListener() { public void onClick(View v) { if (!recording && !busy) view.preset(false); } });
+        small(lineBox, "↻", new View.OnClickListener() { public void onClick(View v) { prefs.edit().putInt("ff_rot", (prefs.getInt("ff_rot", 0) + 90) % 360).apply(); rotate(); } });
         recBtn = new Button(this);
-        recBtn.setTextColor(Color.WHITE); recBtn.setTextSize(15); recBtn.setTypeface(Typeface.DEFAULT_BOLD); recBtn.setAllCaps(false);
+        recBtn.setTextColor(Color.WHITE); recBtn.setTextSize(15); recBtn.setTypeface(Ui.display(this)); recBtn.setAllCaps(false);
+        recBtn.setStateListAnimator(null); recBtn.setPadding(0, 0, 0, 0);
         recBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (recording) stopRec(); else startRec(); } });
-        row.addView(recBtn, new LinearLayout.LayoutParams(dp(92), dp(92)));
-        bot.addView(row);
-        fr.addView(bot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        recLp = new LinearLayout.LayoutParams(dp(76), dp(76));
+        zoomBtn = new Button(this);
+        zoomBtn.setAllCaps(false); zoomBtn.setTextSize(16); zoomBtn.setTypeface(Ui.display(this)); zoomBtn.setStateListAnimator(null); zoomBtn.setPadding(0, 0, 0, 0);
+        zoomBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { zoomClick(); } });
+        fr.addView(ctl);
         setContentView(fr);
+        layoutCtl();
         view.pinch = new LineView.Pinch() { public void by(float f) { if (cam != null) setZoom(cam.zoom * f); } };
         recUi();
         showAuto();
+        zoomUi();
         ui.post(autoTick);
     }
 
-    // ---------- zoom ----------
+    LinearLayout top;
 
-    void zoomChips() {
-        zoomRow.removeAllViews();
-        if (cam == null || cam.maxZoom <= 1.01f) return;
-        zoomV = label(14, true);
-        zoomV.setPadding(0, 0, dp(6), 0);
-        zoomRow.addView(zoomV);
-        for (final float z : new float[]{1, 1.5f, 2, 3, 4, 6, 8}) {
-            if (z > cam.maxZoom + 0.01f) continue;
-            Button b = small(zoomRow, (z == Math.floor(z) ? String.valueOf((int) z) : String.valueOf(z).replace('.', ',')) + "×", new View.OnClickListener() { public void onClick(View v) { setZoom(z); } });
-            b.setTextSize(13);
-            b.setTag(z);
+    Button barBtn(LinearLayout p, String s, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(s); b.setAllCaps(false); b.setTypeface(Ui.display(this)); b.setTextSize(15); b.setTextColor(Color.BLACK); b.setStateListAnimator(null);
+        b.setBackground(Ui.press(Ui.HL, 0xff5cc4f2, 0, 0));
+        b.setPadding(dp(14), 0, dp(14), 0);
+        b.setVisibility(View.GONE);
+        b.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
+        lp.setMargins(0, dp(4), dp(6), 0);
+        p.addView(b, lp);
+        return b;
+    }
+
+    /** Rozvržení ovládání podle polohy telefonu: nastojato pruh dole, naležato sloupec vpravo. */
+    void layoutCtl() {
+        boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int col = dp(84);
+        ctl.removeAllViews();
+        ctl.setOrientation(land ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        lineBox.setOrientation(land ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams zb = new LinearLayout.LayoutParams(dp(56), dp(44));
+        if (land) {
+            ctl.setPadding(0, dp(8), 0, dp(8));
+            ctl.addView(zoomBtn, zb);
+            ctl.addView(gap(), new LinearLayout.LayoutParams(1, 0, 1));
+            ctl.addView(recBtn, recLp);
+            ctl.addView(gap(), new LinearLayout.LayoutParams(1, 0, 1));
+            ctl.addView(lineBox);
+            ctl.setLayoutParams(new FrameLayout.LayoutParams(col, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
+        } else {
+            ctl.setPadding(dp(8), dp(8), dp(12), dp(10));
+            ctl.addView(lineBox);
+            ctl.addView(gap(), new LinearLayout.LayoutParams(0, 1, 1));
+            ctl.addView(recBtn, recLp);
+            ctl.addView(gap(), new LinearLayout.LayoutParams(0, 1, 1));
+            ctl.addView(zoomBtn, zb);
+            ctl.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         }
+        FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) top.getLayoutParams();
+        tp.rightMargin = land ? col : 0;
+        top.setLayoutParams(tp);
+        FrameLayout.LayoutParams ip = (FrameLayout.LayoutParams) info.getLayoutParams();
+        ip.rightMargin = land ? col : 0;
+        ip.bottomMargin = land ? 0 : dp(96);
+        info.setLayoutParams(ip);
+    }
+
+    View gap() { return new View(this); }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (ctl != null) layoutCtl();
+    }
+
+    /** ⋮ – volby, které se používají málokdy. */
+    void menu(View anchor) {
+        String[] it = {"⟳ Obnovit rozjížďky", "👁 Jiný způsob náhledu (teď " + LiveCam.MODES[mode()] + ")", "🗂 Záznamy"};
+        android.app.AlertDialog d = new android.app.AlertDialog.Builder(this).setItems(it, new android.content.DialogInterface.OnClickListener() {
+            public void onClick(android.content.DialogInterface dd, int w) {
+                if (w == 0) loadHeats();
+                else if (w == 1) { if (!recording && !busy) nextMode("Jiný způsob náhledu…"); }
+                else if (!recording && !busy) startActivity(new android.content.Intent(CamActivity.this, RecordsActivity.class));
+            }
+        }).create();
+        d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() { public void onDismiss(android.content.DialogInterface dd) { immersive(); } });
+        d.show();
+    }
+
+    // ---------- zoom (0.18: jedno tlačítko „2,4×“, klepnutí = posuvník, dvojklik = 1×) ----------
+
+    void buildZoomPanel() {
+        zoomPanel = new LinearLayout(this);
+        zoomPanel.setOrientation(LinearLayout.VERTICAL);
+        zoomPanel.setBackgroundColor(BAR);
+        zoomPanel.setPadding(dp(12), dp(6), dp(12), dp(6));
+        zoomPanel.setVisibility(View.GONE);
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        TextView mn = label(13, true); mn.setText("1×");
+        mn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { setZoom(1); } });
+        r.addView(mn);
+        zoomV = label(18, true); zoomV.setTextColor(Ui.HL); zoomV.setGravity(Gravity.CENTER);
+        r.addView(zoomV, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        zoomMax = label(13, true);
+        zoomMax.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (cam != null) setZoom(cam.maxZoom); } });
+        r.addView(zoomMax);
+        zoomPanel.addView(r);
+        zoomBar = new SeekBar(this);
+        zoomBar.setMax(1000);
+        zoomBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b, int p, boolean user) {
+                if (!user || cam == null) return;
+                setZoom((float) Math.exp(p / 1000.0 * Math.log(cam.maxZoom)));   // logaritmicky: 1× … max rovnoměrně
+                zoomHide();
+            }
+            public void onStartTrackingTouch(SeekBar b) { ui.removeCallbacks(zoomOff); }
+            public void onStopTrackingTouch(SeekBar b) { zoomHide(); }
+        });
+        zoomPanel.addView(zoomBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
+    }
+
+    final Runnable zoomOff = new Runnable() { public void run() { zoomPanel.setVisibility(View.GONE); zoomUi(); } };
+
+    void zoomHide() { ui.removeCallbacks(zoomOff); ui.postDelayed(zoomOff, 4000); }
+
+    void zoomClick() {
+        if (cam == null || recording || busy) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - zoomTap < 350) { zoomTap = 0; setZoom(1); zoomPanel.setVisibility(View.GONE); zoomUi(); return; }   // dvojklik = 1×
+        zoomTap = now;
+        zoomPanel.setVisibility(zoomPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        if (zoomPanel.getVisibility() == View.VISIBLE) zoomHide();
         zoomUi();
     }
 
+    /** Po otevření kamery: tlačítko zoomu jen u kamery, která zoom umí. */
+    void zoomChips() { zoomUi(); }
+
+    static String zf(float z) { return (Math.abs(z - Math.round(z)) < 0.05f ? String.valueOf(Math.round(z)) : String.format(Locale.US, "%.1f", z).replace('.', ',')) + "×"; }
+
     void zoomUi() {
-        if (cam == null || zoomV == null) return;
-        zoomV.setText(String.format(Locale.US, "%.1f×", cam.zoom).replace('.', ','));
-        for (int i = 0; i < zoomRow.getChildCount(); i++) {
-            View v = zoomRow.getChildAt(i);
-            if (v.getTag() instanceof Float) v.setAlpha(Math.abs((Float) v.getTag() - cam.zoom) < 0.05f ? 1f : 0.55f);
-        }
+        if (zoomBtn == null) return;
+        boolean can = cam != null && cam.maxZoom > 1.01f;
+        zoomBtn.setVisibility(can ? View.VISIBLE : View.INVISIBLE);
+        if (!can) { zoomPanel.setVisibility(View.GONE); return; }
+        boolean open = zoomPanel.getVisibility() == View.VISIBLE, on = cam.zoom > 1.01f;
+        zoomBtn.setText(zf(cam.zoom));
+        zoomBtn.setTextColor(open || on ? Color.BLACK : Color.WHITE);
+        zoomBtn.setBackground(open || on ? Ui.rect(Ui.HL, 0, 0) : Ui.rect(Color.argb(150, 0, 0, 0), Color.argb(130, 255, 255, 255), dp(1)));
+        zoomV.setText(zf(cam.zoom));
+        zoomMax.setText(zf(cam.maxZoom));
+        zoomBar.setProgress((int) Math.round(Math.log(Math.max(1, cam.zoom)) / Math.log(cam.maxZoom) * 1000));
     }
 
     void setZoom(float z) {
@@ -473,7 +611,7 @@ public class CamActivity extends Activity {
             @Override
             public View getView(int pos, View cv, ViewGroup parent) {
                 TextView t = (TextView) super.getView(pos, cv, parent);
-                t.setTextColor(Color.WHITE); t.setTextSize(15); t.setShadowLayer(4, 0, 1, Color.BLACK);
+                t.setTextColor(Color.WHITE); t.setTextSize(17); t.setTypeface(Ui.display(CamActivity.this)); t.setShadowLayer(4, 0, 1, Color.BLACK);
                 return t;
             }
         };
@@ -612,6 +750,7 @@ public class CamActivity extends Activity {
         catch (Exception e) { statusV.setText("✗ Záznam nejde spustit: " + e.getMessage()); return false; }
         recording = true;
         autoEnd = 0;
+        zoomPanel.setVisibility(View.GONE);
         String hid = selHeat();
         if (hid != null) recorded.add(hid);
         recT0 = SystemClock.elapsedRealtime();

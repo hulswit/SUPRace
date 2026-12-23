@@ -65,21 +65,24 @@ public class RecordsActivity extends Activity {
 
     TextView text(LinearLayout p, String s, float sp, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(sp); t.setTextColor(Color.rgb(15, 23, 42));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setText(s); t.setTextSize(sp); t.setTextColor(Ui.ink(this));
+        if (bold) { t.setTypeface(Ui.display(this)); t.setTextSize(sp + 2); }
         p.addView(t);
         return t;
     }
 
     Button button(LinearLayout p, String s, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(s); b.setAllCaps(false); b.setOnClickListener(l);
-        p.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Button b = Ui.outline(this, null, s, l);
+        b.setPadding(dp(12), 0, dp(12), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(4), dp(6), dp(4));
+        p.addView(b, lp);
         return b;
     }
 
     @Override
     protected void onCreate(Bundle b) {
+        Ui.theme(this);   // 0.18: motiv podle systému
         super.onCreate(b);
         prefs = getSharedPreferences("supff", MODE_PRIVATE);
         api = Finish.Store.api(prefs);
@@ -120,14 +123,12 @@ public class RecordsActivity extends Activity {
     void showList() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(12), dp(10), dp(12), dp(10));
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        button(top, "←", new View.OnClickListener() { public void onClick(View v) { finish(); } });
-        TextView title = text(top, "🗂 Záznamy", 20, true);
-        title.setPadding(dp(8), 0, 0, 0);
-        root.addView(top);
+        root.setPadding(dp(14), dp(8), dp(14), dp(10));
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(Ui.bg(this));
+        page.addView(Ui.header(this, "Záznamy", null, new View.OnClickListener() { public void onClick(View v) { finish(); } }));
+        page.addView(root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         infoV = text(root, "", 13, false);
         statusV = text(root, "", 13, true);
         LinearLayout acts = new LinearLayout(this);
@@ -147,7 +148,7 @@ public class RecordsActivity extends Activity {
         listBox.setOrientation(LinearLayout.VERTICAL);
         listView.addView(listBox);
         root.addView(listView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
+        setContentView(page);
     }
 
     void status(final String s) { ui.post(new Runnable() { public void run() { if (statusV != null) statusV.setText(s); } }); }
@@ -202,7 +203,7 @@ public class RecordsActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             ImageView th = new ImageView(this);
             th.setScaleType(ImageView.ScaleType.FIT_XY);
-            th.setBackgroundColor(Color.rgb(30, 41, 59));
+            th.setBackgroundColor(Ui.line(this));
             Bitmap bm = thumb(r.jpg, 240);
             if (bm != null) th.setImageBitmap(bm);
             row.addView(th, new LinearLayout.LayoutParams(dp(96), dp(56)));
@@ -211,14 +212,14 @@ public class RecordsActivity extends Activity {
             tx.setPadding(dp(10), 0, 0, 0);
             String hl = r.heatLabel();
             text(tx, hms.format(new Date(r.time)) + " · " + (hl.isEmpty() ? "bez rozjížďky" : hl), 14, true);
-            text(tx, detail(r), 12, false).setTextColor(Color.rgb(71, 85, 105));
+            text(tx, detail(r), 12, false).setTextColor(Ui.muted(this));
             TextView st = text(tx, stateLine(r), 12, true);
-            st.setTextColor(!r.sent() && r.jpg.isFile() ? Color.rgb(180, 83, 9) : r.video() ? Color.rgb(21, 128, 61) : Color.rgb(15, 23, 42));
+            st.setTextColor(!r.sent() && r.jpg.isFile() ? Ui.warn(this) : r.video() ? Ui.good(this) : Ui.ink(this));
             row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showDetail(r); } });
             listBox.addView(row);
             View sep = new View(this);
-            sep.setBackgroundColor(Color.rgb(226, 232, 240));
+            sep.setBackgroundColor(Ui.line(this));
             listBox.addView(sep, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
         }
     }
@@ -307,16 +308,14 @@ public class RecordsActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         LinearLayout p = new LinearLayout(this);
         p.setOrientation(LinearLayout.VERTICAL);
-        p.setPadding(dp(12), dp(10), dp(12), dp(16));
+        p.setPadding(dp(14), dp(10), dp(14), dp(16));
         sv.addView(p);
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        button(top, "←", new View.OnClickListener() { public void onClick(View v) { onBackPressed(); } });
+        LinearLayout dpage = new LinearLayout(this);
+        dpage.setOrientation(LinearLayout.VERTICAL);
+        dpage.setBackgroundColor(Ui.bg(this));
         String hl = r.heatLabel();
-        TextView t = text(top, hms.format(new Date(r.time)) + (hl.isEmpty() ? "" : " · " + hl), 16, true);
-        t.setPadding(dp(8), 0, 0, 0);
-        p.addView(top);
+        dpage.addView(Ui.header(this, hms.format(new Date(r.time)) + (hl.isEmpty() ? "" : " · " + hl), null, new View.OnClickListener() { public void onClick(View v) { onBackPressed(); } }));
+        dpage.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         text(p, detail(r), 12, false);
         final TextView st = text(p, stateLine(r), 13, true);
         final TextView msg = text(p, "", 13, false);
@@ -462,8 +461,8 @@ public class RecordsActivity extends Activity {
                 });
             }
         });
-        del.setTextColor(Color.rgb(185, 28, 28));
-        setContentView(sv);
+        del.setTextColor(Ui.bad(this));
+        setContentView(dpage);
     }
 
     void confirm(String title, String text, String yes, final Runnable go) {

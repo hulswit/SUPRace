@@ -9,7 +9,7 @@ rm -rf build && mkdir -p build/gen build/obj build/dex ../public/stahnout
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I "$JAR"
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$JAR" -d build/obj $(find src build/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=23 --output=build/dex/classes.dex build/obj
-aapt package -f -M AndroidManifest.xml -S res -I "$JAR" -F build/unsigned.apk build/dex
+aapt package -f -M AndroidManifest.xml -S res -A assets -I "$JAR" -F build/unsigned.apk build/dex
 zipalign -f 4 build/unsigned.apk build/aligned.apk
 # klíč je v projektu jako sup-fotofinis.jks.b64 (text) – obnovit z něj
 if [ ! -f sup-fotofinis.jks ] && [ -f sup-fotofinis.jks.b64 ]; then base64 -d sup-fotofinis.jks.b64 > sup-fotofinis.jks; fi
