@@ -475,7 +475,7 @@ public class CamActivity extends Activity {
         final android.widget.EditText f1 = num(bf, "Předzáznam … s před prvním dojezdem (1–10)", pre());
         final android.widget.EditText f2 = num(bf, "Nejdéle … s od prvního dojezdu", fmax());
         final android.widget.EditText f3 = num(bf, "Konec … s po posledním dojezdu", tail());
-        hint(bf, "Časoměřič klepe dojezdy v časomíře (pohled Rozjížďky). Telefon po startu rozjížďky drží posledních pár sekund v paměti a uloží video "
+        hint(bf, "Časoměřič klepe dojezdy v časomíře (pohled Rozjížďky) – u rozjížděk s měřením času i bez něj. Telefon drží posledních pár sekund v paměti a uloží video "
                 + "od předzáznamu před prvním klepnutým dojezdem; skončí po posledním dojezdu (když dojedou všichni nebo se výsledek uloží), nejpozději po nastavené době."
                 + (cam != null && !cam.canPre() ? " ⚠ Zvolený způsob náhledu předzáznam neumí – natáčení začne až s prvním dojezdem (👁 přepne způsob náhledu)." : ""));
         p.addView(bs); p.addView(bf);
@@ -527,7 +527,11 @@ public class CamActivity extends Activity {
         lastPing = SystemClock.elapsedRealtime();
         new Thread(new Runnable() {
             public void run() {
-                try { long[] r = api.ping(sid); pNow = r[0]; pFirst = r[1]; pLast = r[2]; pN = (int) r[3]; pOf = (int) r[4]; pSid = sid; }
+                try {
+                    org.json.JSONObject r = api.ping(sid);
+                    pNow = r.getLong("now"); pFirst = r.isNull("first") ? -1 : r.getLong("first"); pLast = r.isNull("last") ? -1 : r.getLong("last");
+                    pN = r.optInt("n"); pOf = r.optInt("of"); pSid = r.isNull("sid") ? null : r.getString("sid");
+                }
                 catch (Exception ignored) { }
                 pinging = false;
             }
@@ -578,6 +582,7 @@ public class CamActivity extends Activity {
 
     void decide() {
         if (recording || busy || cam == null) return;
+        if (amode() == 2) { decideFin(); return; }
         long now = nowS();
         // nejnovější odstartovaná a nedokončená rozjížďka (posledních 15 min)
         int best = -1; long bestAt = 0;
@@ -596,7 +601,6 @@ public class CamActivity extends Activity {
         String[] h = null;
         for (String[] x : heats) if (x[0].equals(id)) h = x;
         if (h == null || h[3].isEmpty() || "1".equals(h[2])) { disarm(); return; }
-        if (amode() == 2) { decideFin(id, h); return; }
         long at = Long.parseLong(h[3]), t0 = at + delay() * 1000L, t1 = t0 + dur() * 1000L;
         if (now < t0) { statusV.setText(String.format(Locale.US, "⏱ Natáčení za %d s · %s", (t0 - now + 999) / 1000, h[1])); return; }
         recorded.add(id);
@@ -606,20 +610,24 @@ public class CamActivity extends Activity {
 
     void disarm() { if (armed != null) { armed = null; if (cam != null) cam.setPre(0); } }
 
-    /** Podle dojezdů: po startu rozjížďky předzáznam v paměti, s prvním klepnutým dojezdem uložit video od předzáznamu. */
-    void decideFin(String id, String[] h) {
-        if (!id.equals(armed)) { armed = id; pSid = null; pFirst = -1; if (cam.canPre()) cam.setPre(pre() + 6); }
-        pingHeat(id);
-        if (!id.equals(pSid) || pFirst < 0) {
-            statusV.setText("⏱ Čeká na první dojezd · " + h[1] + (cam.canPre() ? " (předzáznam " + pre() + " s)" : ""));
+    /**
+     * Podle dojezdů (0.20 i rozjížďky bez měření času – bez startu): předzáznam běží pořád, aplikace se každou sekundu ptá na rozjížďku
+     * s nejnovějšími klepnutými dojezdy; s prvním dojezdem nové rozjížďky uloží video od předzáznamu a rozjížďku vybere.
+     */
+    void decideFin() {
+        if (armed == null) { armed = "*"; if (cam.canPre()) cam.setPre(pre() + 6); }
+        pingHeat(null);
+        String sid = pSid;
+        if (sid == null || pFirst < 0 || recorded.contains(sid)) {
+            statusV.setText("⏱ Čeká na první dojezd" + (cam.canPre() ? " (předzáznam " + pre() + " s)" : ""));
             return;
         }
+        recorded.add(sid);
         long now = nowS();
-        recorded.add(id);
-        armed = null;
-        if (now - pFirst > fmax() * 1000L) { cam.setPre(0); return; }   // promeškáno
+        if (now - pFirst > fmax() * 1000L) return;   // promeškáno (aplikace otevřená až po dojezdech)
+        for (int i = 0; i < heats.size(); i++) if (heats.get(i)[0].equals(sid)) heatS.setSelection(i + 1);
         long fromWall = pFirst - Math.round(api.err >= 0 ? api.off : 0) - pre() * 1000L;
-        if (startRec(cam.canPre() ? fromWall : 0)) { finSid = id; autoEnd = pFirst + fmax() * 1000L; }
+        if (startRec(cam.canPre() ? fromWall : 0)) { finSid = sid; autoEnd = pFirst + fmax() * 1000L; }
     }
 
     @Override
@@ -729,6 +737,7 @@ public class CamActivity extends Activity {
     }
 
     void openCam() {
+        armed = null;   // nová kamera – předzáznam znovu zapnout
         tvMode = mode() > 0;
         view.img = null; view.overlay = tvMode; view.ow = 0; view.oh = 0; view.msg = "Spouštím kameru…"; view.invalidate();
         tv.setVisibility(tvMode ? View.VISIBLE : View.GONE);

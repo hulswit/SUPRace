@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.79 ✅ Natáčení podle dojezdů i u rozjížděk bez měření času
 - 2.9.78 ✅ Natáčení podle dojezdů (aplikace i kamera v časomíře), hromadné mazání
 - 2.9.77 ✅ Vzhled aplikace pro Android, zoom posuvníkem, tmavý motiv
 - 2.9.76 ✅ Pás foto finiše z aplikace 0.15–0.16 na výšku
@@ -125,6 +126,10 @@ Přehled verzí:
 
 
 
+
+## 2.9.79 (23. 12. 2026) – podle dojezdů i bez měření času
+
+- Rozjížďka bez měření času nemá start → aplikace 0.19 ji nevybrala ani nezapnula předzáznam. Aplikace 0.20: v režimu podle dojezdů předzáznam pořád (znovu po otevření kamery), `camPing` bez start_id po 1 s (rozjížďka s nejnovějšími dojezdy), první dojezd nové rozjížďky spustí záznam a rozjížďku vybere; konec jako dosud. Časomíra posílá dojezdy i u rozjížděk bez měření (beze změny), kamera v časomíře se ptala na nejnovější rozjížďku už ve 2.9.78.
 
 ## 2.9.78 (23. 12. 2026) – natáčení podle dojezdů, hromadné mazání
 
