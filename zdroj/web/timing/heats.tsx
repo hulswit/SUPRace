@@ -6,7 +6,7 @@ import { Button, Sheet, toast, ask } from '../shared/ui';
 import { Countdown, report, SOUND } from './common';
 import { FINISH_SOUND, playSound, preloadSound } from '../shared/sound';
 preloadSound(FINISH_SOUND);
-import { CLOCK_OK, clock, clockErr, emit, fmt, now, online, outcomeOf, poll, queue, serverNow, state, syncClock, type HEv } from './sync';
+import { CLOCK_OK, clock, clockErr, emit, finPing, fmt, now, online, outcomeOf, poll, queue, serverNow, state, syncClock, type HEv } from './sync';
 import { FinishSheet } from './finish';
 
 /**
@@ -124,6 +124,10 @@ function HeatPanel({ ev, s }: { ev: HEv; s: Start }) {
   // 2.9.21: čeká se na start z jiného telefonu (role Jen cíl nebo už klepnuté dojezdy) – stav se ověřuje každé 2 s místo 10 s
   const waitStart = s.at === null && !s.done && (R === 'fin' || (d.order.length > 0 && s.timed));
   useEffect(() => { if (!waitStart) return; const iv = setInterval(() => { void poll(); }, 2000); return () => clearInterval(iv); }, [waitStart]);
+  // 2.9.78: počet klepnutých dojezdů → kamery (aplikace pro Android, kamera v časomíře) natáčejí podle dojezdů
+  const nFin = d.order.length + (run ? Object.values(d.time).filter(Boolean).length : 0);
+  const draft = !!drafts.value[s.id];
+  useEffect(() => { if (!s.done && draft && canWrite) finPing(s.id, nFin, s.rows.length); }, [nFin, s.done, draft]);
   const pend = queue.value.filter(p => p.start_id === s.id);
   const pendStart = pend.find(p => p.type === 'hstart');
   const pendSave = pend.some(p => p.type === 'result');

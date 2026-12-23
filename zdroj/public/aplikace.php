@@ -39,7 +39,7 @@ ol{padding-left:1.2em}li{margin:.35em 0}.muted{color:#64748b;font-size:14px}
 <p><b>Foto finiš přímo v telefonu.</b> Telefon na stativu natočí dojezd zpomaleně (až 480 snímků/s), sám složí pás foto finiše
 a hned ho pošle k rozjížďce do administrace – bez nošení videa k počítači. Video zůstává v telefonu. Přihlašuje se PINem časomíry.</p>
 <?php if ($size): ?>
-<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.18, <?= $size ?>)</a>
+<a class="btn" id="ap-dl" href="aplikace.php?apk=1">⬇ Stáhnout aplikaci (verze 0.19, <?= $size ?>)</a>
 <?php else: ?>
 <p class="warn">Aplikace na serveru chybí.</p>
 <?php endif; ?>

@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.78 ✅ Natáčení podle dojezdů (aplikace i kamera v časomíře), hromadné mazání
 - 2.9.77 ✅ Vzhled aplikace pro Android, zoom posuvníkem, tmavý motiv
 - 2.9.76 ✅ Pás foto finiše z aplikace 0.15–0.16 na výšku
 - 2.9.75 ✅ Cílová čára u otočeného videa
@@ -124,6 +125,14 @@ Přehled verzí:
 
 
 
+
+## 2.9.78 (23. 12. 2026) – natáčení podle dojezdů, hromadné mazání
+
+- Požadavek: hromadné mazání; aplikaci (a kameru v časomíře) synchronizovat tak, aby nezačala X s po startu, ale zaznamenala Y s před prvním dojezdem a skončila po daném čase nebo s posledním dojezdem.
+- Klepnuté dojezdy jsou v časomíře jen v konceptu do Uložit → nový signál `camFinPing` (start_id, n dojezdů, of závodníků) z `finPing` v timing/sync.ts (jen online, nejvýš 2× za s, poslední stav vždy), uložený v `DATA_DIR/cache/finping-<závod>.json` (první / poslední podle hodin serveru, 3 h); `camPing` vrací stav rozjížďky nebo nejnovější. Bez zápisu do databáze a bez rev.
+- Aplikace 0.19: `LiveCam` předzáznam – fronta zakódovaných snímků od klíčového snímku (`setPre`, nejvýš 200 MB), `startRec(path, rot, fromWall)` zapíše frontu od posledního klíčového snímku před fromWall; ⏱ režimy 0 / 1 (start) / 2 (dojezdy: pre, nejdéle, konec po posledním); po startu rozjížďky předzáznam pre + 6 s, `camPing` po 1 s, konec = min(první + nejdéle, poslední + konec, když n ≥ of nebo uložený výsledek). Způsob náhledu 2 předzáznam neumí.
+- Kamera v časomíře: ⚙ *Nahrávat podle dojezdů* (nejdéle, konec po posledním) – záznam s předzáznamem fronty snímků, `camPing` po 1 s.
+- Hromadné mazání: aplikace 🗂 Záznamy (výběr, Odeslané, Vše, dlouhé podržení); administrace Videa z cíle – zaškrtávátka, `camDeleteMany` what=ids.
 
 ## 2.9.77 (23. 12. 2026) – vzhled aplikace pro Android
 

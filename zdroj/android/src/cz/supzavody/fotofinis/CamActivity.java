@@ -28,6 +28,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -79,7 +80,12 @@ public class CamActivity extends Activity {
     final java.util.Set<String> recorded = new java.util.HashSet<String>();
 
     int maxSec() { return Math.max(5, Math.min(60, 19000 / Math.max(30, o.fps))); }
-    boolean auto() { return prefs.getBoolean("ff_auto", false); }
+    /** 0 vypnuto, 1 podle startu (X s po startu), 2 podle dojezdů (0.19: Y s před prvním klepnutým dojezdem). */
+    int amode() { return prefs.getInt("ff_amode", prefs.getBoolean("ff_auto", false) ? 1 : 0); }
+    boolean auto() { return amode() > 0; }
+    int pre() { return Math.max(1, Math.min(10, prefs.getInt("ff_pre", 5))); }
+    int fmax() { return Math.max(3, Math.min(maxSec() - pre(), prefs.getInt("ff_fmax", 25))); }
+    int tail() { return Math.max(0, Math.min(15, prefs.getInt("ff_tail", 3))); }
     int delay() { return prefs.getInt("ff_delay", 40); }
     int dur() { return Math.min(maxSec(), prefs.getInt("ff_dur", 25)); }
     long nowS() { return System.currentTimeMillis() + Math.round(api.err >= 0 ? api.off : 0); }
@@ -446,36 +452,47 @@ public class CamActivity extends Activity {
 
     // ---------- automatické natáčení podle startu rozjížďky ----------
 
-    void showAuto() { autoV.setText(auto() ? "auto " + delay() + "+" + dur() + " s" : ""); }
+    void showAuto() {
+        int m = amode();
+        autoV.setText(m == 1 ? "auto: start +" + delay() + " s, " + dur() + " s" : m == 2 ? "auto: dojezdy −" + pre() + " s … +" + tail() + " s" : "");
+    }
 
     void autoDialog() {
         if (recording || busy) return;
         LinearLayout p = new LinearLayout(this);
         p.setOrientation(LinearLayout.VERTICAL);
         p.setPadding(dp(20), dp(8), dp(20), 0);
-        final android.widget.CheckBox on = new android.widget.CheckBox(this);
-        on.setText("Natáčet automaticky po startu rozjížďky");
-        on.setChecked(auto());
-        p.addView(on);
-        TextView t1 = new TextView(this); t1.setText("Začít … s po startu (dojezd prvních)"); p.addView(t1);
-        final android.widget.EditText d1 = new android.widget.EditText(this);
-        d1.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); d1.setText(String.valueOf(delay())); p.addView(d1);
-        TextView t2 = new TextView(this); t2.setText("Natáčet … s (nejvýš " + maxSec() + " s)"); p.addView(t2);
-        final android.widget.EditText d2 = new android.widget.EditText(this);
-        d2.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); d2.setText(String.valueOf(dur())); p.addView(d2);
-        TextView t3 = new TextView(this);
-        t3.setText("Rozjížďku, která právě odstartovala v časomíře, aplikace vybere sama a natáčení spustí i zastaví podle času od startu. "
-                + "⏺ / ⏹ jde použít i ručně.");
-        t3.setTextSize(12);
-        p.addView(t3);
-        new android.app.AlertDialog.Builder(this).setTitle("Automatické natáčení").setView(p)
+        final android.widget.RadioGroup rg = new android.widget.RadioGroup(this);
+        String[] ms = {"Vypnuto (jen ⏺ / ⏹)", "Podle startu rozjížďky", "Podle dojezdů z časomíry"};
+        for (int i = 0; i < 3; i++) { android.widget.RadioButton rb = new android.widget.RadioButton(this); rb.setText(ms[i]); rb.setId(100 + i); rg.addView(rb); }
+        rg.check(100 + amode());
+        p.addView(rg);
+        final LinearLayout bs = new LinearLayout(this), bf = new LinearLayout(this);
+        bs.setOrientation(LinearLayout.VERTICAL); bf.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.EditText d1 = num(bs, "Začít … s po startu (dojezd prvních)", delay());
+        final android.widget.EditText d2 = num(bs, "Natáčet … s (nejvýš " + maxSec() + " s)", dur());
+        hint(bs, "Rozjížďku, která právě odstartovala v časomíře, aplikace vybere sama a natáčení spustí i zastaví podle času od startu.");
+        final android.widget.EditText f1 = num(bf, "Předzáznam … s před prvním dojezdem (1–10)", pre());
+        final android.widget.EditText f2 = num(bf, "Nejdéle … s od prvního dojezdu", fmax());
+        final android.widget.EditText f3 = num(bf, "Konec … s po posledním dojezdu", tail());
+        hint(bf, "Časoměřič klepe dojezdy v časomíře (pohled Rozjížďky). Telefon po startu rozjížďky drží posledních pár sekund v paměti a uloží video "
+                + "od předzáznamu před prvním klepnutým dojezdem; skončí po posledním dojezdu (když dojedou všichni nebo se výsledek uloží), nejpozději po nastavené době."
+                + (cam != null && !cam.canPre() ? " ⚠ Zvolený způsob náhledu předzáznam neumí – natáčení začne až s prvním dojezdem (👁 přepne způsob náhledu)." : ""));
+        p.addView(bs); p.addView(bf);
+        final Runnable vis = new Runnable() { public void run() { int c = rg.getCheckedRadioButtonId() - 100; bs.setVisibility(c == 1 ? View.VISIBLE : View.GONE); bf.setVisibility(c == 2 ? View.VISIBLE : View.GONE); } };
+        rg.setOnCheckedChangeListener(new android.widget.RadioGroup.OnCheckedChangeListener() { public void onCheckedChanged(android.widget.RadioGroup g, int id) { vis.run(); } });
+        vis.run();
+        ScrollView sv = new ScrollView(this);
+        sv.addView(p);
+        new android.app.AlertDialog.Builder(this).setTitle("Automatické natáčení").setView(sv)
                 .setPositiveButton("Uložit", new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int w) {
-                        int a = 40, b = 25;
-                        try { a = Math.max(0, Math.min(3600, Integer.parseInt(d1.getText().toString().trim()))); } catch (Exception ignored) { }
-                        try { b = Math.max(3, Math.min(maxSec(), Integer.parseInt(d2.getText().toString().trim()))); } catch (Exception ignored) { }
-                        prefs.edit().putBoolean("ff_auto", on.isChecked()).putInt("ff_delay", a).putInt("ff_dur", b).apply();
+                        android.content.SharedPreferences.Editor e = prefs.edit().putInt("ff_amode", Math.max(0, rg.getCheckedRadioButtonId() - 100)).remove("ff_auto")
+                                .putInt("ff_delay", val(d1, 0, 3600, delay())).putInt("ff_dur", val(d2, 3, maxSec(), dur()));
+                        int pr = val(f1, 1, 10, pre());
+                        e.putInt("ff_pre", pr).putInt("ff_fmax", val(f2, 3, Math.max(3, maxSec() - pr), fmax())).putInt("ff_tail", val(f3, 0, 15, tail())).apply();
                         rev = -1;
+                        armed = null; if (cam != null) cam.setPre(0);
                         showAuto();
                         immersive();
                     }
@@ -483,11 +500,59 @@ public class CamActivity extends Activity {
                 .setNegativeButton("Zrušit", null).show();
     }
 
+    android.widget.EditText num(LinearLayout p, String label, int v) {
+        TextView t = new TextView(this); t.setText(label); t.setPadding(0, dp(8), 0, 0); p.addView(t);
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); e.setText(String.valueOf(v)); p.addView(e);
+        return e;
+    }
+
+    void hint(LinearLayout p, String s) { TextView t = new TextView(this); t.setText(s); t.setTextSize(12); t.setPadding(0, dp(6), 0, dp(4)); p.addView(t); }
+
+    static int val(android.widget.EditText e, int min, int max, int def) {
+        try { return Math.max(min, Math.min(max, Integer.parseInt(e.getText().toString().trim()))); } catch (Exception x) { return def; }
+    }
+
+    // 0.19: natáčení podle dojezdů – stav dojezdů rozjížďky (camPing)
+    String armed, finSid;
+    volatile boolean pinging;
+    volatile long pNow, pFirst = -1, pLast = -1;
+    volatile int pN, pOf;
+    volatile String pSid;
+    long lastPing;
+
+    void pingHeat(final String sid) {
+        if (pinging || SystemClock.elapsedRealtime() - lastPing < 900) return;
+        pinging = true;
+        lastPing = SystemClock.elapsedRealtime();
+        new Thread(new Runnable() {
+            public void run() {
+                try { long[] r = api.ping(sid); pNow = r[0]; pFirst = r[1]; pLast = r[2]; pN = (int) r[3]; pOf = (int) r[4]; pSid = sid; }
+                catch (Exception ignored) { }
+                pinging = false;
+            }
+        }).start();
+    }
+
+    /** Při natáčení podle dojezdů: konec po posledním dojezdu (všichni dojeli / výsledek uložen) + konec, nejpozději první + nejdéle. */
+    void finUpdate() {
+        if (finSid == null) return;
+        pingHeat(finSid);
+        if (!finSid.equals(pSid)) return;
+        if (pFirst < 0) { autoEnd = nowS(); return; }   // dojezdy vymazané
+        long end = pFirst + fmax() * 1000L;
+        boolean done = false;
+        for (String[] h : heats) if (h[0].equals(finSid) && "1".equals(h[2])) done = true;
+        if ((pOf > 0 && pN >= pOf) || done) end = Math.min(end, Math.max(pLast, 0) + tail() * 1000L);
+        autoEnd = end;
+    }
+
     /** Každou sekundu: při automatice hlídat start rozjížďky (timingPoll → camHeats), vybrat ji, spustit a zastavit natáčení. */
     final Runnable autoTick = new Runnable() {
         public void run() {
             if (isFinishing()) return;
             ui.postDelayed(this, 500);
+            if (recording && finSid != null) finUpdate();
             if (recording && autoEnd > 0 && nowS() >= autoEnd) { stopRec(); return; }
             if (!auto() || !api.loggedIn()) return;
             if (!polling && SystemClock.elapsedRealtime() - lastPoll > 2000) {
@@ -527,15 +592,34 @@ public class CamActivity extends Activity {
             statusV.setText("▶ Odstartovala " + heats.get(best)[1]);
         }
         String id = selHeat();
-        if (id == null || recorded.contains(id)) return;
+        if (id == null || recorded.contains(id)) { disarm(); return; }
         String[] h = null;
         for (String[] x : heats) if (x[0].equals(id)) h = x;
-        if (h == null || h[3].isEmpty()) return;
+        if (h == null || h[3].isEmpty() || "1".equals(h[2])) { disarm(); return; }
+        if (amode() == 2) { decideFin(id, h); return; }
         long at = Long.parseLong(h[3]), t0 = at + delay() * 1000L, t1 = t0 + dur() * 1000L;
         if (now < t0) { statusV.setText(String.format(Locale.US, "⏱ Natáčení za %d s · %s", (t0 - now + 999) / 1000, h[1])); return; }
         recorded.add(id);
         if (now >= t1) return;   // promeškáno
         if (startRec()) autoEnd = t1;
+    }
+
+    void disarm() { if (armed != null) { armed = null; if (cam != null) cam.setPre(0); } }
+
+    /** Podle dojezdů: po startu rozjížďky předzáznam v paměti, s prvním klepnutým dojezdem uložit video od předzáznamu. */
+    void decideFin(String id, String[] h) {
+        if (!id.equals(armed)) { armed = id; pSid = null; pFirst = -1; if (cam.canPre()) cam.setPre(pre() + 6); }
+        pingHeat(id);
+        if (!id.equals(pSid) || pFirst < 0) {
+            statusV.setText("⏱ Čeká na první dojezd · " + h[1] + (cam.canPre() ? " (předzáznam " + pre() + " s)" : ""));
+            return;
+        }
+        long now = nowS();
+        recorded.add(id);
+        armed = null;
+        if (now - pFirst > fmax() * 1000L) { cam.setPre(0); return; }   // promeškáno
+        long fromWall = pFirst - Math.round(api.err >= 0 ? api.off : 0) - pre() * 1000L;
+        if (startRec(cam.canPre() ? fromWall : 0)) { finSid = id; autoEnd = pFirst + fmax() * 1000L; }
     }
 
     @Override
@@ -739,22 +823,25 @@ public class CamActivity extends Activity {
         return sb.toString();
     }
 
-    boolean startRec() {
+    boolean startRec() { return startRec(0); }
+
+    /** fromWall > 0: video začne předzáznamem od tohoto času (hodiny telefonu). */
+    boolean startRec(long fromWall) {
         if (cam == null || busy || recording) return false;
         if (!cam.ready()) { statusV.setText("Kamera se ještě připravuje…"); return false; }
         float[] l = view.line;
         if (Math.hypot(l[2] - l[0], l[3] - l[1]) < 0.05) { statusV.setText("Cílová čára je příliš krátká."); return false; }
         curUid = uid();
         recRot = view.rot;
-        try { cam.startRec(new File(dir(), curUid + ".mp4").getAbsolutePath(), (sensorDeg() + view.rot) % 360); }
+        try { cam.startRec(new File(dir(), curUid + ".mp4").getAbsolutePath(), (sensorDeg() + view.rot) % 360, fromWall); }
         catch (Exception e) { statusV.setText("✗ Záznam nejde spustit: " + e.getMessage()); return false; }
         recording = true;
         autoEnd = 0;
         zoomPanel.setVisibility(View.GONE);
         String hid = selHeat();
         if (hid != null) recorded.add(hid);
-        recT0 = SystemClock.elapsedRealtime();
-        statusV.setText("● Natáčím (nejvýš " + maxSec() + " s)" + (cam.mode == 2 ? " – náhled při natáčení stojí" : ""));
+        recT0 = SystemClock.elapsedRealtime() - (fromWall > 0 ? Math.max(0, Math.min(15000, System.currentTimeMillis() - fromWall)) : 0);
+        statusV.setText((fromWall > 0 ? "● Natáčím od předzáznamu" : "● Natáčím") + " (nejvýš " + maxSec() + " s)" + (cam.mode == 2 ? " – náhled při natáčení stojí" : ""));
         stripBox.setVisibility(View.GONE);
         recUi();
         ui.post(tick);
@@ -764,6 +851,7 @@ public class CamActivity extends Activity {
     void stopRec() {
         if (!recording || cam == null) return;
         recording = false;
+        finSid = null;
         autoEnd = 0;
         busy = true;
         recUi();

@@ -143,6 +143,23 @@ public class RecordsActivity extends Activity {
         });
         acts.addView(wifiOnly);
         root.addView(acts);
+        // 0.19: hromadné mazání – výběr záznamů
+        LinearLayout sel = new LinearLayout(this);
+        sel.setOrientation(LinearLayout.HORIZONTAL);
+        sel.setGravity(Gravity.CENTER_VERTICAL);
+        selBtn = button(sel, "☐ Vybrat", new View.OnClickListener() { public void onClick(View v) { selecting = !selecting; picked.clear(); render(); } });
+        sentBtn = button(sel, "Odeslané", new View.OnClickListener() { public void onClick(View v) {
+            picked.clear();
+            for (Records.Rec r : recs) if ((r.sent() || !r.jpg.isFile()) && (!r.hasVideo() || r.video())) picked.add(r.uid);
+            render();
+        } });
+        allSelBtn = button(sel, "Vše", new View.OnClickListener() { public void onClick(View v) {
+            if (picked.size() == recs.size()) picked.clear(); else for (Records.Rec r : recs) picked.add(r.uid);
+            render();
+        } });
+        delBtn = button(sel, "🗑", new View.OnClickListener() { public void onClick(View v) { deletePicked(); } });
+        delBtn.setTextColor(Ui.bad(this));
+        root.addView(sel);
         listView = new ScrollView(this);
         listBox = new LinearLayout(this);
         listBox.setOrientation(LinearLayout.VERTICAL);
@@ -185,8 +202,34 @@ public class RecordsActivity extends Activity {
         return strip + " · " + video + other;
     }
 
+    boolean selecting;
+    final java.util.Set<String> picked = new java.util.HashSet<String>();
+    Button selBtn, sentBtn, allSelBtn, delBtn;
+
+    /** Smazat vybrané záznamy (pás, video i údaje v telefonu); na serveru zůstane, co už tam je. */
+    void deletePicked() {
+        if (picked.isEmpty() || uploading) return;
+        int lose = 0; long b = 0;
+        for (Records.Rec r : recs) if (picked.contains(r.uid)) { if ((r.hasVideo() && !r.video()) || (!r.sent() && r.jpg.isFile())) lose++; b += Records.bytes(java.util.Collections.singletonList(r)); }
+        confirm("Smazat " + picked.size() + " záznamů?", "Uvolní se " + mb(b) + ". "
+                + (lose > 0 ? "⚠ " + lose + " z nich má pás nebo video jen v telefonu – smažou se nenávratně. " : "") + "Na serveru zůstane, co už tam je.", "Smazat", new Runnable() {
+            public void run() {
+                for (String u : picked) Records.delete(RecordsActivity.this, u);
+                status("🗑 Smazáno záznamů: " + picked.size());
+                picked.clear(); selecting = false;
+                refresh();
+            }
+        });
+    }
+
     void render() {
         if (listBox == null) return;
+        selBtn.setText(selecting ? "✕ ZRUŠIT VÝBĚR" : "☐ VYBRAT");
+        sentBtn.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        allSelBtn.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        delBtn.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        delBtn.setText("🗑 SMAZAT (" + picked.size() + ")");
+        delBtn.setEnabled(!picked.isEmpty());
         long used = Records.bytes(recs);
         int todo = 0;
         for (Records.Rec r : recs) if (r.hasVideo() && !r.video()) todo++;
@@ -201,6 +244,12 @@ public class RecordsActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(0, dp(8), 0, dp(8));
             row.setGravity(Gravity.CENTER_VERTICAL);
+            if (selecting) {
+                CheckBox cb = new CheckBox(this);
+                cb.setChecked(picked.contains(r.uid));
+                cb.setClickable(false);
+                row.addView(cb);
+            }
             ImageView th = new ImageView(this);
             th.setScaleType(ImageView.ScaleType.FIT_XY);
             th.setBackgroundColor(Ui.line(this));
@@ -216,7 +265,17 @@ public class RecordsActivity extends Activity {
             TextView st = text(tx, stateLine(r), 12, true);
             st.setTextColor(!r.sent() && r.jpg.isFile() ? Ui.warn(this) : r.video() ? Ui.good(this) : Ui.ink(this));
             row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showDetail(r); } });
+            row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                if (!selecting) { showDetail(r); return; }
+                if (!picked.remove(r.uid)) picked.add(r.uid);
+                render();
+            } });
+            row.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {   // dlouhé podržení = začít výběr
+                if (!selecting) { selecting = true; picked.clear(); }
+                picked.add(r.uid);
+                render();
+                return true;
+            } });
             listBox.addView(row);
             View sep = new View(this);
             sep.setBackgroundColor(Ui.line(this));

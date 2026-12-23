@@ -472,6 +472,44 @@ final class Camera
         return null;
     }
 
+    // ---------------- 2.9.78: dojezdy klepnuté v časomíře → natáčení podle dojezdů ----------------
+
+    private static function pingFile(string $raceId): string { return DATA_DIR . '/cache/finping-' . preg_replace('/[^A-Z0-9]/', '', $raceId) . '.json'; }
+
+    /** Klepnutí dojezdu v časomíře (n = počet dojezdů v rozjížďce, of = počet závodníků): čas prvního a posledního podle hodin serveru. */
+    public static function finPing(string $raceId, string $startId, int $n, int $of): void
+    {
+        $now = self::$now ?? (int)floor(microtime(true) * 1000);
+        $f = self::pingFile($raceId);
+        if (!is_dir(dirname($f))) @mkdir(dirname($f), 0775, true);
+        $fh = @fopen($f, 'c+');
+        if (!$fh) return;
+        try {
+            flock($fh, LOCK_EX);
+            $d = json_decode((string)stream_get_contents($fh), true) ?: [];
+            foreach ($d as $k => $v) if (!is_array($v) || $now - (int)($v[1] ?? 0) > 3 * 3600_000) unset($d[$k]);   // starší než 3 h pryč
+            $v = $d[$startId] ?? null;
+            if ($n === 0) unset($d[$startId]);   // vymazané dojezdy (Vymazat, zrušený start)
+            else $d[$startId] = [$v ? (int)$v[0] : $now, $v && (int)$v[2] >= $n ? (int)$v[1] : $now, $n, $of];
+            ftruncate($fh, 0); rewind($fh);
+            fwrite($fh, json_encode($d));
+        } finally { flock($fh, LOCK_UN); fclose($fh); }
+    }
+
+    /** Stav dojezdů rozjížďky (nebo poslední rozjížďky s dojezdy), now = čas serveru. */
+    public static function pingState(string $raceId, ?string $startId): array
+    {
+        $now = self::$now ?? (int)floor(microtime(true) * 1000);
+        $d = is_file($f = self::pingFile($raceId)) ? (json_decode((string)@file_get_contents($f), true) ?: []) : [];
+        if ($startId === null) {
+            $best = null;
+            foreach ($d as $k => $v) if ($now - (int)$v[1] < 900_000 && ($best === null || (int)$v[0] > (int)$d[$best][0])) $best = $k;
+            $startId = $best;
+        }
+        $v = $startId !== null ? ($d[$startId] ?? null) : null;
+        return ['now' => $now, 'sid' => $startId, 'first' => $v ? (int)$v[0] : null, 'last' => $v ? (int)$v[1] : null, 'n' => $v ? (int)$v[2] : 0, 'of' => $v ? (int)$v[3] : 0];
+    }
+
     /** 2.9.74: stav záznamů z aplikace podle uid (jen záznamy z aplikace tohoto závodu); heat = spárovaná rozjížďka. */
     public static function appStatus(string $raceId, array $uids): array
     {
@@ -584,12 +622,14 @@ final class Camera
      * Hromadné smazání: $what = all (všechna hotová videa závodu) | loose (bez dojezdu v jejich čase).
      * Videa, která se teprve nahrávají z telefonů, zůstanou. Vrací počet smazaných.
      */
-    public static function deleteMany(string $raceId, string $what, array $keep = []): int
+    public static function deleteMany(string $raceId, string $what, array $keep = [], array $ids = []): int
     {
         $paired = $what === 'loose' ? self::pairedIds($raceId) + $keep : [];
+        $only = array_flip(array_map('intval', $ids));
         $n = 0;
         foreach (Db::all("SELECT * FROM cam_clips WHERE race_id = ? AND status = 'ok'", [$raceId]) as $r) {
             if (isset($paired[(int)$r['id']])) continue;
+            if ($what === 'ids' && !isset($only[(int)$r['id']])) continue;
             self::unlinkFiles($raceId, $r);
             Db::exec('DELETE FROM cam_clips WHERE id = ?', [(int)$r['id']]);
             $n++;

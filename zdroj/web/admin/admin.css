@@ -607,6 +607,9 @@ fieldset.fmtctl { border: 0; padding: 0; margin: 0; min-width: 0; } fieldset.fmt
 .cv-rate { width: auto; min-height: 32px; padding: 2px 6px; }
 .cv-use { background: color-mix(in srgb, var(--hl) 30%, transparent); border-radius: 8px; padding: 6px 8px; }
 .cv-list { display: grid; gap: 0; max-height: 40vh; overflow: auto; }
+.cv-prow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.cv-prow > .cv-row { flex: 1; min-width: 0; border-bottom: 0; }
+.cv-pick { margin: 0 0 0 4px; }
 .cv-row { display: flex; gap: 8px; align-items: center; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .cv-row.on { background: color-mix(in srgb, var(--hl) 30%, transparent); }
 .cv-loose { border-left: 4px solid #f59e0b; }

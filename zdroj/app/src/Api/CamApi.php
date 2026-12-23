@@ -167,6 +167,24 @@ final class CamApi
                     return $r;
                 },
             ],
+            // 2.9.78: dojezdy klepnuté v časomíře (jen signál pro kamery – výsledek se ukládá až Uložit): první, poslední, počet, kolik závodníků
+            'camFinPing' => [
+                'auth' => 'race', 'pin' => true, 'rate' => [600, 60, 'ip'],
+                'args' => ['race_id' => 'ulid', 'start_id' => 'ulid', 'n' => ['type' => 'int', 'min' => 0, 'max' => 500], 'of' => ['type' => 'int', 'min' => 0, 'max' => 500]],
+                'ret' => '{ ok: boolean }',
+                'run' => function (array $a) {
+                    self::race($a['race_id']);
+                    Camera::finPing($a['race_id'], $a['start_id'], $a['n'], $a['of']);
+                    return ['ok' => true];
+                },
+            ],
+            // 2.9.78: stav dojezdů pro natáčení podle dojezdů (aplikace pro Android, kamera v časomíře); bez start_id nejnovější rozjížďka
+            'camPing' => [
+                'auth' => 'race', 'pin' => true,
+                'args' => ['race_id' => 'ulid', 'start_id' => ['type' => 'ulid', 'opt' => true, 'null' => true, 'def' => null]],
+                'ret' => '{ now: number; sid: string | null; first: number | null; last: number | null; n: number; of: number }',
+                'run' => fn(array $a) => Camera::pingState($a['race_id'], $a['start_id']),
+            ],
             // 2.9.17: rozjížďky k výběru při spárování a údaje rozjížďky pro foto finiš (videa, start, klepnutí časoměřiče)
             'camHeats' => [
                 'auth' => 'race', 'pin' => true,
@@ -247,10 +265,12 @@ final class CamApi
             ],
             'camDeleteMany' => [
                 'auth' => 'race', 'write' => true,
-                'args' => ['race_id' => 'ulid', 'what' => ['type' => 'enum', 'values' => ['all', 'loose']]],
+                // 2.9.78: ids = vybraná videa
+                'args' => ['race_id' => 'ulid', 'what' => ['type' => 'enum', 'values' => ['all', 'loose', 'ids']],
+                    'ids' => ['type' => 'array', 'of' => ['type' => 'int', 'min' => 1], 'max' => 500, 'opt' => true, 'def' => []]],
                 'ret' => '(' . self::LIST . ' & { deleted: number })',
                 'run' => function (array $a) {
-                    $n = Camera::deleteMany($a['race_id'], $a['what'], $a['what'] === 'loose' ? self::keep($a['race_id']) : []);
+                    $n = Camera::deleteMany($a['race_id'], $a['what'], $a['what'] === 'loose' ? self::keep($a['race_id']) : [], $a['ids']);
                     if ($n) Audit::log('cam.delete_many', null, ['what' => $a['what'], 'count' => $n], $a['race_id']);
                     return self::listOf($a['race_id']) + ['deleted' => $n];
                 },

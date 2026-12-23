@@ -173,3 +173,13 @@ export const fmt = (ms: number | null, tenths = false) => {
   return (neg ? '−' : '') + (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0') + (tenths ? '.' + d : '');
 };
 export const clock = (ms: number | null) => ms === null ? '' : new Date(ms).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+/** 2.9.78: klepnutý dojezd v rozjížďce → signál pro kamery (natáčení podle dojezdů). Jen online, bez fronty; nejvýš 2× za s, poslední stav vždy. */
+const pings: Record<string, { n: number; of: number; t: number; tm: number }> = {};
+export function finPing(startId: string, n: number, of: number) {
+  const p = pings[startId] ??= { n: -1, of, t: 0, tm: 0 };
+  if (p.n === n) return;
+  p.n = n; p.of = of;
+  const send = () => { p.t = Date.now(); p.tm = 0; if (!navigator.onLine || !raceId.value) return; call('camFinPing', { race_id: raceId.value, start_id: startId, n: p.n, of: p.of }).catch(() => {}); };
+  if (Date.now() - p.t >= 500) send(); else if (!p.tm) p.tm = window.setTimeout(send, 500);
+}

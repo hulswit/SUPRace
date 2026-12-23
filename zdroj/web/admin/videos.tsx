@@ -17,6 +17,7 @@ addTexts({
   'cv.loading': 'Načítám videa…', 'cv.none': 'Zatím žádné video. Videa nahrává mobilní časomíra v pohledu 📹 Kamera – telefon na stativu u cílové čáry.',
   'cv.count': '{n} {w} · {mb} MB', 'cv.w1': 'video', 'cv.w2': 'videa', 'cv.w5': 'videí', 'cv.part': ' · nahrává se {n}', 'cv.f_all': 'Vše', 'cv.f_paired': 'K dojezdu', 'cv.f_loose': 'Nepřiřazená', 'cv.f_empty': 'Ve zvoleném filtru nic není.',
   'cv.paired': 'k dojezdu', 'cv.loose_b': 'bez dojezdu', 'cv.r_cross': 'Průjezd', 'cv.r_manual': 'Ruční záznam',
+  'cv.pick_all': 'Vybrat vše v seznamu', 'cv.picked': 'vybráno {n}', 'cv.del_sel': 'Smazat vybraná ({n})', 'cv.del_sel_q': 'Smazat {n} vybraných videí z cíle?', 'cv.pick': 'Vybrat video',
   'cv.del_loose': 'Smazat bez dojezdu ({n})', 'cv.del_all': 'Smazat vše ({n})', 'cv.del_loose_q': 'Smazat {n} videí bez dojezdu (v jejich čase není dojezd ani čas bez čísla)?',
   'cv.del_all_q': 'Smazat všech {n} videí z cíle tohoto závodu? Videa, která se teprve nahrávají z telefonů, zůstanou.', 'cv.deleted': 'Smazáno videí: {n}.',
   'cv.archived': 'Závod je archivovaný – videa z cíle už nejsou potřeba a zabírají místo na serveru. Doporučujeme je smazat (Smazat vše dole).',
@@ -62,6 +63,7 @@ addTexts({
   'cv.loading': 'Loading videos…', 'cv.none': 'No video yet. Videos are recorded by the mobile timing in the 📹 Camera view – a phone on a tripod at the finish line.',
   'cv.count': '{n} {w} · {mb} MB', 'cv.w1': 'video', 'cv.w2': 'videos', 'cv.w5': 'videos', 'cv.part': ' · {n} uploading', 'cv.f_all': 'All', 'cv.f_paired': 'With finish', 'cv.f_loose': 'Unassigned', 'cv.f_empty': 'Nothing in this filter.',
   'cv.paired': 'with finish', 'cv.loose_b': 'no finish', 'cv.r_cross': 'Crossing', 'cv.r_manual': 'Manual recording',
+  'cv.pick_all': 'Select all in the list', 'cv.picked': '{n} selected', 'cv.del_sel': 'Delete selected ({n})', 'cv.del_sel_q': 'Delete {n} selected finish videos?', 'cv.pick': 'Select video',
   'cv.del_loose': 'Delete without finish ({n})', 'cv.del_all': 'Delete all ({n})', 'cv.del_loose_q': 'Delete {n} videos without a finish (no finish or time without bib in their time)?',
   'cv.del_all_q': 'Delete all {n} finish videos of this race? Videos still uploading from phones stay.', 'cv.deleted': 'Videos deleted: {n}.',
   'cv.archived': 'The race is archived – finish videos are no longer needed and take space on the server. We recommend deleting them (Delete all below).',
@@ -747,9 +749,14 @@ function Browser({ race, list, setList, at, pick, use, page, heat, heatId, filte
   useEffect(() => { if (sel === null || !list.clips.some(c => c.id === sel)) setSel(list.clips[0]?.id ?? null); }, [list]);
   const shown = list.clips.filter(c => (onlyHeat && heat ? heat.clips.includes(c.id) : inFilter(c, filt)));
   const loose = list.clips.filter(c => !c.paired).length;
-  const many = async (what: 'all' | 'loose', n: number) => {
-    if (!await ask(t(what === 'all' ? 'cv.del_all_q' : 'cv.del_loose_q', { n }))) return;
-    try { const r = await call('camDeleteMany', { race_id: race.id, what }); toast(t('cv.deleted', { n: r.deleted })); setList(r); } catch (e) { toastErr(e); }
+  // 2.9.78: hromadné mazání vybraných videí
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  useEffect(() => { setPicked(p => new Set([...p].filter(id => list.clips.some(c => c.id === id)))); }, [list]);
+  const canPick = list.can_delete && !heat;
+  const toggle = (id: number) => setPicked(p => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; });
+  const many = async (what: 'all' | 'loose' | 'ids', n: number) => {
+    if (!await ask(t(what === 'all' ? 'cv.del_all_q' : what === 'ids' ? 'cv.del_sel_q' : 'cv.del_loose_q', { n }), { danger: true })) return;
+    try { const r = await call('camDeleteMany', { race_id: race.id, what, ids: what === 'ids' ? [...picked] : [] }); toast(t('cv.deleted', { n: r.deleted })); setPicked(new Set()); setList(r); } catch (e) { toastErr(e); }
   };
   const sm = list.summary;
   const cur = list.clips.find(c => c.id === sel);
@@ -770,12 +777,16 @@ function Browser({ race, list, setList, at, pick, use, page, heat, heatId, filte
         {sel !== null && <Player key={sel + ':' + (cur?.started_at ?? 0)} race={race} id={sel} onList={setList} canDel={list.can_delete && !heat} canRot={list.can_delete} at={seekTo} use={use} onDeleted={l => { toast(t('cv.deleted', { n: 1 })); setList(l); }}
           pfx={heat ? { marks, setMarks, heat, onSelect: (clip, ms) => { setSeekTo(ms); setSel(clip); } } : undefined}
           extra={cur && <PairRow race={race} clip={cur} setList={setList} heatId={heatId} />} />}
-        <div class="cv-list" id="cv-list">{shown.length ? shown.map(c => <button type="button" class={'cv-row' + (c.id === sel ? ' on' : '')} data-cv={c.id} onClick={() => { setSeekTo(null); setSel(c.id); }}>
+        {canPick && shown.length > 0 && <div class="row small" id="cv-pickbar"><label class="check"><input type="checkbox" id="cv-pickall" checked={shown.every(c => picked.has(c.id))}
+          onInput={e => { const on = (e.target as HTMLInputElement).checked; setPicked(p => { const n = new Set(p); shown.forEach(c => on ? n.add(c.id) : n.delete(c.id)); return n; }); }} /> {t('cv.pick_all')}</label>
+          <span class="grow muted">{picked.size ? t('cv.picked', { n: picked.size }) : ''}</span>
+          {picked.size > 0 && <Button variant="danger" size="small" id="cv-dsel" onClick={() => many('ids', picked.size)}>{t('cv.del_sel', { n: picked.size })}</Button>}</div>}
+        <div class="cv-list" id="cv-list">{shown.length ? shown.map(c => <div class="cv-prow">{canPick && <input type="checkbox" class="cv-pick" data-pick={c.id} aria-label={t('cv.pick')} checked={picked.has(c.id)} onInput={() => toggle(c.id)} />}<button type="button" class={'cv-row' + (c.id === sel ? ' on' : '')} data-cv={c.id} onClick={() => { setSeekTo(null); setSel(c.id); }}>
           <b class="mono">{clockCs(c.trig_at ?? c.started_at).slice(0, 11)}</b>
           <span class="grow small">{reasonL(c)} · {((c.ended_at - c.started_at) / 1000).toFixed(1)} s{c.url ? ' · ' + (c.size / 1048576).toFixed(1) + ' MB' : ''}{c.pf ? ' · 📷' : ''}</span>
           <span class="small muted">{c.device}</span>
           <span class="cv-tags">{c.tags.length ? <>{c.tags.slice(0, 3).map(x => <span class="badge cv-tag">{x.man ? '🔗 ' : ''}{x.label}</span>)}{c.tags.length > 3 && <small class="muted">+{c.tags.length - 3}</small>}</>
-            : c.paired ? <span class="badge good">{t('cv.paired')}</span> : <span class="badge">{t('cv.loose_b')}</span>}</span></button>) : <p class="muted small">{t('cv.f_empty')}</p>}</div>
+            : c.paired ? <span class="badge good">{t('cv.paired')}</span> : <span class="badge">{t('cv.loose_b')}</span>}</span></button></div>) : <p class="muted small">{t('cv.f_empty')}</p>}</div>
         {list.can_delete && !heat && <div class="row"><Button variant="danger" size="small" disabled={!loose} onClick={() => many('loose', loose)} id="cv-dloose">{t('cv.del_loose', { n: loose })}</Button>
           <Button variant="danger" size="small" onClick={() => many('all', list.clips.length)} id="cv-dall">{t('cv.del_all', { n: list.clips.length })}</Button></div>}
       </>}

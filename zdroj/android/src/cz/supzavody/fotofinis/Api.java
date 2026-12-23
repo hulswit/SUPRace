@@ -153,6 +153,12 @@ class Api {
         return out;
     }
 
+    /** 0.19: dojezdy klepnuté v časomíře: {čas serveru, první (−1), poslední (−1), počet, závodníků}. */
+    long[] ping(String startId) throws Exception {
+        JSONObject r = (JSONObject) call("camPing", new JSONObject().put("race_id", raceId).put("start_id", startId), 8000);
+        return new long[]{r.getLong("now"), r.isNull("first") ? -1 : r.getLong("first"), r.isNull("last") ? -1 : r.getLong("last"), r.optInt("n"), r.optInt("of")};
+    }
+
     /** Hodiny proti serveru (cas.php): 12 dotazů, nejrychlejší třetina, medián posunu, přesnost = min. odezva / 2. */
     void syncClock() throws Exception {
         Pattern pt = Pattern.compile("\"t\"\\s*:\\s*(\\d+)");

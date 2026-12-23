@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.77**:
+Verze **2.9.78**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -642,7 +642,8 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
 - **Průjezdy kamerou bez dojezdu:** když kamera zaznamenala průjezd, ale do 2 s není zapsaný žádný dojezd ani čas bez čísla, ukáže se
   v Long distance karta **🎬 Průjezdy kamerou bez dojezdu**: *🎬 Video* ukáže, kdo to byl, **+ Čas bez čísla** zapíše čas průjezdu
   (pak ho přiřadíte jako obvykle). Totéž jde z přehrávače: *+ Čas bez čísla z tohoto snímku*.
-- **Mazání:** jen pořadatel (ne PIN) – u videa *Smazat*, dole *Smazat bez dojezdu* a *Smazat vše*. Videa, která se teprve nahrávají, zůstanou.
+- **Mazání:** jen pořadatel (ne PIN) – u videa *Smazat*, dole *Smazat bez dojezdu* a *Smazat vše*; od 2.9.78 i **vybraná videa** – zaškrtávátka v seznamu, *Vybrat vše v seznamu* (podle filtru) a *Smazat vybraná (N)*.
+- **Nahrávat podle dojezdů** (od 2.9.78, ⚙ Kamera): kamera v časomíře spustí záznam s předzáznamem, když časoměřič na jiném telefonu klepne první dojezd rozjížďky, a skončí po posledním dojezdu (+ nastavené sekundy), nejpozději po nastavené době. Předzáznam nastavte aspoň 4 s (signál jde přes server asi 1–2 s). Videa, která se teprve nahrávají, zůstanou.
   U archivovaného závodu nabídne stránka smazání (videa zabírají místo); nahrávat do archivovaného závodu už nejde.
 - **Kde videa leží:** ve složce s daty mimo web (`video/<závod>/`, zakázaná pro web). Přehraje je jen pořadatel a rozhodčí závodu a PIN časomíry
   toho závodu (`video.php` s kontrolou přihlášení). Do záloh, exportů ani offline balíčku se nedostanou. Jedno video nejvýš 300 MB a 10 minut.
@@ -728,6 +729,16 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   jiný způsob náhledu, Záznamy); dole │ ─ ↻, ⏺ a **zoom** – tlačítko s aktuálním přiblížením (např. *2,4×*): klepnutí otevře posuvník
   (1× … nejvíc, klepnutí na krajní hodnotu skočí na ni), **dvojklik vrátí 1×**, dál jde přibližovat dvěma prsty. Telefon naležato má ovládání
   ve sloupci vpravo, obraz přes celou výšku.
+  **⏱ Natáčení podle dojezdů** (od 2.9.78, aplikace 0.19): v ⏱ volba *Podle dojezdů z časomíry* – *předzáznam … s před prvním dojezdem*
+  (1–10 s, výchozí 5), *nejdéle … s od prvního dojezdu*, *konec … s po posledním dojezdu*. Jakmile časomíra odstartuje rozjížďku, aplikace ji
+  vybere a drží posledních pár sekund videa v paměti. Když časoměřič na jiném telefonu (pohled Rozjížďky) klepne **první dojezd** (závodníka
+  nebo ⚑ Dojezd), aplikace uloží video od předzáznamu před ním; natáčení skončí po posledním dojezdu (klepnuto tolik dojezdů, kolik je
+  závodníků, nebo uložený výsledek) + nastavené sekundy, nejpozději po nastavené době. Video i pás tak obsahují jen dojezdy. Volba *Podle startu
+  rozjížďky* (X s po startu) zůstává. Způsob náhledu *jen před natáčením* předzáznam neumí – natáčení pak začne s prvním dojezdem.
+  Signál dojezdu jde přes server (jen online, asi 1–2 s) – časomíra posílá při každém klepnutém dojezdu krátkou zprávu, výsledek se ukládá
+  dál až tlačítkem Uložit.
+  **Hromadné mazání záznamů** (od 2.9.78): v 🗂 Záznamy **☐ Vybrat** (nebo dlouhé podržení řádku), zaškrtnout, rychlé volby *Odeslané*
+  (pás i video už na serveru) a *Vše*, **🗑 Smazat (N)** – před smazáním aplikace upozorní, kolik vybraných má pás nebo video jen v telefonu.
   **🗂 Záznamy** (od 2.9.74, aplikace 0.15) na úvodní obrazovce aplikace: seznam uložených záznamů (nejnovější nahoře) s náhledem pásu, rozjížďkou,
   délkou, snímky/s, průjezdy a stavem *Pás ✓ odeslán / ⚠ neodeslán* a *Video ✓ na serveru / jen v telefonu / ⬆ %* (stav se ověří na serveru).
   Klepnutím detail: pás, **přehrání videa** (▶, 0,25× / 1×, |◀ ▶| po snímku, posuvník s časem), **📤 Odeslat pás** (i k jiné rozjížďce nebo znovu),
@@ -1080,6 +1091,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.77 na 2.9.78:** **Natáčení podle dojezdů** – aplikace pro Android (0.19, ⏱ *Podle dojezdů z časomíry*) a kamera v časomíře (⚙ *Nahrávat podle dojezdů*) uloží video od předzáznamu před prvním klepnutým dojezdem a skončí po posledním. **Hromadné mazání** – v aplikaci v 🗂 Záznamy (výběr, *Odeslané*, *Vše*) a v administraci ve Videích z cíle (zaškrtnutím). **Časomíru v telefonech obnovte** (posílá klepnuté dojezdy kamerám), **aplikaci v telefonu stáhněte znovu** (verze 0.19). **Databáze se nemění.**
 
 **Z verze 2.9.76 na 2.9.77:** **Nový vzhled aplikace pro Android** (0.18) jako web, tmavý motiv podle telefonu, zoom jedním tlačítkem s posuvníkem (dřív se tlačítka zoomu na výšku nevešla), naležato ovládání ve sloupci vpravo. **Aplikaci v telefonu stáhněte znovu** (verze 0.18). Časomíru obnovovat není potřeba. **Databáze se nemění.**
 

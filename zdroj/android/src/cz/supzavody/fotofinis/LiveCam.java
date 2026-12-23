@@ -263,6 +263,42 @@ class LiveCam {
         try { Bundle p = new Bundle(); p.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); mc.setParameters(p); } catch (Throwable ignored) { }
     }
 
+    // 0.19: předzáznam – zakódované snímky posledních preUs µs v paměti (od klíčového snímku); ⏺ s fromWall je zapíše na začátek videa
+    volatile long preUs;
+    final java.util.ArrayDeque<Object[]> ring = new java.util.ArrayDeque<Object[]>();   // {data, pts µs, flags}
+    final java.util.ArrayDeque<Long> ringKeys = new java.util.ArrayDeque<Long>();
+    long ringBytes;
+    static final long RING_MAX = 200L << 20;
+
+    /** Zapnout (sec > 0) / vypnout předzáznam. Způsob náhledu 2 kodér před ⏺ nekrmí – tam předzáznam nejde. */
+    void setPre(final double sec) {
+        if (hc == null) return;
+        hc.post(new Runnable() { public void run() { preUs = (long) (sec * 1e6); if (preUs <= 0) ringClear(); } });
+    }
+
+    boolean canPre() { return mode != 2; }
+
+    void ringClear() { ring.clear(); ringKeys.clear(); ringBytes = 0; }
+
+    void ringAdd(MediaCodec c, int i, MediaCodec.BufferInfo bi) {
+        boolean key = (bi.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+        if (ring.isEmpty() && !key) return;   // fronta vždy začíná klíčovým snímkem
+        ByteBuffer b = c.getOutputBuffer(i);
+        byte[] d = new byte[bi.size];
+        b.position(bi.offset); b.get(d);
+        ring.addLast(new Object[]{d, bi.presentationTimeUs, key ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0});
+        if (key) ringKeys.addLast(bi.presentationTimeUs);
+        ringBytes += d.length;
+        // ponechat od posledního klíčového snímku, který je starší než preUs (nebo přes limit paměti)
+        while (ringKeys.size() >= 2) {
+            java.util.Iterator<Long> it = ringKeys.iterator(); it.next();
+            long second = it.next();
+            if (second > bi.presentationTimeUs - preUs && ringBytes <= RING_MAX) break;
+            ringKeys.pollFirst();
+            while (!ring.isEmpty() && (Long) ring.peekFirst()[1] < second) ringBytes -= ((byte[]) ring.pollFirst()[0]).length;
+        }
+    }
+
     /** Výstup kodéru (vlákno kodéru): při záznamu zápis do MP4 od klíčového snímku (způsob 2: soubor se založí až s prvním snímkem). */
     void output(MediaCodec c, int i, MediaCodec.BufferInfo bi) {
         try {
@@ -283,7 +319,7 @@ class LiveCam {
                     pts.add(bi.presentationTimeUs);
                     bytes += bi.size;
                 }
-            }
+            } else if (!rec && preUs > 0 && bi.size > 0 && (bi.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) ringAdd(c, i, bi);
         } catch (Throwable e) {
             rec = false;
             cb.failed("Zápis videa selhal: " + e.getMessage());
@@ -299,7 +335,10 @@ class LiveCam {
     /** ⏺ – nový soubor MP4 v soukromé složce aplikace (způsob 2: přepnutí na zpomalené snímání bez náhledu). */
     int hint;
 
-    void startRec(final String path, final int rot) throws Exception {
+    void startRec(final String path, final int rot) throws Exception { startRec(path, rot, 0); }
+
+    /** fromWall > 0 (hodiny telefonu, ms): video začne předzáznamem od posledního klíčového snímku před tímto časem. */
+    void startRec(final String path, final int rot, final long fromWall) throws Exception {
         hint = ((rot % 360) + 360) % 360 / 90 * 90;
         if (!ready()) throw new Exception("Kamera ještě není připravená.");
         final Exception[] err = new Exception[1];
@@ -309,8 +348,29 @@ class LiveCam {
                 try {
                     pts.clear(); bytes = 0; file = path; mux = null; track = -1;
                     recStartEr = SystemClock.elapsedRealtimeNanos(); recStartNt = System.nanoTime(); recStartWall = System.currentTimeMillis();
-                    waitKey = true; rec = true;
-                    if (mode != 2) syncFrame();
+                    waitKey = true;
+                    if (fromWall > 0 && !ring.isEmpty() && outFmt != null) {
+                        long base = realtime ? recStartEr : recStartNt, from = ringKeys.peekFirst();
+                        for (long k : ringKeys) if (recStartWall + (k * 1000 - base) / 1e6 <= fromWall) from = k;
+                        mux = new MediaMuxer(file, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+                        if (hint != 0) mux.setOrientationHint(hint);
+                        track = mux.addTrack(outFmt);
+                        mux.start();
+                        MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
+                        for (Object[] f : ring) {
+                            long p = (Long) f[1];
+                            if (p < from) continue;
+                            byte[] d = (byte[]) f[0];
+                            bi.set(0, d.length, p, (Integer) f[2]);
+                            mux.writeSampleData(track, ByteBuffer.wrap(d), bi);
+                            pts.add(p);
+                            bytes += d.length;
+                        }
+                        waitKey = false;
+                    }
+                    ringClear();
+                    rec = true;
+                    if (mode != 2 && waitKey) syncFrame();
                 } catch (Exception e) { err[0] = e; }
                 l.countDown();
             }

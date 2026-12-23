@@ -380,5 +380,27 @@ return [
         // aplikace 0.16 posílá lrot = otočení videa – čára sedí bez otáčení
         Db::update('cam_clips', ['meta' => json_encode(['vt' => [], 'app' => true, 'lrot' => 90, 'lv' => 2, 'line' => ['ax' => 0.2, 'ay' => 0.1, 'bx' => 0.3, 'by' => 0.9]])], 'id = ?', [$v4['id']]);
         T::eq(['ax' => 0.2, 'ay' => 0.1, 'bx' => 0.3, 'by' => 0.9], $xy(Kernel::call('camGet', ['race_id' => $rid, 'id' => $v4['id']])['line']), 'lrot z aplikace');
+        // 2.9.78: dojezdy klepnuté v časomíře → natáčení podle dojezdů
+        $S1 = '01JPNG00000000000000000001'; $S2 = '01JPNG00000000000000000002';
+        Camera::$now = 1_000_000;
+        T::eq(null, Kernel::call('camPing', ['race_id' => $rid])['sid'], 'zatím nic');
+        Kernel::call('camFinPing', ['race_id' => $rid, 'start_id' => $S1, 'n' => 1, 'of' => 4]);
+        Camera::$now = 1_003_000;
+        Kernel::call('camFinPing', ['race_id' => $rid, 'start_id' => $S1, 'n' => 3, 'of' => 4]);
+        $p = Kernel::call('camPing', ['race_id' => $rid, 'start_id' => $S1]);
+        T::eq([1_000_000, 1_003_000, 3, 4], [$p['first'], $p['last'], $p['n'], $p['of']]);
+        Camera::$now = 1_004_000;
+        Kernel::call('camFinPing', ['race_id' => $rid, 'start_id' => $S1, 'n' => 3, 'of' => 4]);
+        T::eq(1_003_000, Kernel::call('camPing', ['race_id' => $rid, 'start_id' => $S1])['last'], 'stejný počet = poslední dojezd se nemění');
+        Camera::$now = 1_010_000;
+        Kernel::call('camFinPing', ['race_id' => $rid, 'start_id' => $S2, 'n' => 1, 'of' => 6]);
+        T::eq($S2, Kernel::call('camPing', ['race_id' => $rid])['sid'], 'nejnovější rozjížďka');
+        Kernel::call('camFinPing', ['race_id' => $rid, 'start_id' => $S2, 'n' => 0, 'of' => 6]);
+        T::eq($S1, Kernel::call('camPing', ['race_id' => $rid])['sid'], 'vymazané dojezdy');
+        Camera::$now = null;
+        // 2.9.78: hromadné mazání vybraných videí
+        $before = count(Kernel::call('camList', ['race_id' => $rid])['clips']);
+        $r = Kernel::call('camDeleteMany', ['race_id' => $rid, 'what' => 'ids', 'ids' => [$v4['id'], 999999]]);
+        T::eq([1, $before - 1], [$r['deleted'], count($r['clips'])], 'smazáno jen vybrané');
     },
 ];

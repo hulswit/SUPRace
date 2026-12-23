@@ -25,6 +25,8 @@ addTexts({
   'cm.unsupported': 'Tento prohlížeč neumí nahrávat video z kamery. Použijte aktuální Chrome (Android) nebo Safari (iPhone, iOS 15 a novější).',
   'cm.readonly': 'Tímto přihlášením nelze nahrávat (jen čtení).', 'cm.cam_err': 'Kameru se nepodařilo spustit ({e}). Povolte prohlížeči přístup ke kameře.',
   'cm.rec_err': 'Video nejde nahrávat: {e}', 'cm.save_err': 'Video se nepodařilo uložit: {e}', 'cm.store_err': 'Video se nevešlo do telefonu: {e}', 'cm.man_end': 'Ruční záznam ukončen – nejdelší klip je {t}.',
+  'cm.s_fin': 'Nahrávat podle dojezdů z časomíry (předzáznam před prvním klepnutým dojezdem, konec po posledním)', 'cm.s_fin_max': 'Nejdéle od 1. dojezdu', 'cm.s_fin_tail': 'Po posledním dojezdu',
+  'cm.s_fin_hint': 'Časoměřič klepe dojezdy v pohledu Rozjížďky na jiném telefonu. Signál dorazí asi za 1–2 s – předzáznam nastavte aspoň 4 s.', 'cm.st_fin': 'Nahrává podle dojezdů',
   'cm.settings': '⚙ Kamera', 'cm.s_detect': 'Nahrávat automaticky při průjezdu cílovou čárou', 'cm.s_sound': '🔊 Zvuk při průjezdu cílovou čárou', 'cm.s_test': 'Vyzkoušet',
   'cm.s_line': 'Zobrazit cílovou čáru i při jen ručním záznamu', 'cm.s_pre': 'Předzáznam', 'cm.s_post': 'Dozáznam', 'cm.s_fps': 'Snímků za sekundu', 'cm.s_res': 'Rozlišení',
   'cm.s_fmt': 'Formát videa', 'cm.s_fmt_auto': 'automaticky (MP4, když ho prohlížeč umí)', 'cm.s_br': 'Kvalita videa', 'cm.s_br_auto': 'automaticky', 'cm.s_br_std': 'standardní', 'cm.s_br_high': 'vysoká', 'cm.s_br_max': 'nejvyšší',
@@ -44,6 +46,8 @@ addTexts({
   'cm.unsupported': 'This browser cannot record video from the camera. Use a current Chrome (Android) or Safari (iPhone, iOS 15 or newer).',
   'cm.readonly': 'This sign-in cannot record (read only).', 'cm.cam_err': 'The camera could not be started ({e}). Allow the browser to use the camera.',
   'cm.rec_err': 'Video cannot be recorded: {e}', 'cm.save_err': 'The video could not be saved: {e}', 'cm.store_err': 'The video did not fit in the phone: {e}', 'cm.man_end': 'Manual recording stopped – the longest clip is {t}.',
+  'cm.s_fin': 'Record by finishes from timing (pre-record before the first tapped finish, stop after the last)', 'cm.s_fin_max': 'Longest from 1st finish', 'cm.s_fin_tail': 'After the last finish',
+  'cm.s_fin_hint': 'The timer taps finishes in the Heats view on another phone. The signal arrives in about 1–2 s – set the pre-record to at least 4 s.', 'cm.st_fin': 'Recording by finishes',
   'cm.settings': '⚙ Camera', 'cm.s_detect': 'Record automatically when someone crosses the finish line', 'cm.s_sound': '🔊 Sound when someone crosses the finish line', 'cm.s_test': 'Test',
   'cm.s_line': 'Show the finish line even with manual recording only', 'cm.s_pre': 'Pre-record', 'cm.s_post': 'Post-record', 'cm.s_fps': 'Frames per second', 'cm.s_res': 'Resolution',
   'cm.s_fmt': 'Video format', 'cm.s_fmt_auto': 'automatic (MP4 if the browser can)', 'cm.s_br': 'Video quality', 'cm.s_br_auto': 'automatic', 'cm.s_br_std': 'standard', 'cm.s_br_high': 'high', 'cm.s_br_max': 'highest',
@@ -60,8 +64,9 @@ const HORN = 'assets/sounds/finish.wav';
 const LSK = 'sup2-cam-cfg';
 const LINE0: CamLine = { ax: 0.5, ay: 0.12, bx: 0.5, by: 0.88, w: 16, dir: 'both' };
 type Cfg = { pre: number; post: number; fps: number; res: string; facing: string; zoom: number; diff: number; area: number; detect: boolean; maxLen: number; sound: boolean; showLine: boolean;
+  fin: boolean; finMax: number; finTail: number;
   fmt: VE.Want; br: 'auto' | 'std' | 'high' | 'max'; lines: { p: CamLine; l: CamLine } };
-const DEF: Cfg = { pre: 2, post: 3, fps: 30, res: '1280x720', facing: 'environment', zoom: 0, diff: 28, area: 1.5, detect: true, maxLen: 60, sound: false, showLine: true, fmt: 'auto', br: 'auto',
+const DEF: Cfg = { pre: 2, post: 3, fps: 30, res: '1280x720', facing: 'environment', zoom: 0, diff: 28, area: 1.5, detect: true, maxLen: 60, sound: false, showLine: true, fin: false, finMax: 30, finTail: 3, fmt: 'auto', br: 'auto',
   lines: { p: { ...LINE0 }, l: { ...LINE0 } } };
 type Mode = 'idle' | 'watch' | 'rec' | 'drain';
 type Frame = { bmp: ImageBitmap; t: number };
@@ -443,6 +448,31 @@ async function setZoom(z: number, save = true) {
   bump();
 }
 
+/* ---------------- 2.9.78: natáčení podle dojezdů klepnutých v časomíře (camPing) ---------------- */
+const FIN = { timer: 0, busy: false, sid: '', end: 0, done: new Set<string>() };
+function finTick() {
+  if (!C.cfg.fin || !C.running || FIN.busy || document.hidden || !navigator.onLine) return;
+  const mine = C.mode === 'rec' && C.hold && FIN.sid !== '';
+  if (!mine && C.mode !== 'watch') return;
+  FIN.busy = true;
+  call('camPing', { race_id: raceId.value, start_id: mine ? FIN.sid : null }).then(p => {
+    if (mine) {
+      if (!(C.mode === 'rec' && C.hold) || FIN.sid === '') return;
+      if (p.first === null) FIN.end = 0;   // dojezdy vymazané
+      else {
+        FIN.end = p.first + C.cfg.finMax * 1000;
+        if (p.of > 0 && p.n >= p.of && p.last !== null) FIN.end = Math.min(FIN.end, p.last + C.cfg.finTail * 1000);
+      }
+      if (p.now >= FIN.end) { FIN.sid = ''; C.hold = false; setMode('drain'); }
+    } else if (C.mode === 'watch' && p.sid && p.first !== null && !FIN.done.has(p.sid) && p.now - p.first < 8000) {
+      FIN.done.add(p.sid); FIN.sid = p.sid; FIN.end = p.first + C.cfg.finMax * 1000;
+      C.hold = true;
+      startRec('manual');
+      if ((C.mode as Mode) !== 'rec') { C.hold = false; FIN.sid = ''; }
+      bump();
+    }
+  }).catch(() => {}).finally(() => { FIN.busy = false; });
+}
 async function start() {
   if (!supported()) return;
   if (C.cfg.sound) preloadSound(HORN);
@@ -461,6 +491,7 @@ async function start() {
   C.running = true;
   setMode('watch');
   requestAnimationFrame(loop);
+  if (!FIN.timer) FIN.timer = window.setInterval(finTick, 1000);
 }
 /** Plátno podle obrazu kamery – mění se jen mimo nahrávání; rozpracované video se dotočí v původní poloze. */
 function sizeCanvas() {
@@ -481,6 +512,8 @@ function drawSrc(ctx: CanvasRenderingContext2D) {
   else drawFit(ctx, v, w, h);
 }
 function stop() {
+  if (FIN.timer) { clearInterval(FIN.timer); FIN.timer = 0; }
+  FIN.sid = '';
   C.vrotWant = 0; if (C.vrot) applyVrot();
   if (C.mode === 'rec' || C.mode === 'drain') stopRec();
   C.running = false;
@@ -572,7 +605,7 @@ export function CamView() {
   if (!supported()) return <main class="tm-main"><div class="banner warn" id="cm-unsup">{t('cm.unsupported')}</div></main>;
   const w = s?.can_write ?? false;
   const cf = C.cfg;
-  const st: Record<Mode, [string, string]> = { idle: ['', t('cm.st_idle')], watch: ['on', cf.detect ? t('cm.st_watch') : t('cm.st_watch_man')], rec: ['rec', C.hold ? t('cm.st_man') : t('cm.st_rec')], drain: ['wait', t('cm.st_drain')] };
+  const st: Record<Mode, [string, string]> = { idle: ['', t('cm.st_idle')], watch: ['on', cf.detect ? t('cm.st_watch') : t('cm.st_watch_man')], rec: ['rec', C.hold ? (FIN.sid ? t('cm.st_fin') : t('cm.st_man')) : t('cm.st_rec')], drain: ['wait', t('cm.st_drain')] };
   const waitN = C.clips.filter(c => c.state !== 'ok').length;
   const stopRecBtn = C.mode === 'rec' && C.hold;
   return (
@@ -664,6 +697,12 @@ function CamSettings({ onClose }: { onClose: () => void }) {
         <label class="check"><input type="checkbox" id="cs-detect" checked={cf.detect} onInput={e => upd(() => { cf.detect = (e.target as HTMLInputElement).checked; })} /> {t('cm.s_detect')}</label>
         <div class="row"><label class="check grow"><input type="checkbox" id="cs-sound" checked={cf.sound} onInput={e => upd(() => { cf.sound = (e.target as HTMLInputElement).checked; if (cf.sound) preloadSound(HORN); })} /> {t('cm.s_sound')}</label>
           <Button size="small" disabled={!cf.sound} onClick={() => playSound(HORN)}>{t('cm.s_test')}</Button></div>
+        <label class="check"><input type="checkbox" id="cs-fin" checked={cf.fin} onInput={e => upd(() => { cf.fin = (e.target as HTMLInputElement).checked; if (cf.fin && cf.pre < 4) cf.pre = 4; })} /> {t('cm.s_fin')}</label>
+        {cf.fin && <div class="cm-grid">
+          {sel(t('cm.s_fin_max'), cf.finMax, [15, 20, 30, 45, 60].map(v => [v, v + ' s']), v => upd(() => { cf.finMax = +v; }), 'cs-finmax')}
+          {sel(t('cm.s_fin_tail'), cf.finTail, [1, 2, 3, 5, 8].map(v => [v, v + ' s']), v => upd(() => { cf.finTail = +v; }), 'cs-fintail')}
+        </div>}
+        {cf.fin && <p class="small muted" style={{ margin: 0 }}>{t('cm.s_fin_hint')}</p>}
         <label class="check"><input type="checkbox" id="cs-line" checked={cf.showLine} disabled={cf.detect} onInput={e => upd(() => { cf.showLine = (e.target as HTMLInputElement).checked; })} /> {t('cm.s_line')}</label>
         <div class="cm-grid">
           {sel(t('cm.s_pre'), cf.pre, [1, 2, 3, 4, 5].map(v => [v, v + ' s']), v => upd(() => { cf.pre = +v; }), 'cs-pre')}
