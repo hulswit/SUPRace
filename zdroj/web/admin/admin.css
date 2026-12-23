@@ -692,3 +692,10 @@ input.w-num { width: 7em; }
 .hz-waittag { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -2px 0 6px; padding: 6px 8px; background: var(--warn-soft, #fdf0dc); color: var(--warn, #b45309); font-weight: 700; font-size: 13px; }
 .hz-waitbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .hz-waitbar .hz-waitlink { margin-right: 12px; white-space: nowrap; }
+/* 2.9.73: foto finiš na celou výšku okna */
+.pf.pf-full { position: fixed; inset: 0; z-index: 1200; margin: 0; border-radius: 0; background: var(--bg); grid-template-rows: auto minmax(0, 1fr) auto; }
+.pf-full .pf-sc { height: 100%; }
+.pf-full .pf-in { height: 100%; }
+.pf-full .pf-cur, .pf-full .pf-m { height: calc(100% - 20px); }
+.pf-full .pf-tk { top: auto; bottom: 0; }
+.pf-full .pf-bar .mono { font-size: 1.05rem; }

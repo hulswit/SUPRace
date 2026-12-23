@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.73 ✅ foto finiš na celou výšku, video z aplikace pro Android na vyžádání
 - 2.9.72 ✅ vlajka i u domácího státu, výraznější výběr v tmavé časomíře
 - 2.9.71 ✅ výchozí státní příslušnost pro závodníky bez státu (nastavitelná, jinak CZE)
 - 2.9.70 ✅ startovní číslo v kartě rozjížďky na střed řádku
@@ -119,6 +120,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.73 (23. 12. 2026) – foto finiš na celou výšku, video z aplikace
+
+- Časomíra (`web/timing/finish.tsx`): ⛶ = `.ff-full` (fixed přes celé okno, výška pásu podle ResizeObserver), ↻ = `.ff-rot` (rotate 90°, souřadnice klepnutí z osy Y). Administrace (`web/admin/videos.tsx` Strip): ⛶ = `.pf-full`, ← → / Shift, Esc.
+- Server: `camAppVideo` (race_id, uid, size, mime video/mp4, vt) ohlásí video k záznamu z aplikace (reason app); `Camera::chunk` přijímá části i u hotového záznamu app bez souboru; stejné ohlášení naváže. vt se uloží jen při počtu rovném sloupcům pásu. Audit `cam.app_video`.
+- Aplikace 0.14: `VideoUp` (ohlášení + části 1 MB, navázání), `<uid>.json` u každého záznamu (vt, čas, rozjížďka, odesláno, video), tlačítko ⬆ Nahrát video v CamActivity, dotaz na mobilních datech (ACCESS_NETWORK_STATE), prune maže i .json.
 
 ## 2.9.72 (23. 12. 2026) – vlajka i u domácího státu, výběr v tmavé časomíře
 

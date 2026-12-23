@@ -76,6 +76,10 @@ function ClipView({ c, st, names }: { c: Full; st: St; names: Record<string, str
   const [colW, setColW] = useState(1);
   const [vid, setVid] = useState(false);
   const [playing, setPlaying] = useState(false);
+  // 2.9.73: pás na celou výšku obrazovky (⛶), volitelně otočený na šířku (↻) – i při zamčeném otáčení telefonu
+  const [full, setFull] = useState(false);
+  const [rot, setRot] = useState(false);
+  const [H, setH] = useState(PFH);
   const sc = useRef<HTMLDivElement>(null);
   const v = useRef<HTMLVideoElement>(null);
   const fromVideo = useRef(false);
@@ -83,7 +87,16 @@ function ClipView({ c, st, names }: { c: Full; st: St; names: Record<string, str
   useEffect(() => {
     const lay = () => { const avail = Math.max(200, (sc.current?.clientWidth ?? 340) - 2); setColW(zoom || Math.min(8, avail / Math.max(1, W))); };
     lay(); window.addEventListener('resize', lay); return () => window.removeEventListener('resize', lay);
-  }, [zoom, W]);
+  }, [zoom, W, full, rot]);
+  useEffect(() => {   // výška pásu = výška místa pro pás
+    if (!full) { setH(PFH); return; }
+    const el = sc.current; if (!el) return;
+    const fit = () => setH(Math.max(PFH, el.clientHeight - 2));
+    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro?.observe(el);
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setFull(false); } };
+    window.addEventListener('keydown', esc, true);
+    return () => { ro?.disconnect(); window.removeEventListener('keydown', esc, true); };
+  }, [full, rot]);
   useEffect(() => {   // kurzor ve viditelné části pásu
     const el = sc.current; if (!el) return;
     const x = idx * colW;
@@ -96,7 +109,9 @@ function ClipView({ c, st, names }: { c: Full; st: St; names: Record<string, str
   }, [idx, vid]);
   const go = (i: number) => setIdx(Math.max(0, Math.min(N - 1, i)));
   const drag = useRef(false);
-  const at = (e: PointerEvent, el: HTMLElement) => { const r = el.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / colW); };
+  // otočený pohled (rotate 90°): osa pásu míří na obrazovce dolů
+  const at = (e: PointerEvent, el: HTMLElement) => { const r = el.getBoundingClientRect(); return Math.floor((full && rot ? e.clientY - r.top : e.clientX - r.left) / colW); };
+  const zooms = <span class="seg">{ZOOMS.map(z => <button type="button" class={z === zoom ? 'on' : ''} onClick={() => setZoom(z)} data-ffz={z}>{z ? z + '×' : t('ff.whole')}</button>)}</span>;
   const ms = tOf(c, idx);
   const bib = (id: string) => (names[id] ?? '?').split(' ')[0];
   const taps = st.taps.filter(x => x.t >= c.started_at - 500 && x.t <= c.ended_at + 500);
@@ -104,22 +119,25 @@ function ClipView({ c, st, names }: { c: Full; st: St; names: Record<string, str
   const toggle = () => { const el = v.current; if (!el) return; if (el.paused) { el.playbackRate = 0.25; void el.play(); setPlaying(true); } else { el.pause(); setPlaying(false); } };
   return (
     <div class="stack">
+      <div class={'stack ff-box' + (full ? ' ff-full' : '') + (full && rot ? ' ff-rot' : '')} id="ff-box">
       <div class="row ff-info"><b class="mono" id="ff-time">{cs(ms)}</b>{st.at !== null && <span class="mono muted" id="ff-dur" title={t('ff.from_start')}>⏱ {dur(ms - st.at)}</span>}
-        <span class="grow" /><small class="muted">{c.fps ? t('ff.fps', { n: c.fps }) : ''}</small></div>
+        <span class="grow" /><small class="muted">{c.fps ? t('ff.fps', { n: c.fps }) : ''}</small>
+        {full && c.pf && <>{zooms}<button type="button" class={'btn small' + (rot ? ' on' : '')} id="ff-rot" aria-pressed={rot} title={t('ff.rot')} onClick={() => setRot(!rot)}>↻</button>
+          <button type="button" class="btn small" id="ff-unfull" aria-label={t('ff.unfull')} onClick={() => setFull(false)}>✕</button></>}</div>
       {c.pf ? <>
-        <div class="row ff-bar"><b class="small">📷 {t('ff.strip')}</b><span class="grow" />
-          <span class="seg">{ZOOMS.map(z => <button type="button" class={z === zoom ? 'on' : ''} onClick={() => setZoom(z)} data-ffz={z}>{z ? z + '×' : t('ff.whole')}</button>)}</span></div>
+        {!full && <div class="row ff-bar"><b class="small">📷 {t('ff.strip')}</b><span class="grow" />{zooms}
+          <button type="button" class="btn small" id="ff-full" title={t('ff.full')} aria-label={t('ff.full')} onClick={() => setFull(true)}>⛶</button></div>}
         <div class="ff-sc" ref={sc}>
           <div class="ff-in" id="ff-in" style={{ width: Math.max(1, W * colW) + 'px' }}
             onPointerDown={e => { drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); go(at(e, e.currentTarget as HTMLElement)); }}
             onPointerMove={e => { if (drag.current) go(at(e, e.currentTarget as HTMLElement)); }} onPointerUp={() => { drag.current = false; }} onPointerCancel={() => { drag.current = false; }}>
-            <img src={c.pf.url} alt={t('ff.strip')} draggable={false} style={{ width: W * colW + 'px', height: PFH + 'px' }} id="ff-img" />
+            <img src={c.pf.url} alt={t('ff.strip')} draggable={false} class={colW >= 2 ? 'px' : ''} style={{ width: W * colW + 'px', height: H + 'px' }} id="ff-img" />
             {c.events.map((x, k) => <i class="ff-ev" style={{ left: (iOf(c, x) * colW).toFixed(1) + 'px' }} title={cs(x)}><span>{k + 1}</span></i>)}
             {taps.map(x => <i class="ff-tap" style={{ left: (iOf(c, x.t) * colW).toFixed(1) + 'px' }} title={names[x.id] ?? ''}><span>{bib(x.id)}</span></i>)}
             <i class="ff-cur" style={{ left: (idx * colW + colW / 2).toFixed(1) + 'px' }} />
           </div>
         </div>
-        <p class="small muted" style={{ margin: 0 }}>{t('ff.legend')}</p>
+        {!full && <p class="small muted" style={{ margin: 0 }}>{t('ff.legend')}</p>}
       </> : <p class="small muted" style={{ margin: 0 }} id="ff-nostrip">{t('ff.no_strip')}</p>}
       <input type="range" class="ff-range" min={0} max={N - 1} value={idx} aria-label={t('ff.frame')} onInput={e => go(+(e.target as HTMLInputElement).value)} />
       <div class="row ff-nav">
@@ -128,6 +146,7 @@ function ClipView({ c, st, names }: { c: Full; st: St; names: Record<string, str
         <span class="grow small muted mono">{idx + 1} / {N}</span>
         <Button size="small" onClick={() => go(idx + 1)} id="ff-next" aria-label={t('ff.next')}>▶</Button>
         <Button size="small" onClick={() => go(idx + 10)} aria-label="+10">⏩</Button>
+      </div>
       </div>
       {c.url ? (vid
         ? <div class="ff-vid"><video ref={v} src={c.url} playsInline muted preload="auto" id="ff-video"
@@ -146,11 +165,13 @@ addTexts({
   'ff.strip': 'Foto finiš', 'ff.whole': 'Celý', 'ff.fps': '{n} sn./s', 'ff.from_start': 'čas od startu rozjížďky',
   'ff.legend': 'Klepnutím nebo tažením v pásu posunete kurzor (žlutě). Červeně průjezdy kamery, modře klepnutí časoměřiče s číslem.',
   'ff.no_strip': 'Video nemá pás foto finiše (vytvoří se v administraci) – posouvejte posuvníkem.', 'ff.frame': 'Snímek', 'ff.prev': 'Předchozí snímek', 'ff.next': 'Další snímek',
-  'ff.load': 'Načíst video ({mb} MB)', 'ff.vid_hint': 'Video jde s kurzorem; přehrávání zpomaleně.', 'ff.no_video': 'Video zůstalo v telefonu s aplikací – je jen pás foto finiše.',
+  'ff.full': 'Pás na celou výšku', 'ff.unfull': 'Zpět', 'ff.rot': 'Otočit na šířku',
+  'ff.load': 'Načíst video ({mb} MB)', 'ff.vid_hint': 'Video jde s kurzorem; přehrávání zpomaleně.', 'ff.no_video': 'Video zůstalo v telefonu s aplikací – je jen pás foto finiše (v aplikaci ho jde nahrát: ⬆ Nahrát video).',
 }, {
   'ff.close': 'Close', 'ff.loading': 'Loading finish videos…', 'ff.none': 'There is no finish video or photo finish for this heat yet (finish camera, SUP Photo finish app, or pairing in the administration).',
   'ff.strip': 'Photo finish', 'ff.whole': 'Whole', 'ff.fps': '{n} fps', 'ff.from_start': 'time from the heat start',
   'ff.legend': 'Tap or drag in the strip to move the cursor (yellow). Red = camera crossings, blue = timekeeper taps with bib.',
   'ff.no_strip': 'The video has no photo finish strip (it is made in the administration) – use the slider.', 'ff.frame': 'Frame', 'ff.prev': 'Previous frame', 'ff.next': 'Next frame',
-  'ff.load': 'Load video ({mb} MB)', 'ff.vid_hint': 'The video follows the cursor; plays in slow motion.', 'ff.no_video': 'The video stayed in the app phone – only the photo finish strip is here.',
+  'ff.full': 'Full-height strip', 'ff.unfull': 'Back', 'ff.rot': 'Rotate to landscape',
+  'ff.load': 'Load video ({mb} MB)', 'ff.vid_hint': 'The video follows the cursor; plays in slow motion.', 'ff.no_video': 'The video stayed in the app phone – only the photo finish strip is here (the app can upload it: ⬆ Upload video).',
 });

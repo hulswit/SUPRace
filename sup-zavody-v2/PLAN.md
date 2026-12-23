@@ -101,6 +101,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Potvrzení a foto finiš v telefonu** ✅ | Upozornění K potvrzení na všech telefonech, potvrzení (pořadatel / PIN správy), pás foto finiše a video na vyžádání, odhlášení a přihlášení účtem v časomíře | 2.9.69 |
 | **Výchozí státní příslušnost** ✅ | Nastavení → Organizace, závodník bez státu = výchozí (jinak CZE) | 2.9.71 |
 | **Vlajka i u domácího státu** ✅ | vlajka u všech závodníků a závodů; výraznější výběr v tmavé časomíře | 2.9.72 |
+| **Foto finiš na celou výšku, video z aplikace** ✅ | ⛶ v časomíře i administraci; ⬆ Nahrát video z aplikace 0.14 | 2.9.73 |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

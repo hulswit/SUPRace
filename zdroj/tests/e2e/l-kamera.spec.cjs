@@ -129,6 +129,15 @@ test('kamera v cíli: ruční záznam z časomíry, odeslání, přehrávač v a
   await expect(page.locator('#pf-list tr')).toHaveCount(1);
   await page.locator('#pf-in').click({ position: { x: 20, y: 60 } });
   await expect(page.locator('#cv-t')).toHaveText(/\d\d:\d\d:\d\d\.\d\d/);
+  // 2.9.73: pás na celou výšku okna, šipky po snímku, Esc zpět
+  await page.click('#pf-full');
+  await expect(page.locator('#pf.pf-full')).toBeVisible();
+  await expect.poll(async () => (await page.locator('#pf-img').boundingBox()).height).toBeGreaterThan(400);
+  const tf = await page.locator('#cv-t').textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#cv-t')).not.toHaveText(tf);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pf.pf-full')).toHaveCount(0);
   // foto finiš rozjížďky v zápisu výsledků: spárovat video, značka se závodníkem → návrh pořadí → použít
   const race = await api(page, 'raceGet', { race_id: raceId });
   const S = race.events.find(e => e.code === 'S').id, cat = Object.fromEntries(race.categories.map(c => [c.name, c.id]));

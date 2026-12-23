@@ -32,6 +32,7 @@ addTexts({
   'cv.pair_this_h': 'Pak se video otevře rovnou z rozjížďky.',
   'pf.title': 'Foto finiš', 'pf.none': 'Video nemá pás foto finiše ani uloženou cílovou čáru.', 'pf.none_line': 'Video nemá pás foto finiše – lze ho vytvořit z videa (trvá tak dlouho jako video).',
   'pf.make': 'Vytvořit foto finiš z videa', 'pf.making': 'Vytvářím {p} %', 'pf.img_err': 'Pás foto finiše se nepodařilo načíst.', 'pf.hint': 'Klepnutím do pásu se video posune na snímek. Vodorovně čas, svisle cílová čára.',
+  'pf.full': 'Pás na celou výšku okna', 'pf.unfull': 'Zpět (Esc)', 'pf.full_hint': '← → po snímku (Shift po 10), Esc zpět',
   'pf.whole': 'Celý', 'pf.add': 'Značka na kurzoru', 'pf.auto': 'Značky z průjezdů', 'pf.auto_t': 'Průjezdy cílovou čárou podle pásu (a kamery), u rozjížďky spojené s pořadím klepnutým časoměřičem',
   'pf.finding': 'Hledám průjezdy…', 'pf.auto_q': 'Dosavadní značky se nahradí značkami z průjezdů. Pokračovat?', 'pf.auto_taps': 'Značky z průjezdů: {n} spojeno s klepnutím časoměřiče (zpoždění klepnutí {d} s)',
   'pf.auto_tap_only': ', {n} jen podle klepnutí', 'pf.auto_free': ', {n} průjezdů bez závodníka', 'pf.auto_n': 'Nalezeno průjezdů: {n}', 'pf.auto_ord': ' – závodníci podle zapsaného pořadí', 'pf.auto_none': 'Průjezdy cílovou čárou se nenašly.',
@@ -75,6 +76,7 @@ addTexts({
   'cv.pair_this_h': 'The video then opens directly from the heat.',
   'pf.title': 'Photo finish', 'pf.none': 'The video has no photo finish strip or saved finish line.', 'pf.none_line': 'The video has no photo finish strip – it can be made from the video (takes as long as the video).',
   'pf.make': 'Make photo finish from video', 'pf.making': 'Making {p} %', 'pf.img_err': 'The photo finish strip could not be loaded.', 'pf.hint': 'Tap the strip to move the video to that frame. Horizontal time, vertical finish line.',
+  'pf.full': 'Full-height strip', 'pf.unfull': 'Back (Esc)', 'pf.full_hint': '← → frame by frame (Shift by 10), Esc back',
   'pf.whole': 'All', 'pf.add': 'Mark at cursor', 'pf.auto': 'Marks from crossings', 'pf.auto_t': 'Finish line crossings from the strip (and camera), for a heat matched with the timer taps',
   'pf.finding': 'Finding crossings…', 'pf.auto_q': 'Existing marks will be replaced by marks from crossings. Continue?', 'pf.auto_taps': 'Marks from crossings: {n} matched with timer taps (tap delay {d} s)',
   'pf.auto_tap_only': ', {n} from taps only', 'pf.auto_free': ', {n} crossings without competitor', 'pf.auto_n': 'Crossings found: {n}', 'pf.auto_ord': ' – competitors by the entered order', 'pf.auto_none': 'No finish line crossings found.',
@@ -462,12 +464,28 @@ function Strip({ race, c, src, ci, seekIdx, onPf, marks, setMarks, heat, onSelec
   const [zoom, setZoom] = useState(0);
   const [colW, setColW] = useState(4);
   const [busy, setBusy] = useState('');
+  // 2.9.73: pás na celou výšku okna (⛶)
+  const [full, setFull] = useState(false);
+  const [H, setH] = useState(PFH);
   const sc = useRef<HTMLDivElement>(null);
   const W = c.pf?.w ?? 0;
   useEffect(() => {
+    if (!full) { setH(PFH); return; }
+    const el = sc.current; if (!el) return;
+    const fit = () => setH(Math.max(PFH, el.clientHeight - 22));
+    fit(); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null; ro?.observe(el);
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.('input, select, textarea')) return;
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); setFull(false); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.stopPropagation(); e.preventDefault(); seekIdx(Math.max(0, Math.min(W - 1, (ci < 0 ? 0 : ci) + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)))); }
+    };
+    window.addEventListener('keydown', key, true);
+    return () => { ro?.disconnect(); window.removeEventListener('keydown', key, true); };
+  }, [full, ci, W]);
+  useEffect(() => {
     const lay = () => { const avail = Math.max(200, (sc.current?.clientWidth ?? 600) - 2); setColW(zoom ? zoom : Math.min(8, avail / Math.max(1, W))); };
     lay(); window.addEventListener('resize', lay); return () => window.removeEventListener('resize', lay);
-  }, [zoom, W, !!c.pf]);
+  }, [zoom, W, !!c.pf, full]);
   useEffect(() => {   // kurzor ve viditelné části pásu
     const el = sc.current; if (!el || ci < 0) return;
     const x = ci * colW;
@@ -547,14 +565,18 @@ function Strip({ race, c, src, ci, seekIdx, onPf, marks, setMarks, heat, onSelec
   for (let i = 0; i < W; i++) { const sec = Math.floor(tOfIdx(c, i) / 1000); if (prevS !== null && sec !== prevS) ticks.push(<b style={{ left: (i * colW).toFixed(1) + 'px' }}>{clockCs(sec * 1000).slice(3, 8)}</b>); prevS = sec; }
   const nNamed = marks.filter(m => m.id).length;
   return (
-    <div class="pf" id="pf">
-      <div class="pf-bar row"><b>📷 {t('pf.title')}</b><span class="small muted grow">{t('pf.hint')}</span>
-        <span class="seg pf-zoom">{ZOOMS.map(z => <button type="button" class={z === zoom ? 'on' : ''} onClick={() => setZoom(z)} data-pfz={z}>{z ? z + '×' : t('pf.whole')}</button>)}</span></div>
+    <div class={'pf' + (full ? ' pf-full' : '')} id="pf">
+      <div class="pf-bar row"><b>📷 {t('pf.title')}</b>{full && ci >= 0 && <b class="mono">{clockCs(tOfIdx(c, ci))}</b>}
+        {full && heat?.start != null && ci >= 0 && <span class="mono muted" title={t('pf.from_start')}>⏱ {durTxt(tOfIdx(c, ci) - heat.start)}</span>}
+        <span class="small muted grow">{full ? t('pf.full_hint') : t('pf.hint')}</span>
+        <span class="seg pf-zoom">{ZOOMS.map(z => <button type="button" class={z === zoom ? 'on' : ''} onClick={() => setZoom(z)} data-pfz={z}>{z ? z + '×' : t('pf.whole')}</button>)}</span>
+        {full && <><button type="button" class="btn small" onClick={() => seekIdx(Math.max(0, ci - 1))} aria-label="◀">◀</button><button type="button" class="btn small" onClick={() => seekIdx(Math.min(W - 1, ci + 1))} aria-label="▶">▶</button></>}
+        <button type="button" class="btn small" id="pf-full" aria-pressed={full} title={full ? t('pf.unfull') : t('pf.full')} onClick={() => setFull(!full)}>{full ? '✕' : '⛶'}</button></div>
       <div class="pf-sc" ref={sc}>
         <div class="pf-in" id="pf-in" style={{ width: Math.max(1, W * colW) + 'px' }}
           onPointerDown={e => { if ((e.target as HTMLElement).closest('[data-pfm]')) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); seekIdx(at(e, e.currentTarget as HTMLElement)); }}
           onPointerMove={e => { if (drag.current) seekIdx(at(e, e.currentTarget as HTMLElement)); }} onPointerUp={() => { drag.current = false; }} onPointerCancel={() => { drag.current = false; }}>
-          <img src={c.pf.url} alt={t('pf.title')} draggable={false} class={colW >= 2 ? 'px' : ''} style={{ width: W * colW + 'px', height: PFH + 'px' }} id="pf-img" />
+          <img src={c.pf.url} alt={t('pf.title')} draggable={false} class={colW >= 2 ? 'px' : ''} style={{ width: W * colW + 'px', height: H + 'px' }} id="pf-img" />
           {mine.map(m => <div class="pf-m" data-pfm={marks.indexOf(m)} style={{ left: (idxOfT(c, m.t) * colW + colW / 2).toFixed(1) + 'px' }} title={clockCs(m.t)} onClick={() => seekIdx(idxOfT(c, m.t))}><span>{marks.indexOf(m) + 1}</span></div>)}
           {ci >= 0 && <div class="pf-cur" style={{ left: (ci * colW + colW / 2).toFixed(1) + 'px' }}><span>{clockCs(tOfIdx(c, ci)).slice(3)}</span></div>}
           <div class="pf-tk">{ticks}</div>
@@ -566,7 +588,7 @@ function Strip({ race, c, src, ci, seekIdx, onPf, marks, setMarks, heat, onSelec
         <span class="small muted grow">{heat ? t('pf.hint_heat') : t('pf.hint_marks')}</span>
         {marks.length > 0 && <Button size="small" onClick={() => setMarks([])} id="pf-clr">{t('pf.clear')}</Button>}
       </div>
-      {marks.length > 0 && <table class="table pf-tab" id="pf-list"><tbody>{marks.map((m, k) => {
+      {marks.length > 0 && !full && <table class="table pf-tab" id="pf-list"><tbody>{marks.map((m, k) => {
         const close = (k > 0 && m.t - marks[k - 1].t < 200) || m.close;
         return <tr class={close ? 'close' : ''} data-mark={k}>
           <td><b>{k + 1}.</b></td><td class="mono">{clockCs(m.t)}</td><td class="mono small">{k ? gapTxt(m.t - t0) : ''}</td>

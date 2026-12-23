@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.72**:
+Verze **2.9.73**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -583,7 +583,8 @@ disciplíny (Sprint, Technical, Prone) v čipech nahoře:
 - **🎬 Foto finiš a video v telefonu** (od 2.9.69, u rozjížďky po startu nebo zápisu): nejdřív se načte jen **pás foto finiše** (malý obrázek) –
   klepnutím nebo tažením se posouvá kurzor (žlutý) s časem snímku a časem od startu, přiblížení *Celý / 2× / 4× / 8×*, červeně průjezdy
   kamery, modře klepnutí časoměřiče s číslem; ◀ ▶ po snímku, ⏪ ⏩ po 10, posuvník. **Video** se stáhne až tlačítkem *Načíst video (N MB)*
-  (šetří data) a jde s kurzorem, ▶ 0,25× přehraje zpomaleně. Víc videí k rozjížďce = přepínač nahoře. Značky a návrh pořadí z foto finiše
+  (šetří data) a jde s kurzorem, ▶ 0,25× přehraje zpomaleně. **⛶** (od 2.9.73) roztáhne pás **na celou výšku obrazovky** (bez videa, ovládání
+  v tenkých lištách), **↻** ho otočí na šířku i při zamčeném otáčení telefonu, ✕ zpět. Víc videí k rozjížďce = přepínač nahoře. Značky a návrh pořadí z foto finiše
   zůstávají v administraci.
 - **Čas bez čísla** (od 2.8.10, rozjížďky s měřením času a para jízdy): když číslo nestihnete přečíst, klepněte po startu na
   **⏱ Čas bez čísla** v okamžiku dojezdu. V řádku *Dojezd* se objeví štítek **? 0:52.3**, který **drží místo v pořadí** (kdo dojede
@@ -666,6 +667,7 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   sebe – vznikne pás *vodorovně čas, svisle cílová čára*. Kdo čáru neprotíná (břeh, bóje), slije se do vodorovných pruhů; každý závodník se objeví
   v okamžiku, kdy jeho prkno čáru protne. Pás se nahraje spolu s videem a v přehrávači je pod videem:
   - **klepnutí / tažení v pásu** posune video na ten snímek (čas snímku u žlutého kurzoru), přehrávání posouvá kurzor; zoom *Celý / 1× … 8×*,
+  - **⛶** (od 2.9.73) roztáhne pás na **celou výšku okna** – nahoře čas snímku a čas od startu, ◀ ▶ a šipky ← → po snímku (Shift po 10), Esc nebo ✕ zpět,
   - **＋ Značka na kurzoru** – značky v pásu (modře, číslované) a v tabulce s časem a rozdílem od první značky; *těsně* = do 0,2 s za předchozí;
     ◎ na snímek značky, ⇥ posune značku na kurzor, ✕ smaže,
   - **⚡ Značky z průjezdů** najde průjezdy v pásu samo (vše, co se výrazně liší od vody a břehu; značka na prvním sloupci = špička prkna).
@@ -717,7 +719,9 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   jsou značky foto finiše hned připravené (a s klepnutími časoměřiče se spárují s čísly), stačí je zkontrolovat a doplnit závodníky. Telefon pás složí (asi 1,6× déle, než trval záznam) a pošle;
   v administraci je pak u rozjížďky v **📷 Foto finiš** (a v 📹 Videa z cíle jako *📱 foto finiš z aplikace*) – značky, návrh pořadí, Použít jako jindy.
   Časy sloupců jsou serverové (aplikace srovná hodiny proti serveru). Bez rozjížďky (nebo bez přihlášení) se pás spáruje v administraci,
-  resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů) – nahrání na vyžádání přijde později.
+  resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů). **⬆ Nahrát video** (od 2.9.73, aplikace 0.14) – tlačítko se objeví po odeslání pásu a nahraje
+  video k tomuto záznamu po částech (po výpadku stačí klepnout znovu, naváže); na mobilních datech se aplikace nejdřív zeptá (video má desítky MB).
+  Pak jde video přehrát s kurzorem foto finiše v administraci i v časomíře (🎬 Foto finiš a video).
 - **📱 Aplikace pro Android – test telefonu** (od 2.9.25, v aplikaci 🔧 Test telefonu): cíl je foto finiš přímo v telefonu (natočit, poskládat a hned poslat do
   aplikace, bez nošení videa k počítači). Nejdřív je potřeba zjistit, které telefony to umějí. **📹 Videa z cíle → 📱 Aplikace pro Android** ukáže
   QR kód stránky **aplikace.php** – v telefonu s Androidem aplikaci **SUP Fotofiniš** stáhněte a nainstalujte (není z Obchodu Play; povolit instalaci
@@ -1061,6 +1065,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.72 na 2.9.73:** **Foto finiš na celou výšku** (⛶ v časomíře – i otočený na šířku – a v administraci). **Video z aplikace pro Android** na vyžádání (⬆ Nahrát video po odeslání pásu). Časomíru v telefonech obnovte, **aplikaci v telefonu stáhněte znovu** (verze 0.14). **Databáze se nemění.**
 
 **Z verze 2.9.71 na 2.9.72:** Vlajka státu se zobrazuje i u domácího státu (výsledky, medailisté, seriály, ranking, kalendář). V tmavém motivu časomíry je vybraná volba bílá s černým písmem (dřív černá jako pozadí). **Časomíru v telefonech obnovte.** **Databáze se nemění.**
 

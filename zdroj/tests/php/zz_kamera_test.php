@@ -305,4 +305,47 @@ return [
         T::eq([null, 'app'], [$l['clips'][0]['url'], $l['clips'][0]['reason']]);
         T::ok(str_starts_with(Camera::label(Db::one('SELECT * FROM cam_clips WHERE id = ?', [$c['id']])), 'Foto finiš z aplikace'));
     },
+    'Kamera v cíli (2.9.73): video k foto finiši z aplikace – na vyžádání po částech, navázání, vt ke sloupcům pásu' => function () {
+        T::fresh();
+        [$r, $S] = hz_setup(14);
+        $rid = $r['id'];
+        Kernel::call('heatsSeed', ['race_id' => $rid, 'event_id' => $S]);
+        $a = hz_state($rid, $S)['starts'][0];
+        $p = Kernel::call('pinCreate', ['race_id' => $rid, 'label' => 'Foto finiš', 'valid_from' => time() - 60, 'valid_to' => time() + 3600]);
+        $_COOKIE = []; \Sup\Core\Auth::reset(); $_SERVER['HTTP_X_CSRF_TOKEN'] = '';
+        $me = Kernel::call('loginPin', ['slug' => $r['slug'], 'pin' => $p['pin']]);
+        $_SERVER['HTTP_X_CSRF_TOKEN'] = $me['csrf'];
+        $now = (int)floor(microtime(true) * 1000);
+        $w = 240;
+        $frames = array_map(fn($i) => round($i / 240, 3), range(0, $w - 1));
+        $im = imagecreatetruecolor($w, 100); ob_start(); imagejpeg($im, null, 80); $jpg = (string)ob_get_clean();
+        $clip = ['uid' => 'app-01JVIDEO001', 'started_at' => $now - 5000, 'ended_at' => $now - 5000 + 996, 'frames' => $frames, 'fps' => 240];
+        T::err('NOT_FOUND', fn() => Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO001', 'size' => 5000, 'mime' => 'video/mp4']), 'bez pásu nejde');
+        $c = Kernel::call('camAppStrip', ['race_id' => $rid, 'clip' => $clip, 'start_id' => $a['id'], 'mime' => 'image/jpeg', 'b64' => base64_encode($jpg)]);
+        T::err('VALIDATION', fn() => Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO001', 'size' => 5000, 'mime' => 'video/webm']), 'jen MP4');
+        $vt = array_map(fn($i) => round($i / 240 + 0.0001, 4), range(0, $w - 1));
+        $data = km_mp4(5000);
+        $v = Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO001', 'size' => 5000, 'mime' => 'video/mp4', 'vt' => $vt]);
+        T::eq([$c['id'], 'ok', null, 0, 5000], [$v['id'], $v['status'], $v['url'], $v['received'], $v['size']], 'pás zůstává, video čeká');
+        $v = Kernel::call('camChunk', ['race_id' => $rid, 'id' => $v['id'], 'offset' => 0, 'b64' => base64_encode(substr($data, 0, 2000))]);
+        T::eq([2000, null], [$v['received'], $v['url']]);
+        // přerušené nahrávání: stejné ohlášení naváže
+        $v = Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO001', 'size' => 5000, 'mime' => 'video/mp4', 'vt' => $vt]);
+        T::eq(2000, $v['received'], 'navázání');
+        while ($v['url'] === null) $v = Kernel::call('camChunk', ['race_id' => $rid, 'id' => $v['id'], 'offset' => $v['received'], 'b64' => base64_encode(substr($data, $v['received'], 2000))]);
+        T::ok(str_contains($v['url'], 'video.php') && $v['pf'] !== null, 'video i pás');
+        T::ok(Camera::file($rid, $v['id']) !== null);
+        $g = Kernel::call('camGet', ['race_id' => $rid, 'id' => $v['id']]);
+        T::eq([$w, 0.0001, $w], [count($g['vt']), $g['vt'][0], count($g['frames'])]);
+        // znovu ohlášené hotové video nic nezmění; nový pás ke stejnému uid video nechá
+        T::eq($v['url'], Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO001', 'size' => 9000, 'mime' => 'video/mp4'])['url']);
+        $c2 = Kernel::call('camAppStrip', ['race_id' => $rid, 'clip' => $clip, 'mime' => 'image/jpeg', 'b64' => base64_encode($jpg)]);
+        T::ok($c2['url'] !== null, 'video zůstává');
+        T::ok(str_contains(Camera::label(Db::one('SELECT * FROM cam_clips WHERE id = ?', [$v['id']])), 's videem'));
+        T::eq(1, (int)Db::val("SELECT COUNT(*) FROM audit WHERE action = 'cam.app_video'"));
+        // nesedící počet časů ve videu = bez vt (video jde podle snímků/s)
+        $c3 = Kernel::call('camAppStrip', ['race_id' => $rid, 'clip' => ['uid' => 'app-01JVIDEO002'] + $clip, 'mime' => 'image/jpeg', 'b64' => base64_encode($jpg)]);
+        Kernel::call('camAppVideo', ['race_id' => $rid, 'uid' => 'app-01JVIDEO002', 'size' => 5000, 'mime' => 'video/mp4', 'vt' => [0, 0.1]]);
+        T::eq([], Kernel::call('camGet', ['race_id' => $rid, 'id' => $c3['id']])['vt']);
+    },
 ];

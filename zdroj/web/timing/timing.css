@@ -242,7 +242,7 @@ body[data-cmvrot] .overlay { align-items: center; }
 .th-cfi small { display: block; color: var(--warn, #b45309); }
 .th-cfban { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ff-sc { overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); background: #000; touch-action: pan-y; }
-.ff-in { position: relative; height: 150px; touch-action: none; }
+.ff-in { position: relative; min-height: 150px; touch-action: none; }
 .ff-in img { display: block; image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
 .ff-in i { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; }
 .ff-ev { border-left: 1px solid #ff3b30; }
@@ -254,3 +254,13 @@ body[data-cmvrot] .overlay { align-items: center; }
 .ff-range { width: 100%; }
 .ff-info b { font-size: 18px; }
 .ff-vid video { width: 100%; max-height: 50vh; background: #000; display: block; }
+/* 2.9.73: foto finiš na celou výšku */
+.ff-in img.px { image-rendering: pixelated; }
+.ff-full { position: fixed; inset: 0; z-index: 2200; background: var(--bg); color: var(--ink); gap: 6px; display: flex; flex-direction: column;
+  padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)); }
+.ff-full .ff-sc { flex: 1; min-height: 0; }
+.ff-full .ff-in { height: 100%; }
+.ff-full .ff-info { flex-wrap: wrap; row-gap: 4px; }
+.ff-full .ff-info .btn.on { background: var(--ink); color: var(--bg); }
+.ff-full.ff-rot { inset: auto; top: 50%; left: 50%; width: 100vh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
+.ff-full.ff-rot .ff-sc { touch-action: pan-x; }

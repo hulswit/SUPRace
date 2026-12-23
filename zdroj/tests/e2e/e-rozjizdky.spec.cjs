@@ -468,6 +468,17 @@ test('2.9.69: potvrzení rozjížďky v telefonu – upozornění všude, potvrd
   await ph.click('[aria-label="+10"]');
   await expect(ph.locator('#ff-time')).not.toHaveText(t1);
   await ph.click('[data-ffz="4"]');
+  // 2.9.73: pás na celou výšku, otočení na šířku, zpět
+  await ph.click('#ff-full');
+  await expect(ph.locator('#ff-box.ff-full')).toBeVisible();
+  await expect.poll(async () => (await ph.locator('#ff-img').boundingBox()).height).toBeGreaterThan(300);
+  await ph.click('#ff-rot');
+  await expect(ph.locator('#ff-box.ff-rot')).toBeVisible();
+  const t2 = await ph.locator('#ff-time').textContent();
+  await ph.locator('#ff-in').click({ position: { x: 5, y: 40 } });
+  await expect(ph.locator('#ff-time')).not.toHaveText(t2);
+  await ph.click('#ff-unfull');
+  await expect(ph.locator('#ff-box.ff-full')).toHaveCount(0);
   await ph.click('#ff-close');
   // pořadatel v časomíře potvrdí
   await page.goto(`casomira.php?race=${race.id}`);

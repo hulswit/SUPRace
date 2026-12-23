@@ -144,6 +144,21 @@ final class CamApi
                     return $r + ['heat' => $heat];
                 },
             ],
+            // 2.9.73: video k foto finiši z aplikace – ohlášení (pak camChunk po částech)
+            'camAppVideo' => [
+                'auth' => 'race', 'pin' => true, 'write' => true, 'tx' => false,
+                'args' => ['race_id' => 'ulid', 'uid' => ['type' => 'string', 'max' => 40], 'size' => ['type' => 'int', 'min' => 0],
+                    'mime' => ['type' => 'string', 'max' => 60], 'vt' => ['type' => 'any', 'opt' => true, 'def' => []]],
+                'ret' => self::CLIP,
+                'run' => function (array $a) {
+                    self::writable($a['race_id']);
+                    $was = (int)Db::val('SELECT size FROM cam_clips WHERE race_id = ? AND uid = ?', [$a['race_id'], $a['uid']]);
+                    $r = Camera::appVideo($a['race_id'], $a['uid'], $a['size'], $a['mime'], $a['vt']);
+                    if ($was !== $a['size'] && $r['url'] === null)
+                        Audit::log('cam.app_video', (string)$r['id'], ['detail' => Camera::label(['reason' => 'app', 'trig_at' => $r['trig_at'], 'started_at' => $r['started_at']]) . ' – video ' . number_format($a['size'] / 1048576, 1, ',', '') . ' MB'], $a['race_id']);
+                    return $r;
+                },
+            ],
             // 2.9.17: rozjížďky k výběru při spárování a údaje rozjížďky pro foto finiš (videa, start, klepnutí časoměřiče)
             'camHeats' => [
                 'auth' => 'race', 'pin' => true,

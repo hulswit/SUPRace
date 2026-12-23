@@ -59,7 +59,8 @@ public class CamActivity extends Activity {
     LineView view;
     Spinner heatS;
     TextView statusV, clockV, infoV;
-    Button recBtn, retryBtn;
+    Button recBtn, retryBtn, vidBtn;
+    String vidUid;   // 0.14: záznam, jehož video jde nahrát
     ImageView stripV;
     LinearLayout stripBox;
     final List<String[]> heats = new ArrayList<String[]>();
@@ -228,6 +229,11 @@ public class CamActivity extends Activity {
         retryBtn.setVisibility(View.GONE);
         retryBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sendPending(api, CamActivity.this); } });
         bot.addView(retryBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        vidBtn = new Button(this);
+        vidBtn.setText("⬆ Nahrát video"); vidBtn.setAllCaps(false);
+        vidBtn.setVisibility(View.GONE);
+        vidBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (vidUid != null) askVideo(vidUid); } });
+        bot.addView(vidBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         stripBox = new LinearLayout(this);
         stripBox.setOrientation(LinearLayout.VERTICAL);
         stripBox.setBackgroundColor(Color.argb(170, 0, 0, 0));
@@ -685,6 +691,12 @@ public class CamActivity extends Activity {
                 .put("line", new JSONObject().put("ax", line[0]).put("ay", line[1]).put("bx", line[2]).put("by", line[3]));
         JSONObject args = new JSONObject().put("clip", clip).put("mime", "image/jpeg").put("b64", Base64.encodeToString(jpg, Base64.NO_WRAP));
         if (heat != null) args.put("start_id", heat);
+        // 0.14: časy snímků ve videu (snímky videa = sloupce pásu) pro pozdější nahrání videa
+        JSONArray vt = new JSONArray();
+        for (int i = 0; i < W; i++) vt.put(Math.round((dec[i] - dec[0]) / 1e5) / 1e4);
+        VideoUp.write(dir(), uid, new JSONObject().put("uid", uid).put("started_at", started).put("ended_at", ended).put("fps", (int) Math.round(fps))
+                .put("frames", W).put("events", xs.length).put("heat", heat == null ? JSONObject.NULL : heat).put("vt", vt).put("sent", false).put("video", false));
+        showVid(null);
         Finish.Store.pending = args;
         Finish.Store.pendingInfo = new java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(new java.util.Date(started));
         prune();
@@ -724,7 +736,13 @@ public class CamActivity extends Activity {
                     JSONObject r = (JSONObject) api.call("camAppStrip", args, 120000);
                     String h = r.optString("heat", "");
                     if (Finish.Store.pending == args) Finish.Store.pending = null;
-                    if (act != null) { act.status("✓ Odesláno" + (h.isEmpty() ? " – spárujte v administraci" : " k rozjížďce " + h)); act.showRetry(false); }
+                    String uid = args.getJSONObject("clip").getString("uid");
+                    if (act != null) {
+                        JSONObject m = VideoUp.read(act.dir(), uid);
+                        m.put("sent", true).put("heat_label", h);
+                        VideoUp.write(act.dir(), uid, m);
+                        act.status("✓ Odesláno" + (h.isEmpty() ? " – spárujte v administraci" : " k rozjížďce " + h)); act.showRetry(false); act.showVid(uid);
+                    }
                 } catch (Api.Err e) {
                     if ("AUTH".equals(e.code)) api.logout();
                     if (act != null) { act.status("AUTH".equals(e.code) ? "✗ Přihlášení vypršelo – přihlaste se znovu, pás se pak odešle." : "✗ Odeslání: " + e.getMessage()); act.showRetry(true); }
@@ -735,13 +753,58 @@ public class CamActivity extends Activity {
         }).start();
     }
 
+    /** 0.14: tlačítko ⬆ Nahrát video u posledního odeslaného pásu (uid = null skryje). */
+    void showVid(final String uid) {
+        vidUid = uid;
+        final File f = uid == null ? null : new File(dir(), uid + ".mp4");
+        ui.post(new Runnable() { public void run() {
+            boolean on = f != null && f.isFile() && !VideoUp.read(dir(), uid).optBoolean("video");
+            vidBtn.setText(on ? "⬆ Nahrát video (" + VideoUp.mb(f.length()) + " MB)" : "⬆ Nahrát video");
+            vidBtn.setEnabled(true);
+            vidBtn.setVisibility(on ? View.VISIBLE : View.GONE);
+        } });
+    }
+
+    /** Na mobilních datech se nejdřív zeptat (video má desítky MB). */
+    void askVideo(final String uid) {
+        File f = new File(dir(), uid + ".mp4");
+        if (!VideoUp.metered(this)) { upVideo(uid); return; }
+        new android.app.AlertDialog.Builder(this).setTitle("Nahrát video přes mobilní data?")
+                .setMessage("Video má " + VideoUp.mb(f.length()) + " MB a telefon není na Wi-Fi.")
+                .setPositiveButton("Nahrát", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { upVideo(uid); } })
+                .setNegativeButton("Zrušit", null).show();
+    }
+
+    void upVideo(final String uid) {
+        if (!api.loggedIn()) { status("Pro nahrání videa se přihlaste PINem (úvodní obrazovka)."); return; }
+        vidBtn.setEnabled(false);
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    VideoUp.upload(api, dir(), uid, new VideoUp.Progress() {
+                        public void at(long done, long total) { status("⬆ Nahrávám video… " + (done * 100 / Math.max(1, total)) + " % (" + VideoUp.mb(done) + " / " + VideoUp.mb(total) + " MB)"); }
+                    });
+                    status("✓ Video je na serveru – v časomíře i administraci jde přehrát s foto finišem.");
+                    showVid(uid);
+                } catch (Api.Err e) {
+                    if ("AUTH".equals(e.code)) api.logout();
+                    status("AUTH".equals(e.code) ? "✗ Přihlášení vypršelo – přihlaste se znovu a nahrajte video." : "✗ Video: " + e.getMessage() + " – zkuste znovu (naváže).");
+                    ui.post(new Runnable() { public void run() { vidBtn.setEnabled(true); } });
+                } catch (Exception e) {
+                    status("✗ Video: " + e.getMessage() + " – zkuste znovu (naváže).");
+                    ui.post(new Runnable() { public void run() { vidBtn.setEnabled(true); } });
+                }
+            }
+        }).start();
+    }
+
     void showRetry(final boolean on) { ui.post(new Runnable() { public void run() { retryBtn.setVisibility(on ? View.VISIBLE : View.GONE); } }); }
 
-    /** Ponechat posledních KEEP záznamů videa. */
+    /** Ponechat posledních KEEP záznamů videa (i s jejich údaji .json). */
     void prune() {
-        File[] f = dir().listFiles();
+        File[] f = dir().listFiles(new java.io.FileFilter() { public boolean accept(File x) { return x.getName().endsWith(".mp4"); } });
         if (f == null || f.length <= KEEP) return;
         Arrays.sort(f, new Comparator<File>() { public int compare(File x, File y) { return Long.compare(y.lastModified(), x.lastModified()); } });
-        for (int i = KEEP; i < f.length; i++) f[i].delete();
+        for (int i = KEEP; i < f.length; i++) { String n = f[i].getName(); f[i].delete(); new File(dir(), n.substring(0, n.length() - 4) + ".json").delete(); }
     }
 }

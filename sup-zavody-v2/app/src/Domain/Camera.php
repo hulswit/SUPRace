@@ -119,7 +119,9 @@ final class Camera
     public static function chunk(string $raceId, int $id, int $offset, string $b64): array
     {
         $r = Db::one('SELECT * FROM cam_clips WHERE id = ? AND race_id = ?', [$id, $raceId]) ?? throw new ApiError('NOT_FOUND');
-        if ($r['status'] === 'ok' || $offset !== (int)$r['received']) return self::view($r);
+        // 2.9.73: video k pásu z aplikace se nahrává k hotovému záznamu (status ok, soubor zatím prázdný)
+        $appUp = $r['reason'] === 'app' && (string)$r['file'] === '' && (int)$r['size'] > 0;
+        if (($r['status'] === 'ok' && !$appUp) || $offset !== (int)$r['received']) return self::view($r);
         $data = base64_decode($b64, true);
         if ($data === false || $data === '') throw new ApiError('VALIDATION', 'Poškozená část videa.');
         if (strlen($data) > self::MAX_CHUNK) throw new ApiError('VALIDATION', 'Část videa je příliš velká.');
@@ -326,6 +328,28 @@ final class Camera
         return $v + ['new' => !$cur];
     }
 
+    /**
+     * 2.9.73: video k foto finiši z aplikace (na vyžádání z telefonu). Záznam s pásem už existuje (uid), video se pak posílá po částech
+     * (camChunk) a do té doby záznam zůstává jako pás bez videa. vt = čas každého snímku ve videu (s) – snímky videa odpovídají sloupcům pásu.
+     */
+    public static function appVideo(string $raceId, string $uid, int $size, string $mime, mixed $vtIn): array
+    {
+        $r = Db::one('SELECT * FROM cam_clips WHERE race_id = ? AND uid = ?', [$raceId, $uid]) ?? throw new ApiError('NOT_FOUND', 'Záznam na serveru není – nejdřív se musí odeslat pás foto finiše.');
+        if ((string)$r['reason'] !== 'app') throw new ApiError('VALIDATION', 'Označení záznamu patří jinému videu.');
+        if ((string)$r['file'] !== '') return self::view($r);   // video už je na serveru
+        if (self::ext($mime) !== 'mp4') throw new ApiError('VALIDATION', 'Video z aplikace musí být MP4.');
+        if ($size < 100 || $size > self::MAX_SIZE) throw new ApiError('VALIDATION', 'Video je prázdné nebo příliš velké (nejvýš ' . (self::MAX_SIZE >> 20) . ' MB).');
+        if ((int)$r['size'] === $size && (string)$r['mime'] === $mime) return self::view($r);   // navázat na rozpracované nahrávání
+        $frames = json_decode((string)$r['frames'], true) ?: [];
+        $vt = self::nums($vtIn ?? [], 60000, 4);
+        if (count($vt) !== count($frames)) $vt = [];
+        $meta = json_decode((string)($r['meta'] ?? ''), true) ?: [];
+        $meta['vt'] = array_values($vt);
+        @unlink(self::dir($raceId) . '/' . (int)$r['id'] . '.mp4.part');
+        Db::update('cam_clips', ['mime' => $mime, 'size' => $size, 'received' => 0, 'meta' => json_encode($meta, JSON_UNESCAPED_UNICODE)], 'id = ?', [(int)$r['id']]);
+        return self::view(Db::one('SELECT * FROM cam_clips WHERE id = ?', [(int)$r['id']]));
+    }
+
     /** Soubor pásu foto finiše: [cesta, mime] nebo null. */
     public static function stripFile(string $raceId, int $id): ?array
     {
@@ -410,7 +434,8 @@ final class Camera
     /** „Video 10:15:03 (12,3 MB)“ */
     public static function label(array $r): string
     {
-        if (($r['reason'] ?? '') === 'app') return 'Foto finiš z aplikace ' . date('H:i:s', intdiv((int)($r['trig_at'] ?? $r['started_at']), 1000));
+        if (($r['reason'] ?? '') === 'app') return 'Foto finiš z aplikace ' . date('H:i:s', intdiv((int)($r['trig_at'] ?? $r['started_at']), 1000))
+            . ((string)($r['file'] ?? '') !== '' ? ' s videem (' . number_format((int)$r['size'] / 1048576, 1, ',', '') . ' MB)' : '');
         return 'Video ' . date('H:i:s', intdiv((int)($r['trig_at'] ?? $r['started_at']), 1000)) . ' (' . number_format((int)$r['size'] / 1048576, 1, ',', '') . ' MB)';
     }
 
