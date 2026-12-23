@@ -679,3 +679,11 @@ input.w-num { width: 7em; }
 .det-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .det-act .btn { width: 100%; }
 @media (max-width: 1099px) { .reglay.open { grid-template-columns: minmax(0, 1fr); } }
+/* 2.9.67: živá aktualizace a zvýraznění právě dojeté rozjížďky */
+.livebadge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.livebadge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good, #2e7d32); animation: livepulse 2s ease-in-out infinite; }
+.livebadge.off .dot { background: var(--bad, #c62828); animation: none; }
+@keyframes livepulse { 50% { opacity: .35; } }
+.hz-heat.flash { animation: hzflash 4s ease-out; }
+@keyframes hzflash { 0%, 30% { box-shadow: 0 0 0 3px var(--hl); background: color-mix(in srgb, var(--hl) 22%, transparent); } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .livebadge .dot, .hz-heat.flash { animation: none; } }

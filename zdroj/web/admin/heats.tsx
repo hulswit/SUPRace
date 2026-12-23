@@ -12,6 +12,7 @@ import { Icon } from './icons';
 import { PrintHeatsSheet, printHeats } from './printheats';
 import { sortDrag } from './sortdrag';
 import { FormatBoard } from './format';
+import { flashStarts, LiveBadge, markFinished, useLive, type Live } from './live';
 export { FormatForm } from './format';
 
 /** Záložka Rozjížďky: formát disciplíny, plány skupin, nasazení, výsledky rozjížděk, další kolo, pořadí. */
@@ -71,13 +72,22 @@ function dev() {
  * Sprint / Technical (2.7.1, rozvržení jako 0.21): přepínač Rozjížďky | Formát. Rozjížďky po kategoriích (sloupce kol, plánovaná kola
  * podle harmonogramu) nebo podle harmonogramu (všechny jízdy disciplíny i prone v pořadí); Formát = pravidla pro všechny a karty kategorií.
  */
-export function HeatsTab({ race, base }: { race: Race; base: 'S' | 'T' }) {
+export function HeatsTab({ race, base, sub }: { race: Race; base: 'S' | 'T'; sub?: string }) {
   const [hs, setHs] = useState<HEv[] | null>(null);
   const [sc, setSc] = useState<Sched | null>(null);
   const [code, setCode] = useState('');
   const [mode, setMode] = useState<'' | 'heats' | 'format'>('');
-  const load = () => call('heatsState', { race_id: race.id }).then(r => { setHs(r.heats.filter(h => h.code === base || h.code === 'P' + base)); setSc(r.schedule.find(x => x.base === base) ?? null); }).catch(toastErr);
-  useEffect(() => { load(); }, [race.id, base]);
+  const [fresh, setFresh] = useState<HEv[] | null>(null);   // novější stav, který čeká na zavření okna (kontrola souběžného zápisu)
+  const hsRef = useRef<HEv[] | null>(null);
+  const mine = (r: Ret<'heatsState'>) => r.heats.filter(h => h.code === base || h.code === 'P' + base);
+  const load = () => call('heatsState', { race_id: race.id }).then(r => {
+    const n = mine(r);
+    markFinished(hsRef.current ? hsRef.current.flatMap(h => h.starts) : null, n.flatMap(h => h.starts));
+    hsRef.current = n; setHs(n); setFresh(null); setSc(r.schedule.find(x => x.base === base) ?? null);
+  }).catch(toastErr);
+  useEffect(() => { hsRef.current = null; load(); }, [race.id, base]);
+  // 2.9.67: živá aktualizace – zápisy z telefonů se objeví do pár sekund
+  const live = useLive(race.id, load, { onPending: () => { call('heatsState', { race_id: race.id }).then(r => setFresh(mine(r))).catch(() => {}); } });
   const title = base === 'S' ? t('rt.sprint') : t('rt.technical');
   if (!hs) return <PageHead title={title} />;
   if (!hs.length) return <><PageHead title={title} /><div class="banner warn">{t('hz.none')}</div></>;
@@ -86,10 +96,11 @@ export function HeatsTab({ race, base }: { race: Race; base: 'S' | 'T' }) {
   return (
     <div class="stack" id="heats">
       <PageHead title={title}>
+        <LiveBadge live={live} />
         <div class="seg" role="tablist" id="hz-mode">{(['heats', 'format'] as const).map(k => <button type="button" role="tab" class={m === k ? 'on' : ''} aria-selected={m === k} data-m={k} onClick={() => setMode(k)}>{t('hz.m_' + k)}</button>)}</div>
       </PageHead>
       {hs.length > 1 && <div class="seg" role="group" id="hz-evs">{hs.map(h => <button type="button" class={h.id === ev.id ? 'on' : ''} aria-pressed={h.id === ev.id} onClick={() => setCode(h.code)} data-ev={h.code}>{(lang.value === 'en' && h.name_en) || h.name}</button>)}</div>}
-      {m === 'heats' ? <HeatsBoard race={race} hs={hs} ev={ev} sc={sc} reload={load} toFormat={() => setMode('format')} /> : <FormatBoard race={race} ev={ev} reload={load} />}
+      {m === 'heats' ? <HeatsBoard race={race} hs={hs} ev={ev} sc={sc} reload={load} toFormat={() => setMode('format')} sub={sub} fresh={fresh} live={live} /> : <FormatBoard race={race} ev={ev} reload={load} />}
     </div>
   );
 }
@@ -97,8 +108,21 @@ export function HeatsTab({ race, base }: { race: Race; base: 'S' | 'T' }) {
 type Item = Sched['items'][number];
 const kindOf = (type: string) => type === 'final' ? 'final' : type === 'semi' ? 'semi' : 'heat';
 
-function HeatsBoard({ race, hs, ev, sc, reload, toFormat }: { race: Race; hs: HEv[]; ev: HEv; sc: Sched | null; reload: () => void; toFormat: () => void }) {
-  const [view, setView] = useState<'cat' | 'sch'>('cat');
+/** 2.9.67: zapamatovaný pohled rozjížděk (v tomto prohlížeči, zvlášť Sprint a Technical) a sledování aktuální rozjížďky. */
+const VKEY = (b: string) => 'sup2-hz-view-' + b;
+const FKEY = 'sup2-hz-follow';
+const lsGet = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
+const lsSet = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* bez úložiště */ } };
+const SUBV: Record<string, 'cat' | 'sch'> = { kategorie: 'cat', harmonogram: 'sch' };
+
+function HeatsBoard({ race, hs, ev, sc, reload, toFormat, sub, fresh, live }: { race: Race; hs: HEv[]; ev: HEv; sc: Sched | null; reload: () => void; toFormat: () => void; sub?: string; fresh: HEv[] | null; live: Live }) {
+  const base = ev.code.replace(/^P/, '');
+  const view: 'cat' | 'sch' = SUBV[sub ?? ''] ?? (lsGet(VKEY(base)) === 'sch' ? 'sch' : 'cat');
+  const setView = (v: 'cat' | 'sch') => {
+    lsSet(VKEY(base), v);
+    location.hash = `#race/${race.id}/${base === 'S' ? 'sprint' : 'technical'}/${v === 'sch' ? 'harmonogram' : 'kategorie'}`;
+  };
+  const [follow, setFollow] = useState(lsGet(FKEY) === '1');
   const [edit, setEdit] = useState<{ ev: HEv; s: Start } | null>(null);
   const [pr, setPr] = useState(false);
   const seedAll = async () => {
@@ -113,6 +137,15 @@ function HeatsBoard({ race, hs, ev, sc, reload, toFormat }: { race: Race; hs: HE
   const next = all.find(x => !x.s.done);
   // 2.8.19: aktuální rozjížďka = spuštěná a nedojetá, jinak první nedojetá podle harmonogramu (orámovaná)
   const curId = (all.find(x => x.s.at !== null && !x.s.done) ?? next)?.s.id ?? '';
+  // souběžný zápis: rozjížďka otevřená k zápisu se mezitím změnila (telefon, jiný uživatel)
+  const freshS = edit && fresh ? fresh.flatMap(h => h.starts).find(x => x.id === edit.s.id) : undefined;
+  const sig = (x: Start) => JSON.stringify([x.done, x.at, x.rows.map(r => [r.id, r.place, r.status, r.time])]);
+  const stale = !!(edit && freshS && sig(freshS) !== sig(edit.s));
+  // 📍 sledovat aktuální: po každé obnově posunout na rozjížďku na řadě
+  useEffect(() => {
+    if (!follow || view !== 'sch' || !curId) return;
+    document.querySelector<HTMLElement>(`#hz-bysched [data-sid="${curId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [follow, view, curId, live.at]);
   const codes = hs.map(h => h.code);
   const planned = (sc?.items ?? []).filter(x => x.planned && codes.includes(x.code));
   const b = ev.base;
@@ -123,6 +156,7 @@ function HeatsBoard({ race, hs, ev, sc, reload, toFormat }: { race: Race; hs: HE
       <div class="card stack" id="hz-groups">
         <div class="row">
           <div class="seg" role="group">{(['cat', 'sch'] as const).map(k => <button type="button" class={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)} data-view={k}>{t('hz.v_' + k)}</button>)}</div>
+          {view === 'sch' && <label class="check small" title={t('hz.follow_t')}><input type="checkbox" id="hz-follow" checked={follow} onChange={e => { const v = (e.target as HTMLInputElement).checked; setFollow(v); lsSet(FKEY, v ? '1' : ''); }} /> {t('hz.follow')}</label>}
           <span class="grow" />
           <Button onClick={seedAll} id="hz-seed-all" disabled={!ev.groups.some(x => x.n)}>{ev.starts.length ? t('hz.reseed_all') : t('hz.seed_all')}</Button>
           <a class="btn" href={`#race/${race.id}/schedule`}>{t('hz.to_sched')}</a>
@@ -140,7 +174,7 @@ function HeatsBoard({ race, hs, ev, sc, reload, toFormat }: { race: Race; hs: HE
             {[...all.map(x => ({ seq: x.s.seq, el: <HeatCard race={race} ev={x.ev} s={x.s} grp cur={x.s.id === curId} onEdit={() => setEdit(x)} reload={reload} /> })),
               ...planned.map(x => ({ seq: x.seq, el: <PlanCard x={x} grp /> }))].sort((a, c) => a.seq - c.seq).map(x => x.el)}
           </div>}
-      {edit && <ResultSheet race={race} ev={edit.ev} s={edit.s} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
+      {edit && <ResultSheet race={race} ev={edit.ev} s={edit.s} stale={stale} onClose={() => { setEdit(null); reload(); }} onSaved={() => { setEdit(null); reload(); }} />}
       {pr && <PrintHeatsSheet race={race} title={hs.map(h => (lang.value === 'en' && h.name_en) || h.name).join(' + ')} items={all} onClose={() => setPr(false)} />}
     </div>
   );
@@ -160,7 +194,7 @@ function HeatCard({ race, ev, s, grp, cur, onEdit, reload }: { race: Race; ev: H
   const E = ev.entrants;
   const rows = s.done ? [...s.rows].sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || a.pos - b.pos) : [...s.rows].sort((a, b) => a.pos - b.pos);
   return (
-    <div class={'hz-heat ' + kindOf(s.type) + (s.done ? ' done' : cur ? ' cur' : s.at ? ' live' : '')} data-start={s.name} onDblClick={onEdit}>
+    <div class={'hz-heat ' + kindOf(s.type) + (s.done ? ' done' : cur ? ' cur' : s.at ? ' live' : '') + (flashStarts.value.has(s.id) ? ' flash' : '')} data-start={s.name} data-sid={s.id} onDblClick={onEdit}>
       {cur && !s.done && <div class="hz-curtag">▶ {s.at !== null ? t('hz.running') : t('hz.next')}</div>}
       <div class="row hz-hh"><b class="grow">{t('hz.no', { n: s.seq })} · {s.name}</b>{grp && <small class="muted">{s.grp_name}</small>}<small class="mono">{s.time}</small>{s.done && (s.conf === 'wait' ? <span class="badge warn hz-wait" title={t('hz.wait_t')}>⚠ {t('hz.wait')}</span> : <span class="badge good">✓</span>)}</div>
       <table class="hz-lanes"><tbody>{rows.map(x => (
@@ -236,10 +270,12 @@ export function ScheduleTab({ race }: { race: Race }) {
   const [base, setBase] = useState('');
   const load = () => call('heatsState', { race_id: race.id }).then(r => setSch(r.schedule)).catch(toastErr);
   useEffect(() => { load(); }, [race.id]);
+  const live = useLive(race.id, load);   // 2.9.67
   const sc = sch?.find(x => x.base === base) ?? sch?.[0];
   return (
     <div class="stack">
       <PageHead title={t('rt.schedule')}>
+        <LiveBadge live={live} />
         {sch && sch.length > 1 && <div class="seg" role="group">{sch.map(x => <button type="button" class={x === sc ? 'on' : ''} aria-pressed={x === sc} onClick={() => setBase(x.base)} data-sch={x.base}>{t('sch.title_' + x.base)}</button>)}</div>}
       </PageHead>
       {sch && !sc && <div class="banner warn">{t('hz.none')}</div>}
@@ -480,7 +516,7 @@ function Standings({ g, E }: { g: Grp; E: HEv['entrants'] }) {
  * DNS → DNF → DSQ, čas (m:ss.d) rozhoduje při shodě umístění napříč rozjížďkami; para časovaná jízda = jen časy. Zpět / Vymazat.
  */
 const ST_NEXT: Record<string, string> = { '': 'DNS', DNS: 'DNF', DNF: 'DSQ', DSQ: '' };
-function ResultSheet({ race, ev, s, onClose, onSaved }: { race: Race; ev: HEv; s: Start; onClose: () => void; onSaved: () => void }) {
+function ResultSheet({ race, ev, s, stale, onClose, onSaved }: { race: Race; ev: HEv; s: Start; stale?: boolean; onClose: () => void; onSaved: () => void }) {
   const E = ev.entrants;
   const run = s.type === 'run';
   const list = [...s.rows].sort((a, b) => a.pos - b.pos);
@@ -523,6 +559,7 @@ function ResultSheet({ race, ev, s, onClose, onSaved }: { race: Race; ev: HEv; s
       {!run && <Button onClick={() => setOrder(order.slice(0, -1))} id="hz-res-undo" disabled={!order.length}>↶ {t('hz.back')}</Button>}
       <Button onClick={() => { setOrder([]); setStatus({}); setTime({}); }} id="hz-res-clear">{t('hz.clear')}</Button>
       <span class="grow" /><Button onClick={onClose}>{t('cancel')}</Button><Button variant="primary" busy={busy} onClick={save} id="hz-res-save">{t('hz.save_res')}</Button></>}>
+      {stale && <div class="banner warn" id="hz-stale">⚠ {t('hz.stale')}</div>}
       <p class="small muted">{run ? t('hz.res_run_hint') : s.timed ? t('hz.res_hint') : t('hz.res_hint_untimed')}</p>
       {s.at !== null && <p class="small muted">{t('hz.res_start', { t: new Date(s.at).toLocaleTimeString('cs-CZ') })}</p>}
       {!run && <div class="row"><Button size="small" onClick={() => setPfOpen(true)} id="hz-pf">{t('pf.btn')}</Button></div>}
@@ -618,7 +655,7 @@ addTexts({
 });
 
 addTexts({
-  'hz.m_heats': 'Rozjížďky', 'hz.m_format': 'Formát', 'hz.v_cat': 'Po kategoriích', 'hz.v_sch': 'Podle harmonogramu', 'hz.to_sched': 'Harmonogram dne →', 'hz.print': 'Tisk', 'hz.print_one': 'Tisk rozjížďky',
+  'hz.m_heats': 'Rozjížďky', 'hz.m_format': 'Formát', 'hz.v_cat': 'Po kategoriích', 'hz.v_sch': 'Podle harmonogramu', 'hz.follow': '📍 Sledovat aktuální', 'hz.follow_t': 'Stránka se sama posune na rozjížďku, která je na řadě', 'hz.stale': 'Tuto rozjížďku mezitím zapsal jiný telefon nebo uživatel. Uložením jeho zápis přepíšete – zavřete okno a podívejte se na aktuální stav.', 'hz.to_sched': 'Harmonogram dne →', 'hz.print': 'Tisk', 'hz.print_one': 'Tisk rozjížďky',
   'hz.fmt_line': 'Formát: {f} · max. {n} v rozjížďce', 'hz.fmt_finals': 'finále: {n}', 'hz.fmt_ll': 'lucky losers: {n}', 'hz.change': 'změnit', 'hz.custom': 'Vlastní nastavení: {l}',
   'hz.next': 'Na řadě', 'hz.running': 'Jede', 'hz.wait': 'potvrdit', 'hz.wait_t': 'Výsledek z časomíry čeká na potvrzení (Zápis výsledků) – do té doby ho veřejný web neukazuje.', 'hz.no': 'č. {n}', 'hz.para_apart': 'Para jízdy para závodu jsou samostatně s vlastním číslováním.', 'hz.para_go': 'Para →', 'hz.write': 'Zapsat výsledky', 'hz.to_seed': '{n} k nasazení', 'hz.res_prov': 'Výsledky (průběžné)', 'hz.res_final': 'Výsledky (konečné)',
   'hz.seeded': 'Nasazeno', 'hz.plan_b': 'Plán', 'hz.n_heats': '{n} rozjížďky', 'hz.planned_hint': 'Plánováno – nasadí se po předchozím kole.', 'hz.card_hint': 'Jméno = přihláška, ⇄ přesun, dvojklik = zápis',
@@ -629,7 +666,7 @@ addTexts({
   'hz.own': 'vlastní nastavení', 'hz.races_a': '{n} jízd pro finalisty A', 'hz.rounds_l': 'Kol:', 'hz.like_all': 'jako ostatní', 'hz.scheme': 'Schéma kol', 'hz.pv_heats': '{n} rozjížděk', 'hz.pv_semi': '{n} semifinále',
   'hz.lg_heat': 'rozjížďka', 'hz.lg_semi': 'semifinále / kvalifikace', 'hz.lg_final': 'finále', 'hz.lg_rec': 'doporučený plán',
 }, {
-  'hz.m_heats': 'Heats', 'hz.m_format': 'Format', 'hz.v_cat': 'By category', 'hz.v_sch': 'By schedule', 'hz.to_sched': 'Day schedule →', 'hz.print': 'Print', 'hz.print_one': 'Print heat',
+  'hz.m_heats': 'Heats', 'hz.m_format': 'Format', 'hz.v_cat': 'By category', 'hz.v_sch': 'By schedule', 'hz.follow': '📍 Follow current', 'hz.follow_t': 'The page scrolls to the heat that is next by itself', 'hz.stale': 'Another phone or user has recorded this heat in the meantime. Saving overwrites it – close the window and check the current state.', 'hz.to_sched': 'Day schedule →', 'hz.print': 'Print', 'hz.print_one': 'Print heat',
   'hz.fmt_line': 'Format: {f} · max. {n} per heat', 'hz.fmt_finals': 'finals: {n}', 'hz.fmt_ll': 'lucky losers: {n}', 'hz.change': 'change', 'hz.custom': 'Own settings: {l}',
   'hz.next': 'Up next', 'hz.running': 'Racing', 'hz.wait': 'confirm', 'hz.wait_t': 'The timing result awaits confirmation (Enter results) – the public site does not show it until then.', 'hz.no': 'No. {n}', 'hz.para_apart': 'Para race runs are separate, with their own numbering.', 'hz.para_go': 'Para →', 'hz.write': 'Enter results', 'hz.to_seed': '{n} to seed', 'hz.res_prov': 'Results (provisional)', 'hz.res_final': 'Results (final)',
   'hz.seeded': 'Seeded', 'hz.plan_b': 'Plan', 'hz.n_heats': '{n} heats', 'hz.planned_hint': 'Planned – seeded after the previous round.', 'hz.card_hint': 'Name = entry, ⇄ move, double-click = enter',

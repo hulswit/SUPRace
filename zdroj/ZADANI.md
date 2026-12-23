@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.67 ✅ živá aktualizace rozjížděk v administraci, zapamatovaný pohled
 - 2.9.66 ✅ detail závodníka vpravo v Registraci
 - 2.9.65 ✅ stálá startovní čísla a vlastní čísla s rozsahy sad
 - 2.9.64 ✅ registrace ovladatelná klávesnicí
@@ -113,6 +114,16 @@ Přehled verzí:
 
 
 
+
+## 2.9.67 (23. 12. 2026) – živé rozjížďky v administraci, zapamatovaný pohled
+
+Zadání: „V administraci závodu v jeho průběhu, pokud se dívám na rozjížďky a někdo je zadává na telefonu, chci vidět aktualizovaná data a chci, abys sis pamatoval poslední pohled, jestli byl po kategoriích nebo podle harmonogramu. Návrhy“ → zvolena doporučená varianta (živá aktualizace, pamatování pohledu, Sledovat aktuální).
+
+- web/admin/live.tsx: useLive – každé 2,5 s timingPoll (revize závodu), při změně načíst znovu; karta na pozadí neposílá; s otevřeným oknem (a v Zápisu při fokusu v poli) změna čeká; LiveBadge; markFinished/flashStarts – zvýraznění nově dojetých rozjížděk na 4 s.
+- Sprint/Technical (HeatsTab), Harmonogram (ScheduleTab), Výsledky → Zápis (EntryBoard, dřív 20 s).
+- Souběžný zápis: při čekající změně se načte nový stav a otevřené okno výsledků rozjížďky ukáže varování, pokud se jeho rozjížďka změnila.
+- Pohled: localStorage sup2-hz-view-S/T + adresa …/sprint/harmonogram | kategorie (adresa má přednost); 📍 Sledovat aktuální (sup2-hz-follow).
+- Databáze se nemění.
 
 ## 2.9.66 (23. 12. 2026) – detail závodníka v Registraci
 

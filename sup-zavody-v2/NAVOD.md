@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.66**:
+Verze **2.9.67**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -478,6 +478,17 @@ Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic ne
   **orámovaná** se štítkem *▶ Na řadě / Jede* a odjeté mají **tmavší pozadí** – stejně v harmonogramu a ve frontě Výsledky → Zápis.
 - **Karta rozjížďky:** pořadí na startu, číslo, jméno a klub; klepnutím na závodníka (⇄) ho přesunete do jiné rozjížďky téhož kola,
   dvojklikem na kartu nebo tlačítkem **Výsledky** zapíšete výsledky.
+
+**Živá aktualizace a zapamatovaný pohled** (od 2.9.67):
+- Sprint, Technical, Harmonogram i Výsledky → Zápis se **obnovují samy**: stránka se každé 2–3 s zeptá serveru, jestli se v závodě něco
+  změnilo (zápis z telefonu, jiný uživatel), a jen tehdy načte data znovu. Nahoře je ukazatel **● živě · aktualizováno před N s**
+  (červený = bez spojení). Karta prohlížeče na pozadí se neptá, po návratu se obnoví hned. Právě dojetá rozjížďka se na chvíli zvýrazní.
+- Rozepsaná práce se nepřepíše: s otevřeným oknem (zápis výsledků, přesun závodníka…) a v Zápisu i při psaní do pole změny počkají
+  (*změny čekají na zavření okna*) a načtou se po zavření. Když rozjížďku, kterou máte otevřenou, mezitím zapsal telefon nebo jiný
+  uživatel, okno to ukáže – uložením byste jeho zápis přepsali.
+- Pohled **Po kategoriích / Podle harmonogramu** se pamatuje v tomto prohlížeči (zvlášť Sprint a Technical, pro všechny závody) a je
+  v adrese (`…/sprint/harmonogram`, `…/sprint/kategorie`) – funguje Zpět i záložka.
+- V pohledu podle harmonogramu **📍 Sledovat aktuální**: stránka se po každé změně posune na rozjížďku, která je na řadě (volba se pamatuje).
 
 **Formát** (od 2.8.25 jako v 0.21):
 - **Pravidla pro všechny** (černý pruh) – klepnutím okno s volbami, uloží se hned:
@@ -1024,6 +1035,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.66 na 2.9.67:** **Rozjížďky v administraci se obnovují samy** (zápisy z telefonů do pár sekund, ukazatel *živě*, zvýraznění právě dojeté rozjížďky; i Harmonogram a Výsledky → Zápis) a **pamatují si pohled** Po kategoriích / Podle harmonogramu; v harmonogramu volba **📍 Sledovat aktuální**. Rozepsaný zápis výsledků se nepřepíše, souběžný zápis téže rozjížďky okno ohlásí. **Databáze se nemění.**
 
 **Z verze 2.9.65 na 2.9.66:** **Detail závodníka vpravo v Registraci** jako v 0.21 – klepnutí na řádek otevře panel s údaji, kontakty, startovným a souhlasy a s rychlými akcemi (Upravit, Zaplaceno, QR platba, Potvrzení, Odhlásit); dvojklik nebo Enter otevře kartu, šipky přepínají, Esc zavře. **Databáze se nemění.**
 

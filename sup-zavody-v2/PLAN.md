@@ -96,6 +96,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | ✅ **2.9.64 Registrace klávesnicí** | Pohyb šipkami, Enter, mezerník, / hledání | hotovo |
 | ✅ **2.9.65 Stálá startovní čísla** | Stálá čísla osob, čísla federace / vlastní rozsahy sad, kontrola platnosti | hotovo |
 | ✅ **2.9.66 Detail závodníka v Registraci** | Panel vpravo jako 0.21 s rychlými akcemi | hotovo |
+| ✅ **2.9.67 Živé rozjížďky v administraci** | Automatická obnova, zapamatovaný pohled, sledování aktuální rozjížďky | hotovo |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

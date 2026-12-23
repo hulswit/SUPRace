@@ -4,6 +4,7 @@ import { addTexts, lang, t } from '../shared/i18n';
 import { ulid } from '../shared/ulid';
 import { PhotoFinishSheet, ProposalBox, type Proposal } from './videos';
 import { Button, toast, toastErr, ask } from '../shared/ui';
+import { LiveBadge, useLive } from './live';
 import { adminDevice, fmtMs, parseMs, placeByTime, pushResults, type ResRow } from './heats';
 import { Racer } from './kit';
 import type { Race } from './races';
@@ -74,7 +75,9 @@ export function EntryBoard({ race }: { race: Race }) {
   const [sel, setSel] = useState('');
   const [ver, setVer] = useState(0);
   const load = () => Promise.all([call('heatsState', { race_id: race.id }).then(r => setHs(r.heats)), call('timingState', { race_id: race.id }).then(setLd)]).catch(toastErr);
-  useEffect(() => { load(); const iv = setInterval(load, 20000); return () => clearInterval(iv); }, [race.id]);
+  useEffect(() => { load(); }, [race.id]);
+  // 2.9.67: živá aktualizace (dřív každých 20 s) – při psaní do pole nebo s otevřeným oknem změna počká
+  const live = useLive(race.id, load, { focus: true });
   if (!hs || !ld) return null;
   const items: Item[] = [
     ...hs.flatMap(ev => ev.starts.map(s => ({ key: s.id, kind: 'heat' as const, ev, s, sort: ev.code.replace(/^P/, '') + '|' + (s.para ? 1 : 0) + '|' + String(s.seq).padStart(4, '0') + '|' + ev.code }))).sort((a, b) => a.sort.localeCompare(b.sort)),
@@ -89,7 +92,7 @@ export function EntryBoard({ race }: { race: Race }) {
   return (
     <div class="ze" id="ze">
       <nav class="card ze-q" aria-label={t('ze.queue')}>
-        <div class="row ze-qh"><b class="grow">{t('ze.queue')}</b>{waitN > 0 && <span class="badge warn" id="ze-waitn">{t('ze.wait_n', { n: waitN })}</span>}
+        <div class="row ze-qh"><b class="grow">{t('ze.queue')}</b><LiveBadge live={live} />{waitN > 0 && <span class="badge warn" id="ze-waitn">{t('ze.wait_n', { n: waitN })}</span>}
           <button type="button" class="btn small" title={t('ze.reload')} aria-label={t('ze.reload')} onClick={() => saved(false)}>↻</button></div>
         {items.map((x, i) => {
           const prev = items[i - 1];

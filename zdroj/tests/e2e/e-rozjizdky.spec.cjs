@@ -219,6 +219,34 @@ test('administrace: výsledek z časomíry je vidět v pořadí', async ({ page 
   expect(errs).toEqual([]);
 });
 
+test('administrace: živá aktualizace rozjížděk a zapamatovaný pohled (2.9.67)', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page);
+  await page.goto('./administrace#race/' + raceId + '/sprint');
+  await expect(page.locator('#live')).toContainText('živě');
+  // pohled podle harmonogramu se pamatuje (adresa i prohlížeč)
+  await page.click('[data-view=sch]');
+  await expect(page).toHaveURL(/\/sprint\/harmonogram$/);
+  await expect(page.locator('#hz-bysched')).toBeVisible();
+  await page.goto('./administrace#race/' + raceId + '/overview');
+  await page.goto('./administrace#race/' + raceId + '/sprint');
+  await page.reload();
+  await expect(page.locator('#hz-bysched')).toBeVisible();
+  await expect(page.locator('#hz-follow')).toBeVisible();
+  // změna odjinud (jiný uživatel / telefon) se objeví bez obnovení stránky
+  const list = await api(page, 'entriesList', { race_id: raceId });
+  const e = list.find(x => x.person.first_name === 'Muž1');
+  await api(page, 'entrySave', { race_id: raceId, id: e.id, person: { first_name: 'Muž1', last_name: 'Živák', gender: 'M' }, category_id: e.category_id, events: e.events, bib: e.bib });
+  await expect(page.locator('#hz-bysched')).toContainText('Živák', { timeout: 8000 });
+  // zpět po kategoriích – také se pamatuje
+  await page.click('[data-view=cat]');
+  await expect(page).toHaveURL(/\/sprint\/kategorie$/);
+  await page.goto('./administrace#race/' + raceId + '/sprint');
+  await page.reload();
+  await expect(page.locator('[data-group="Open – Muži"]')).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
 test('jednotný zápis výsledků: čísla z listu, potvrzení časomíry, long distance z papíru (2.8.17)', async ({ page }) => {
   const errs = watchErrors(page);
   await login(page);

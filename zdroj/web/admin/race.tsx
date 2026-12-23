@@ -130,8 +130,8 @@ export function RacePage({ id, tab, sub }: { id: string; tab: string; sub?: stri
       {race.locked && <div class="banner warn" id="race-locked">💻 {t('off.locked_short')} <a href={'#race/' + race.id + '/settings/devices'}>{t('race.devices')}</a></div>}
       {cur === 'overview' ? <Overview race={race} rows={rows} ov={ov} />
         : cur === 'entries' ? (sub === 'pay' && !fv ? <PaymentsTab race={race} rows={rows} reload={changed} /> : <EntriesTab race={race} rows={rows} reload={changed} />)
-        : cur === 'sprint' ? <HeatsTab race={race} base="S" />
-        : cur === 'technical' ? <HeatsTab race={race} base="T" />
+        : cur === 'sprint' ? <HeatsTab race={race} base="S" sub={sub} />
+        : cur === 'technical' ? <HeatsTab race={race} base="T" sub={sub} />
         : cur === 'ld' ? <><PageHead title={t('rt.ld')}>{!ov?.cam.n && !ov?.cam.part && race.status !== 'archive' && <a class="btn small" id="ld-extcam" href={'#race/' + race.id + '/videos'} title={t('race.extcam_t')}>📷 {t('race.extcam')}</a>}</PageHead><LdTab race={race} /></>
         : cur === 'para' ? <ParaTab race={race} rows={rows} sub={sub} />
         : cur === 'schedule' ? <ScheduleTab race={race} />
