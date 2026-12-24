@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.87 ✅ Přidělit jen stálá čísla; stálé číslo i u online přihlášek
 - 2.9.86 ✅ Rychlá změna startovních čísel v tabulce Registrace (prohození, stálá čísla, Vrátit)
 - 2.9.85 ✅ Android aplikace 0.21 – ikona ve stylu ikon PWA
 - 2.9.84 ✅ Ikony PWA v designu aplikace
@@ -133,6 +134,13 @@ Přehled verzí:
 
 
 
+
+## 2.9.87 (24. 12. 2026) – jen stálá čísla, ostatní bez čísla
+
+- Požadavek: nepřidělovat čísla automaticky – závodníci bez stálého čísla zůstanou bez čísla (čísla se přidělují v registraci podle velikosti, klubu…); stálé číslo automaticky i u online přihlášek.
+- `Bibs::assign($raceId, $permOnly)` – jen krok 1 (stálá čísla majitelům); `bibsAssign` arg `what` all|perm (audit `what`, hláška `bibs.done_perm`).
+- `Bibs::fillPerm` (stálé číslo přihlášce bez čísla, ne perm_off, ne odhlášené, režim fed, když není obsazené) po uložení přihlášky v `RegApi` (web, účet závodníka, odkaz klubu) a `EntryToolsApi::enter` (hromadně, klub).
+- Registrace: tlačítka *Přidělit stálá čísla* (jen režim fed) a *Přidělit čísla všem* (dosavadní, id en-bibs).
 
 ## 2.9.86 (24. 12. 2026) – rychlá změna startovních čísel
 

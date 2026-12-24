@@ -262,6 +262,7 @@ final class RegApi
         }
         Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$id]);
         foreach ($evIds as $ev) Db::insert('entry_events', ['entry_id' => $id, 'event_id' => $ev]);
+        \Sup\Domain\Bibs::fillPerm($race['id'], $id);   // 2.9.87: majitel stálého čísla ho dostane hned
         $policy = 'race:' . $race['slug'] . ':' . substr(hash('sha256', (string)($s['privacy_text'] ?? '')), 0, 12);
         foreach (['gdpr' => true, 'public' => $in['consent_publish'], 'photo' => $in['consent_photo']] as $kind => $v)
             Db::insert('consents', ['id' => Ulid::new(), 'person_id' => $pid, 'kind' => $kind, 'value' => (int)$v, 'source' => 'web', 'race_id' => $race['id'], 'entry_id' => $id,

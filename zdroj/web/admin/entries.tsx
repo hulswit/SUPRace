@@ -25,6 +25,8 @@ addTexts({ 'pk.label': 'Najít v databázi závodníků', 'pk.ph': 'jméno, roč
   { 'pk.label': 'Find in the competitor database', 'pk.ph': 'name, year, club or member number', 'pk.hint': 'From 2 characters. Arrows and Enter pick, Esc closes. Anyone not in the database, enter below as new.',
   'pk.none': 'Nobody like that in the database.', 'pk.new': '＋ Enter a new competitor', 'pk.new2': '＋ None of them – enter a new competitor', 'pk.in': 'already entered #{n}', 'pk.in_t': 'Open their entry',
   'pk.member': 'member', 'pk.last': 'last {r}', 'pk.picked': 'from the competitor database – details filled in. Name, year and gender are corrected by an administrator in Competitors.', 'pk.undo': 'Cancel selection' });
+addTexts({ 'en.bibs_perm': 'Přidělit stálá čísla', 'en.bibs_perm_hint': 'Majitelům stálých čísel jejich stálé číslo; ostatní zůstanou bez čísla (čísla se přidělí v registraci).', 'en.bibs_all': 'Přidělit čísla všem' },
+  { 'en.bibs_perm': 'Assign permanent numbers', 'en.bibs_perm_hint': 'Owners of permanent numbers get theirs; others stay without a number (assigned at registration).', 'en.bibs_all': 'Assign numbers to all' });
 addTexts({ 'bq.saved': 'Číslo {n}: {a}.', 'bq.cleared': '{a} bez čísla.', 'bq.swapped': 'Prohozeno: {a} má {n}, {b} má {m}.', 'bq.perm_off': 'Jiné než stálé {p} – jen pro tento závod.',
   'bq.undo': 'Vrátit', 'bq.undone': 'Vráceno.', 'bq.bad': 'Číslo 1 až 9999 (prázdné = bez čísla).', 'bq.label': 'Startovní číslo – {a}', 'bq.perm': 'stálé č. {p}', 'bq.click': 'Změnit číslo',
   'bq.dup': 'Číslo {n} má {b}.', 'bq.dup_gets': 'Prohodit: {b} dostane {m}.', 'bq.swap': 'Prohodit' },
@@ -166,7 +168,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
   const bulk = async (action: Args<'entriesBulk'>['action']) => {
     try { const r = await call('entriesBulk', { race_id: race.id, ids: [...sel], action }); toast(r.message); setSel(new Set()); reload(); } catch (e) { toastErr(e); }
   };
-  const bibs = async () => { try { const r = await call('bibsAssign', { race_id: race.id }); toast(r.message); reload(); } catch (e) { toastErr(e); } };
+  const bibs = async (what: 'all' | 'perm' = 'all') => { try { const r = await call('bibsAssign', { race_id: race.id, what }); toast(r.message); reload(); } catch (e) { toastErr(e); } };
+  const fedBibs = ((race.settings as { bibs?: { mode?: string } }).bibs?.mode) !== 'own';   // 2.9.87: stálá čísla jen v režimu čísel federace
   const allSel = list.length > 0 && list.every(e => sel.has(e.id));
   // 2.9.64: ovládání tabulky klávesnicí – šipky posouvají zvýrazněný řádek, Enter otevře přihlášku, mezerník zaškrtne, / hledání, Esc zruší
   const flat = useMemo(() => sections.flatMap(x => x.rows), [sections]);
@@ -300,7 +303,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
             <Button size="small" onClick={() => setTool('bulk')} id="en-bulkadd">{t('et.bulk')}</Button>
             <Button size="small" onClick={() => setTool('rank')} id="en-rank">{t('et.ranking')}</Button>
             <Button size="small" onClick={() => setTool('nums')} id="en-nums">{t('et.by_no')}</Button>
-            <Button size="small" onClick={bibs} id="en-bibs" title={t('en.bibs_hint')}>{t('en.bibs')}</Button>
+            {fedBibs && <Button size="small" onClick={() => bibs('perm')} id="en-bibs-perm" title={t('en.bibs_perm_hint')}>{t('en.bibs_perm')}</Button>}
+            <Button size="small" onClick={() => bibs('all')} id="en-bibs" title={t('en.bibs_hint')}>{fedBibs ? t('en.bibs_all') : t('en.bibs')}</Button>
           </>}
           <Button size="small" onClick={() => setSl(true)} id="en-startlist"><Icon name="print" size={16} /> {t('rg.startlist')}</Button>
         </div>

@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.86**:
+Verze **2.9.87**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -316,7 +316,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
   - **Přihlášky a startovné:** viz Přihlašování a startovné.
   - **Startovní čísla** (od 2.9.65, jako stálá čísla v 0.21):
     - **Čísla federace se stálými čísly** (výchozí): každá sada čísel se čísluje od 1 a čísla se v různých sadách opakují jako dosud.
-      Závodník se **stálým číslem** ho dostane sám (nová přihláška bez čísla i Přidělit čísla); stálá čísla ostatních se nikomu jinému nepřidělí
+      Závodník se **stálým číslem** ho dostane sám – nová přihláška bez čísla z administrace i (od 2.9.87) **online přihláška**, přihláška z odkazu klubu
+      a hromadné přidání; stálá čísla ostatních se nikomu jinému nepřidělí
       a ručně zadat cizí stálé číslo nejde. V kartě přihlášky je u čísla „Stálé číslo N z evidence závodníků“ a volba **Jiné číslo pro tento
       závod** (např. zapomněl číslo doma – dostane jiné, jeho stálé zůstane v závodě volné).
     - **Vlastní čísla**: stálá čísla se nepoužijí. U každé sady (kategorie a pohlaví) zadáte **Od** a případně **Do** – Přidělit čísla dá
@@ -418,7 +419,10 @@ Pravidla jsou převzatá z 0.21 beze změny.
 **Závod → Registrace:**
 - **Sloupec Startovné:** najetím myši se ukáže rozpis. Nad seznamem je součet startovného a nezaplacených částek.
 - **Hromadné úpravy:** zaškrtněte přihlášky (nebo všechny v hlavičce) a zvolte *Zaplaceno*, *Nezaplaceno*, *Ke kontrole*, *V pořádku*, *Odhlásit* nebo *Obnovit*.
-- **Přidělit čísla:** přihláškám bez čísla přidělí další volné číslo v jejich sadě, v pořadí přihlášení. Odhlášené se přeskočí.
+- **Přidělit stálá čísla** (od 2.9.87, jen u čísel federace): majitelům stálých čísel bez čísla dá jejich stálé číslo, **ostatní zůstanou bez čísla** –
+  čísla jim přidělíte až v registraci (podle velikosti, klubu…) rychlou změnou čísla v tabulce.
+- **Přidělit čísla všem** (u vlastních čísel závodu *Přidělit čísla*): přihláškám bez čísla přidělí další volné číslo v jejich sadě, v pořadí přihlášení
+  (majitelům stálé číslo). Odhlášené se přeskočí.
 - **Karta přihlášky:**
   - **Sleva:** částka, `20 %` nebo `osvobozen`.
   - **Rozpis startovného.**
@@ -1168,6 +1172,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.86 na 2.9.87:** **Přidělit stálá čísla** v Registraci – jen majitelům stálých čísel, ostatní zůstanou bez čísla (dosavadní tlačítko je **Přidělit čísla všem**); majitel stálého čísla ho dostane hned i u **online přihlášky**, z odkazu klubu a při hromadném přidání. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.85 na 2.9.86:** **Rychlá změna startovních čísel** přímo v tabulce Registrace (klepnutí na číslo, F2 nebo číslice; Enter uloží a jde na další řádek), obsazené číslo jde **prohodit** jedním klepnutím, jiné číslo než stálé se samo označí „jen pro tento závod“, hláška s **Vrátit**. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

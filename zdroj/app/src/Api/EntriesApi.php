@@ -129,13 +129,14 @@ final class EntriesApi
             ],
             'bibsAssign' => [
                 'auth' => 'race', 'write' => true,
-                'args' => ['race_id' => 'ulid'],
+                // 2.9.87: what = perm – jen stálá čísla majitelům, ostatní zůstanou bez čísla
+                'args' => ['race_id' => 'ulid', 'what' => ['type' => 'enum', 'values' => ['all', 'perm'], 'opt' => true, 'def' => 'all']],
                 'ret' => '{ count: number; message: string }',
                 'run' => function (array $a) {
                     // 2.9.65: podle režimu čísel závodu – stálá čísla majitelům / rozsahy sad (Domain\Bibs)
-                    $r = Bibs::assign($a['race_id']);
-                    Audit::log('entry.bibs', null, ['count' => $r['count']], $a['race_id']);
-                    $msg = I18n::t('bibs.done', ['n' => $r['count']]);
+                    $r = Bibs::assign($a['race_id'], $a['what'] === 'perm');
+                    Audit::log('entry.bibs', null, ['count' => $r['count']] + ($a['what'] === 'perm' ? ['what' => 'perm'] : []), $a['race_id']);
+                    $msg = I18n::t($a['what'] === 'perm' ? 'bibs.done_perm' : 'bibs.done', ['n' => $r['count']]);
                     foreach ($r['full'] as $g) $msg .= ' ' . I18n::t('bibs.full', ['s' => $g]);
                     return ['count' => $r['count'], 'message' => $msg];
                 },

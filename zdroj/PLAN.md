@@ -116,6 +116,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Ikony PWA** ✅ | v designu aplikace (SUP)), stopky), generátor tools/ikony.py | 2.9.84 |
 | **Ikona Android aplikace** ✅ | fotoaparát s cílovou čárou, adaptivní ikona (0.21) | 2.9.85 |
 | **Rychlá změna čísel v Registraci** ✅ | psaní čísla v tabulce, Prohodit, stálá čísla, Vrátit | 2.9.86 |
+| **Jen stálá čísla** ✅ | Přidělit stálá čísla, stálé číslo u online přihlášek | 2.9.87 |
 | **Rychlá čísla – další** | nápověda volných čísel v sadě, Přečíslovat výběr od N | později |
 | **Vzdálené ovládání kamer** | start/stop natáčení Android aplikace a kamery v časomíře z administrace / jiné časomíry (navrženo 24. 12. 2026) | později |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |

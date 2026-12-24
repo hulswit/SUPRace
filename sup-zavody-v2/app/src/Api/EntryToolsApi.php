@@ -229,6 +229,7 @@ final class EntryToolsApi
             Persons::consent($pid, 'public', true, 'club', $race['id'], $id);
             Persons::consent($pid, 'gdpr', true, 'club', $race['id'], $id);
         }
+        \Sup\Domain\Bibs::fillPerm($race['id'], $id);   // 2.9.87: stálé číslo majiteli hned (i hromadně a z klubu)
         Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$id]);
         foreach ($evIds as $ev) Db::insert('entry_events', ['entry_id' => $id, 'event_id' => $ev]);
         return $id;

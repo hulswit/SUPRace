@@ -61,4 +61,27 @@ return [
         cz_pin($r['slug'], '5555', ['manage' => true]);
         T::eq(2, Kernel::call('entryBib', ['race_id' => $r['id'], 'id' => $x['id'], 'bib' => 2, 'expect' => 1])['rows'][0]['bib']);
     },
+    'Stálá čísla (2.9.87): Přidělit jen stálá čísla, stálé číslo hned u online přihlášky' => function () {
+        T::fresh();
+        $r = pr_race();
+        $jana = zc_person('Jana', 'Nová', 'F', ['perm_open' => 21]);
+        $eva = zc_person('Eva', 'Stálá', 'F', ['perm_open' => 22]);
+        // online přihláška majitelky stálého čísla – číslo hned
+        $_COOKIE = []; \Sup\Core\Auth::reset();
+        Kernel::call('regSubmit', ['slug' => $r['slug'], 'entry' => pr_entry()]);
+        Kernel::call('regSubmit', ['slug' => $r['slug'], 'entry' => pr_entry(['first_name' => 'Olga', 'last_name' => 'Bezčísla', 'email' => 'olga@example.cz'])]);
+        T::eq(21, (int)Db::val('SELECT bib FROM entries WHERE person_id = ?', [$jana]), 'online přihláška se stálým číslem');
+        T::eq(null, Db::val("SELECT e.bib FROM entries e JOIN persons p ON p.id = e.person_id WHERE p.last_name = 'Bezčísla'"));
+        T::as('admin@example.cz', 'Admin-heslo-1');
+        // přihláška bez čísla (stálé obsazené / zrušené) → Přidělit stálá čísla dá jen majitelům, ostatní bez čísla
+        $ee = Kernel::call('entrySave', ['race_id' => $r['id'], 'person_id' => $eva, 'person' => ['first_name' => 'Eva', 'last_name' => 'Stálá', 'gender' => 'F', 'birth_year' => 1990],
+            'category_id' => array_column($r['categories'], 'id', 'name')['Open – Ženy'], 'events' => ['S'], 'bib' => null]);
+        T::eq(22, $ee['bib']);
+        Db::exec('UPDATE entries SET bib = NULL WHERE id = ?', [$ee['id']]);
+        $x = Kernel::call('bibsAssign', ['race_id' => $r['id'], 'what' => 'perm']);
+        T::eq(1, $x['count']);
+        T::eq(22, (int)Db::val('SELECT bib FROM entries WHERE id = ?', [$ee['id']]));
+        T::eq(null, Db::val("SELECT e.bib FROM entries e JOIN persons p ON p.id = e.person_id WHERE p.last_name = 'Bezčísla'"), 'ostatní bez čísla');
+        T::eq(1, Kernel::call('bibsAssign', ['race_id' => $r['id']])['count'], 'Přidělit všem dá číslo i ostatním');
+    },
 ];

@@ -147,10 +147,24 @@ final class Bibs
     }
 
     /**
+     * 2.9.87: přihláška bez čísla (i z online přihlášky, klubu, hromadně) dostane stálé číslo majitele – režim fed, když není obsazené
+     * a nejde o „jiné číslo pro tento závod“. Vrací přidělené číslo nebo null.
+     */
+    public static function fillPerm(string $raceId, string $entryId): ?int
+    {
+        $e = Db::one("SELECT person_id, category_id, bib, perm_off, status FROM entries WHERE id = ? AND race_id = ?", [$entryId, $raceId]);
+        if (!$e || $e['bib'] !== null || (int)$e['perm_off'] || $e['status'] === 'cancelled' || !$e['category_id']) return null;
+        $n = self::autoPerm($raceId, $e['person_id'], $e['category_id']);
+        if ($n !== null) Db::update('entries', ['bib' => $n, 'updated_at' => time()], 'id = ?', [$entryId]);
+        return $n;
+    }
+
+    /**
      * Přidělí čísla přihláškám bez čísla (v pořadí přihlášení): fed – majitelům stálé číslo, ostatním nejnižší volné od 1 mimo stálá čísla;
      * own – nejnižší volné v rozsahu sady. Dosavadní čísla se nemění. @return array{count: int, full: list<string>} full = sady bez volného čísla
+     * 2.9.87: $permOnly = jen stálá čísla majitelům, ostatní zůstanou bez čísla (čísla se přidělují až v registraci).
      */
-    public static function assign(string $raceId): array
+    public static function assign(string $raceId, bool $permOnly = false): array
     {
         $cfg = self::cfgOf($raceId);
         $res = $cfg['mode'] === 'fed' ? self::reserved($raceId) : [];
@@ -170,7 +184,7 @@ final class Bibs
         }
         // 2) ostatní – nejnižší volné
         $full = [];
-        foreach ($rows as $r) {
+        foreach ($permOnly ? [] : $rows as $r) {
             if ($r['bib'] !== null || isset($set[$r['id']])) continue;
             $g = $r['group_id'];
             [$k, $to] = $cfg['mode'] === 'own' ? self::range($cfg, $g) : [1, null];
