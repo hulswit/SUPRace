@@ -32,7 +32,7 @@ addTexts({
   'rg.nocons': 'bez souhlasu se zveřejněním', 'rg.cancelled': 'odhlášených', 'rg.club_all': 'Všechny kluby', 'rg.sort': 'Řadit', 'rg.s_bib': 'Řadit: číslo', 'rg.s_name': 'Řadit: jméno',
   'rg.s_club': 'Řadit: klub', 'rg.s_new': 'Řadit: nejnovější', 'rg.group': 'Seskupit do kategorií', 'rg.g_all': 'Muži i ženy', 'rg.g_M': 'Muži', 'rg.g_F': 'Ženy', 'rg.sub': 'Podkat.',
   'rg.nat': 'Stát', 'rg.nat_def': 'výchozí', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít',
-  'ed.title': 'Detail závodníka', 'ed.close': 'Zavřít detail (Esc)', 'ed.noclub': 'bez klubu', 'ed.price': 'cena?', 'ed.member': 'člen', 'ed.age': '{n} let', 'ed.perm': 'Stálé číslo', 'ed.perm_off': 'jiné číslo pro tento závod',
+  'f.chip': 'Čip', 'ed.title': 'Detail závodníka', 'ed.close': 'Zavřít detail (Esc)', 'ed.noclub': 'bez klubu', 'ed.price': 'cena?', 'ed.member': 'člen', 'ed.age': '{n} let', 'ed.perm': 'Stálé číslo', 'ed.perm_off': 'jiné číslo pro tento závod',
   'ed.consents': 'Souhlasy', 'ed.c_pub': 'zveřejnění jména', 'ed.c_gdpr': 'zpracování údajů', 'ed.c_photo': 'fotka', 'ed.entered': 'Přihlášen', 'ed.edit': 'Upravit', 'ed.unpay': 'Zrušit platbu', 'ed.rcpt': 'Potvrzení',
   'ed.hint': 'Dvojklik na řádek nebo Enter otevře kartu přímo, šipky přepínají závodníky, Esc zavře panel.',
   'pay.due': 'Předepsáno', 'pay.n': '{n} závodníků', 'pay.paid': 'Zaplaceno', 'pay.how': 'převodem {o} · hotově {c}{k}', 'pay.unpaid': 'Nezaplaceno', 'pay.unpaid_n': '{n} závodníků',
@@ -44,7 +44,7 @@ addTexts({
   'rg.nocons': 'no consent to publish', 'rg.cancelled': 'cancelled', 'rg.club_all': 'All clubs', 'rg.sort': 'Sort', 'rg.s_bib': 'Sort: bib', 'rg.s_name': 'Sort: name',
   'rg.s_club': 'Sort: club', 'rg.s_new': 'Sort: newest', 'rg.group': 'Group by category', 'rg.g_all': 'Men and women', 'rg.g_M': 'Men', 'rg.g_F': 'Women', 'rg.sub': 'Subcat.',
   'rg.nat': 'Country', 'rg.nat_def': 'default', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close',
-  'ed.title': 'Athlete details', 'ed.close': 'Close details (Esc)', 'ed.noclub': 'no club', 'ed.price': 'price?', 'ed.member': 'member', 'ed.age': '{n} years', 'ed.perm': 'Permanent number', 'ed.perm_off': 'different number for this race',
+  'f.chip': 'Chip', 'ed.title': 'Athlete details', 'ed.close': 'Close details (Esc)', 'ed.noclub': 'no club', 'ed.price': 'price?', 'ed.member': 'member', 'ed.age': '{n} years', 'ed.perm': 'Permanent number', 'ed.perm_off': 'different number for this race',
   'ed.consents': 'Consents', 'ed.c_pub': 'publishing name', 'ed.c_gdpr': 'data processing', 'ed.c_photo': 'photo', 'ed.entered': 'Entered', 'ed.edit': 'Edit', 'ed.unpay': 'Cancel payment', 'ed.rcpt': 'Receipt',
   'ed.hint': 'Double-click a row or press Enter to open the card, arrows switch athletes, Esc closes the panel.',
   'pay.due': 'Due', 'pay.n': '{n} competitors', 'pay.paid': 'Paid', 'pay.how': 'transfer {o} · cash {c}{k}', 'pay.unpaid': 'Unpaid', 'pay.unpaid_n': '{n} competitors',
@@ -341,6 +341,7 @@ function EntryDetail({ race, e, rows, ro, onEdit, onClose, reload }: { race: Rac
         {row(t('en.year'), p.birth_year ? <>{p.birth_year} <span class="muted">({t('ed.age', { n: year - p.birth_year })})</span></> : '')}
         {row(t('en.events'), <DiscChips codes={e.events} />)}
         {row(t('rg.nat'), <><Flag code={natOf(p.nation)} /> {natOf(p.nation)}{!p.nation && <small class="muted"> ({t('rg.nat_def')})</small>}</>)}
+        {e.chip && row(t('f.chip'), <span class="mono">{e.chip}</span>)}
         {e.perm_no != null && row(t('ed.perm'), <>{e.perm_no}{e.perm_off ? <span class="muted"> · {t('ed.perm_off')}</span> : ''}</>)}
         {!ro && row(t('en.fee'), e.fee.missing ? <Badge kind="warn">?</Badge> : <><b>{money(fee, e.fee.cur)}</b>{e.vs_eff ? <> · VS <span class="mono">{e.vs_eff}</span></> : ''}{e.paid ? ` · ${e.paid_how ? t('pay.h_' + e.paid_how) : ''} ${fmtD(e.paid_at)}` : ''}</>)}
         {row(t('f.email'), p.email ? <a href={'mailto:' + p.email}>{p.email}</a> : '')}
@@ -477,7 +478,7 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
     category_id: entry?.category_id ?? '', bib: entry?.bib ? String(entry.bib) : '', events: entry?.events ?? race.events.filter(x => x.code !== 'R').slice(0, 1).map(x => x.code),
     status: entry?.status === 'check' ? 'check' : 'ok', paid: entry?.paid ?? false, pay_method: entry?.pay_method ?? '', paid_how: entry?.paid_how ?? '', vs: entry?.vs ?? '',
     note: entry?.note ?? '', team_name: entry?.team_name ?? '', discount: entry?.discount ?? '', currency: entry?.currency || 'CZK', seed: entry?.seed ? String(entry.seed) : '', consent_publish: entry?.consent_publish ?? false, consent_photo: entry?.consent_photo ?? false,
-    perm_off: entry?.perm_off ?? false,
+    perm_off: entry?.perm_off ?? false, chip: entry?.chip ?? '',
   });
   // 2.9.65: stálá čísla osoby (z přihlášky nebo z vybrané osoby z databáze)
   const [pp, setPp] = useState<{ perm_kids?: number | null; perm_open?: number | null; perm_sport?: number | null }>(p ?? {});
@@ -558,6 +559,7 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
       category_id: e.category_id, bib: e.bib ? Number(e.bib) : null, events: e.events, status: e.status as 'ok' | 'check',
       paid: e.paid, pay_method: e.pay_method as '' | 'online' | 'cash', paid_how: (e.paid ? e.paid_how : '') as '' | 'transfer' | 'cash' | 'card', vs: e.vs, note: e.note, team_name: e.team_name, discount: e.discount, currency: e.currency as 'CZK' | 'EUR', seed: e.seed ? Number(e.seed) : null,
       consent_publish: e.consent_publish, consent_photo: e.consent_photo, perm_off: e.perm_off,
+      ...(e.chip.trim() !== (entry?.chip ?? '') ? { chip: e.chip.trim() || null } : {}),   // 2.9.80: čip jen při změně
     };
     // 2.8.18 (jako 0.21.18.16): nový závodník se startovným → volba Zaplaceno hotově / QR platba / Později
     try { const r = await call('entrySave', args); toast(t('saved')); if (!entry && !r.paid && (r.fee.amount ?? 0) > 0) setCreated(r); else onSaved(r); }
@@ -619,8 +621,10 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
             {perm !== null && <div class="small" id="perm-info"><span class="muted">{t('en.perm', { n: perm })}</span>
               <Check name="perm_off" label={t('en.perm_off')} checked={e.perm_off} onChange={v => setE({ ...e, perm_off: v, bib: v && e.bib === String(perm) ? '' : !v && !e.bib && !entry ? '' : e.bib })} /></div>}
           </div>
-          {isPara ? <Select label={t('f.para_class')} name="para_class" value={f.para_class} onInput={setP('para_class')} options={[['', '—'], ['PD1', 'PD1'], ['PD2', 'PD2'], ['PD3', 'PD3'], ['PD4', 'PD4']]} /> : <span />}
+          {isPara ? <Select label={t('f.para_class')} name="para_class" value={f.para_class} onInput={setP('para_class')} options={[['', '—'], ['PD1', 'PD1'], ['PD2', 'PD2'], ['PD3', 'PD3'], ['PD4', 'PD4']]} />
+            : <Field label={t('f.chip')} name="chip" value={e.chip} onInput={v => setE({ ...e, chip: v })} error={errs.chip} />}
         </div>
+        {isPara && <div class="grid3"><Field label={t('f.chip')} name="chip" value={e.chip} onInput={v => setE({ ...e, chip: v })} error={errs.chip} /></div>}
         <fieldset class="field"><span>{t('f.events')}</span>
           <div class="chips" id="entry-events">{race.events.filter(x => x.code !== 'R').map(x => (
             <button type="button" class={'chip' + (e.events.includes(x.code) ? ' on' : '')} aria-pressed={e.events.includes(x.code)} onClick={() => toggleEv(x.code)} data-code={x.code}>{evName(x)}</button>

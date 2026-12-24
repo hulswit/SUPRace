@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.79**:
+Verze **2.9.80**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -762,6 +762,33 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   nejde upravit na cizí video; po odvolání souhlasu veřejný odkaz přestane platit, po zrušení přihlášky nebo smazání videa také. Video se ukáže, až
   jsou výsledky zveřejněné (potvrzené).
 
+## Čipová časomíra (od 2.9.80 – etapa 1)
+
+**Závod → Nastavení → Čipová časomíra** (u závodu s long distance). Připraveno pro RACE RESULT, formát průjezdů jde nastavit i pro jiné systémy.
+Živé napojení na dekodér přijde v další etapě; teď se průjezdy načítají ze souboru.
+
+- **Čipy závodníků:** seznam závodníků (číslo, jméno, kategorie) s polem *Čip*. **Čtečkou čipů** (připojenou jako klávesnice): klepněte do pole
+  u závodníka a načtěte čip – po Enter se uloží a kurzor skočí na dalšího bez čipu (výdej čísel a čipů u stolku). Hledání číslem, jménem
+  nebo čipem, *jen bez čipu*. **Hromadně vložit…** – řádky „číslo;čip“ z Excelu nebo CSV (číslo, které je ve víc sadách, doplňte sadou nebo
+  kategorií: „1;A100;Sport“), *Náhled* ukáže chyby, *Uložit čipy*. **Smazat všechny čipy**. Čip jde zadat i v kartě přihlášky (pole *Čip*)
+  a je vidět v detailu závodníka v Registraci. Jeden čip smí mít v závodě jen jeden závodník.
+- **Průjezdy ze souboru:** *Soubor…* (soubor průjezdů z dekodéru RACE RESULT – z USB nebo export, nebo z jiné časomíry) nebo vložený text →
+  *Náhled* (počty řádků, průjezdů, známých a neznámých čipů, už uložených) → **Uložit a vyhodnotit**. Průjezdy se vyhodnotí do long distance:
+  - **dojezd** = první průjezd závodníka na trati nejdříve *nejkratší čas na trati* po startu jeho vlny (start vlny zapisuje časomíra jako dosud),
+  - průjezd do *opakované čtení* s po dojezdu se slije, pozdější je *po cíli* (kolo, výjezd z vody) – oboje se ignoruje,
+  - průjezd před startem vlny = *před startem*, neznámý čip = *neznámý čip* – po doplnění čipu nebo startu vlny **Znovu vyhodnotit**,
+  - závodník, který už dojezd má (z telefonu nebo administrace), se nepřepíše.
+  Dojezdy z čipů jsou v long distance jako zápisy časomíry (opravují se tam, potvrzují jako zápisy z telefonů, když je potvrzování zapnuté).
+  Opakovaně nahraný soubor nevadí – uložené průjezdy se přeskočí. **Poslední průjezdy** ukazují čas, čip, závodníka, místo a stav.
+  **Smazat průjezdy** smaže načtené průjezdy (dojezdy v long distance zůstanou).
+- **Formát a pravidla:** *Systém* – **RACE RESULT – dekodér** (záznam průjezdu „číslo průjezdu;čip;datum;čas;…;smyčka“, datum 0000-00-00 =
+  den závodu), *CSV – čip, čas*, nebo *Vlastní*: oddělovač, záhlaví, sloupce čipu, času, data a místa, formát času (hh:mm:ss.kkk, sekundy od půlnoci,
+  ms od 1970, ISO). **Čip nese startovní číslo** – čipy s číslem, bez párování (číslo, které je na trati ve víc sadách, se zapíše až po ruční kontrole).
+  **Posun hodin časomíry** (ms, když hodiny dekodéru jdou jinak), **Jen místa / smyčky** (např. jen cílová smyčka 1), **Opakované čtení do**
+  (výchozí 5 s), **Nejkratší čas na trati** (výchozí 30 s).
+- Čip není nikde veřejně, v exportech ani na tiskových listinách; do balíčku pro notebook jde u přihlášek. Načtené průjezdy zůstávají na serveru
+  (do notebooku nejdou – načtěte soubor tam, kde závod právě běží).
+
 ## Zařízení a víc telefonů (od 2.4.0)
 
 **Závod → Nastavení → Zařízení a offline:**
@@ -1091,6 +1118,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.79 na 2.9.80:** **Čipová časomíra – etapa 1:** čipy závodníků (Nastavení → Čipová časomíra, i čtečkou a hromadně, pole Čip v kartě přihlášky), načtení souboru průjezdů (RACE RESULT nebo nastavitelný formát) a vyhodnocení do long distance. **Databáze se mění** (migrace 018: čip u přihlášky, tabulka průjezdů čipů) – proběhne sama při „Zkontrolovat a ukončit“. Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.78 na 2.9.79:** Natáčení podle dojezdů v aplikaci pro Android (0.20) i u **rozjížděk bez měření času** – předzáznam běží pořád a natáčení spustí první klepnutý dojezd kterékoli rozjížďky. **Aplikaci v telefonu stáhněte znovu** (verze 0.20). Časomíru obnovovat není potřeba. **Databáze se nemění.**
 

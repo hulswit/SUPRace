@@ -702,3 +702,7 @@ input.w-num { width: 7em; }
 .pf-full .pf-cur, .pf-full .pf-m { height: calc(100% - 20px); }
 .pf-full .pf-tk { top: auto; bottom: 0; }
 .pf-full .pf-bar .mono { font-size: 1.05rem; }
+
+/* 2.9.80: čipová časomíra */
+.cp-list { max-height: 55vh; overflow: auto; }
+.cp-in { width: 12em; max-width: 100%; }

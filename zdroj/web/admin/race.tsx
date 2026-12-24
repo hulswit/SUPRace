@@ -18,6 +18,7 @@ import { download, ResultsCfg, ResultsTab } from './results';
 import { CupResults, CupSettings, CupTab } from './cup';
 import { ParaSettings, ParaTab } from './para';
 import { BibsSettings } from './bibs';
+import { ChipSettings } from './chips';
 import { WizardPage } from './wizard';
 import { ClubLinksCard } from './accounts';
 import { RaceAuditSheet } from './audit';
@@ -258,7 +259,7 @@ function Overview({ race, rows, ov }: { race: Race; rows: Entry[] | null; ov: Ov
 /* ---------------- Nastavení závodu ---------------- */
 function RaceSettingsPage({ race, sub, onSaved, setRace }: { race: Race; sub: string; onSaved: () => void; setRace: (r: Race) => void }) {
   const isAdmin = status.value?.me.user?.role === 'admin';
-  const menu: [string, string, string][] = [['wizard', 'check', t('wz.title')], ['race', 'races', t('rs.m_race')], ['reg', 'pay', t('rs.m_reg')], ['bibs', 'entries', t('rs.m_bibs')], ['results', 'results', t('rs.m_results')], ['cup', 'cup', t('rs.m_cup')], ['links', 'clubs', t('ra.links')],
+  const menu: [string, string, string][] = [['wizard', 'check', t('wz.title')], ['race', 'races', t('rs.m_race')], ['reg', 'pay', t('rs.m_reg')], ['bibs', 'entries', t('rs.m_bibs')], ...(race.events.some(x => ['L', 'PL'].includes(x.code)) ? [['chips', 'chip', t('cp.title')] as [string, string, string]] : []), ['results', 'results', t('rs.m_results')], ['cup', 'cup', t('rs.m_cup')], ['links', 'clubs', t('ra.links')],
     ...(race.categories.some(c => c.para) ? [['para', 'para', t('rt.para')] as [string, string, string]] : []), ['devices', 'devices', t('rs.m_devices')], ['pins', 'user', t('pin.title')], ...(isAdmin ? [['access', 'users', t('rs.m_access')] as [string, string, string]] : [])];
   const cur = menu.some(m => m[0] === sub) ? sub : 'race';
   return (
@@ -271,6 +272,7 @@ function RaceSettingsPage({ race, sub, onSaved, setRace }: { race: Race; sub: st
             : cur === 'race' ? <><div class="card"><RaceForm race={race} onSaved={r => { setRace(r); onSaved(); }} /></div>{status.value?.me.user?.role === 'admin' && <RaceDeleteCard race={race} />}</>
             : cur === 'reg' ? <RegSettings race={race} onSaved={onSaved} />
             : cur === 'bibs' ? <BibsSettings race={race} onSaved={onSaved} />
+            : cur === 'chips' ? <ChipSettings race={race} />
             : cur === 'results' ? <ResultsCfg race={race} />
             : cur === 'cup' ? <CupSettings race={race} onSaved={onSaved} />
             : cur === 'para' ? <ParaSettings race={race} onSaved={onSaved} />

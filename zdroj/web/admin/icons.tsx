@@ -24,6 +24,7 @@ const P: Record<string, string> = {
   results: 'M7 21h10M12 17v4M8 3h8v7a4 4 0 0 1-8 0zM5 3h14',
   devices: 'M3 5h13v10H3zM1 18h17M19 8h4v12h-4zM20.5 17h1',
   pay: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4M10 10h4v4h-4z',
   videos: 'M3 6h13v12H3zM16 10l5-3v10l-5-3M7 10l3 2-3 2z',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
   back: 'M15 18l-6-6 6-6',

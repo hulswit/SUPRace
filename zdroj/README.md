@@ -33,6 +33,8 @@ app/
   src/Domain/PrivacyPolicy.php výchozí zásady zpracování osobních údajů (2.9.56, jako 0.21 Race\Privacy): šablona app/templates/zasady-gdpr.md,
                         doplnění míst [***…***] z údajů správce, kontrola nevyplněných míst před zapnutím online přihlášek
   app/templates/zasady-gdpr.md šablona výchozích zásad GDPR (převzatá z 0.21)
+  src/Domain/Chips.php  čipová časomíra (2.9.80): formát průjezdů (settings.chip, RACE RESULT / CSV / vlastní), parse, import souboru, apply do long distance, párování čipů;
+                        Api/ChipApi.php, web/admin/chips.tsx, migrace 018_cipy.php (entries.chip, chip_reads)
   src/Domain/Bibs.php   startovní čísla (2.9.65): režim závodu fed (stálá čísla osob perm_kids/open/sport, rezervace, jiné číslo pro závod)
                         nebo own (rozsahy od–do pro sady), přidělení, kontrola platnosti (bib_warn), přehled sad
   src/Domain/Ld.php     long distance: výpočet ze sledu událostí (project: řádky, časy bez čísla, vlny, ukončení, výsledek každé události),

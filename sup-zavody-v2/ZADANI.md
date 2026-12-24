@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.80 ✅ Čipová časomíra – etapa 1 (čipy, soubor průjezdů, long distance)
 - 2.9.79 ✅ Natáčení podle dojezdů i u rozjížděk bez měření času
 - 2.9.78 ✅ Natáčení podle dojezdů (aplikace i kamera v časomíře), hromadné mazání
 - 2.9.77 ✅ Vzhled aplikace pro Android, zoom posuvníkem, tmavý motiv
@@ -126,6 +127,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.80 (24. 12. 2026) – čipová časomíra, etapa 1
+
+- Požadavek: připravit aplikaci na čipovou časomíru typu RACE RESULT, konfigurovatelně pro odchylky jiných systémů; cíl jsou živá data (etapa 2), teď etapa 1.
+- Migrace 018: `entries.chip` (jedinečný v závodě, Privacy ORG_ONLY), `chip_reads` (čip, at_ms = čas serveru, raw_ms = čas dekodéru, loc, src, status, event_ref).
+- `Domain\Chips`: `cfg` (settings.chip – preset raceresult / csv / custom, čip = číslo, oddělovač, záhlaví, sloupce, formát času, posun, místa, opakované čtení, nejkratší čas), `parse` (řádek → průjezd; RACE RESULT záznam průjezdu dekodéru, značka na začátku se vynechá, datum 0000-00-00 = den závodu), `import` (náhled / uložení, duplicity podle čip + raw + místo), `apply` (do long distance: první průjezd ≥ start vlny + min, dedup, po cíli, před startem, neznámý, mimo LD; událost `finish` s entrant_id, actor chip, zařízení chip:<závod>), `pairs` (číslo;čip[;sada nebo kategorie]), `state`.
+- `ChipApi`: chipState, chipCfgSave, chipSet, chipPairs, chipClear (čipy / průjezdy), chipImport, chipApply; entrySave volitelně `chip`. Audit chip.*.
+- Administrace: Nastavení → Čipová časomíra (web/admin/chips.tsx) – seznam čipů se čtečkou (Enter → další), hromadné párování, soubor průjezdů s náhledem, poslední průjezdy, formát a pravidla; pole Čip v kartě přihlášky a detailu.
+- Etapa 2: živý příjem (most k dekodéru RACE RESULT TCP 3601 / push, PIN „čipová časomíra“) se stejným `parse` a `apply`; etapa 3: rozjížďky, foto finiš, kamery.
 
 ## 2.9.79 (23. 12. 2026) – podle dojezdů i bez měření času
 

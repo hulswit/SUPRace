@@ -1,0 +1,263 @@
+<?php
+declare(strict_types=1);
+
+namespace Sup\Domain;
+
+use Sup\Api\ApiError;
+use Sup\Core\Db;
+use Sup\Core\I18n;
+use Sup\Core\Ulid;
+
+/**
+ * 2.9.80 – čipová časomíra, etapa 1: čísla čipů u přihlášek (párování), formát průjezdů nastavitelný pro různé systémy
+ * (výchozí RACE RESULT – záznam průjezdu z dekodéru „PassingNo;Bib/TranspCode;Date;Time;EventID;Hits;MaxRSSI;InternalData;IsActive;Channel;LoopID;…“),
+ * načtení průjezdů ze souboru a jejich vyhodnocení do long distance (cíl = první průjezd po startu vlny + nejkratší čas, opakovaná čtení se slijí).
+ * Etapa 2 (živě) použije stejné čtení řádků (parse) a vyhodnocení (apply).
+ */
+final class Chips
+{
+    public const PRESETS = [
+        // RACE RESULT dekodér (TCP 3601 / soubor průjezdů): 1 číslo průjezdu, 2 číslo nebo kód čipu, 3 datum, 4 čas, … 11 smyčka (LoopID)
+        'raceresult' => ['delim' => ';', 'header' => false, 'c_chip' => 2, 'c_date' => 3, 'c_time' => 4, 'c_loc' => 11, 'tfmt' => 'hms'],
+        // obecný CSV export: čip, čas
+        'csv' => ['delim' => 'auto', 'header' => true, 'c_chip' => 1, 'c_date' => 0, 'c_time' => 2, 'c_loc' => 0, 'tfmt' => 'hms'],
+    ];
+    public const TFMT = ['hms', 'sec', 'ms', 'iso'];
+    public const DELIM = ['auto', ';', ',', 'tab', '|'];
+
+    public static function cfg(array $settings): array
+    {
+        $c = (array)($settings['chip'] ?? []);
+        $p = self::PRESETS[$c['preset'] ?? 'raceresult'] ?? self::PRESETS['raceresult'];
+        $int = fn($k, $min, $max, $def) => max($min, min($max, (int)($c[$k] ?? $def)));
+        return [
+            'preset' => isset(self::PRESETS[$c['preset'] ?? '']) || ($c['preset'] ?? '') === 'custom' ? $c['preset'] : 'raceresult',
+            'bib' => (bool)($c['bib'] ?? false),
+            'delim' => in_array($c['delim'] ?? null, self::DELIM, true) ? $c['delim'] : $p['delim'],
+            'header' => (bool)($c['header'] ?? $p['header']),
+            'c_chip' => $int('c_chip', 1, 50, $p['c_chip']),
+            'c_date' => $int('c_date', 0, 50, $p['c_date']),
+            'c_time' => $int('c_time', 1, 50, $p['c_time']),
+            'c_loc' => $int('c_loc', 0, 50, $p['c_loc']),
+            'tfmt' => in_array($c['tfmt'] ?? null, self::TFMT, true) ? $c['tfmt'] : $p['tfmt'],
+            'offset' => $int('offset', -86_400_000, 86_400_000, 0),
+            'locs' => trim((string)($c['locs'] ?? '')),
+            'dedup' => $int('dedup', 0, 600, 5),
+            'min' => $int('min', 0, 7200, 30),
+        ];
+    }
+
+    /** Číslo čipu: velká písmena, bez mezer; prázdné = null. */
+    public static function norm(?string $chip): ?string
+    {
+        $c = strtoupper(preg_replace('/\s+/', '', (string)$chip));
+        if ($c === '') return null;
+        if (!preg_match('/^[A-Z0-9._:-]{1,32}$/', $c)) throw ApiError::of('VALIDATION', 'chip.bad', ['c' => mb_substr((string)$chip, 0, 40)]);
+        return $c;
+    }
+
+    /** Čip v závodě jen u jedné přihlášky. */
+    public static function checkFree(string $raceId, ?string $chip, ?string $entryId): void
+    {
+        if ($chip === null) return;
+        $o = Db::one('SELECT e.id, e.bib FROM entries e WHERE e.race_id = ? AND e.chip = ? AND e.id <> ?', [$raceId, $chip, $entryId ?? '']);
+        if ($o) { $m = I18n::t('chip.taken', ['c' => $chip, 'n' => $o['bib'] ?? '–']); throw new ApiError('VALIDATION', $m, ['chip' => $m]); }
+    }
+
+    /**
+     * Jeden řádek souboru / dekodéru → průjezd {chip, raw (ms podle hodin dekodéru), loc} nebo null (záhlaví, prázdný, nečitelný).
+     * $day = datum pro záznamy bez data (dekodér bez nastaveného data dává 0000-00-00) – den závodu.
+     */
+    public static function parse(array $cfg, string $line, string $day): ?array
+    {
+        $line = trim($line, "\r\n\t \u{feff}");
+        if ($line === '') return null;
+        $d = $cfg['delim'];
+        if ($d === 'auto') $d = substr_count($line, ';') >= max(1, substr_count($line, ',')) ? ';' : (str_contains($line, "\t") ? "\t" : ',');
+        elseif ($d === 'tab') $d = "\t";
+        $f = array_map(fn($x) => trim($x, " \"'"), explode($d, $line));
+        // RACE RESULT: odeslané průjezdy mohou mít na začátku značku (např. #P) – první pole bez číslice se vynechá
+        if ($cfg['preset'] === 'raceresult' && isset($f[0]) && $f[0] !== '' && !preg_match('/\d/', $f[0])) array_shift($f);
+        $col = fn(int $i) => $i > 0 ? ($f[$i - 1] ?? '') : '';
+        $chip = strtoupper(preg_replace('/\s+/', '', $col($cfg['c_chip'])));
+        if ($chip === '' || !preg_match('/^[A-Z0-9._:-]{1,32}$/', $chip)) return null;
+        $raw = self::time($cfg['tfmt'], $col($cfg['c_time']), $col($cfg['c_date']), $day);
+        if ($raw === null) return null;
+        return ['chip' => $chip, 'raw' => $raw, 'loc' => mb_substr($col($cfg['c_loc']), 0, 20)];
+    }
+
+    /** Čas průjezdu → ms od 1970 (časové pásmo aplikace). */
+    public static function time(string $fmt, string $t, string $date, string $day): ?int
+    {
+        $t = trim(str_replace(',', '.', $t));
+        if ($t === '') return null;
+        if ($fmt === 'ms') return ctype_digit($t) ? (int)$t : null;
+        if ($fmt === 'iso') { $ts = strtotime($t); return $ts === false ? null : (int)round(((float)$ts + (preg_match('/\.(\d+)/', $t, $m) ? (float)('0.' . $m[1]) : 0)) * 1000); }
+        $date = trim($date);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) || $dm[1] === '0000') {
+            if (preg_match('/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/', $date, $dm)) $date = sprintf('%04d-%02d-%02d', $dm[3], $dm[2], $dm[1]);
+            else $date = $day;
+        }
+        if ($fmt === 'sec') {
+            if (!is_numeric($t)) return null;
+            $ms = (int)round((float)$t * 1000);
+        } else {
+            if (preg_match('/^(\d{4}-\d{2}-\d{2})[ T](.+)$/', $t, $m)) { $date = $m[1]; $t = $m[2]; }
+            if (!preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.(\d{1,6}))?$/', $t, $m)) return null;
+            $ms = (((int)$m[1] * 60 + (int)$m[2]) * 60 + (int)($m[3] ?? 0)) * 1000 + (isset($m[4]) ? (int)round((float)('0.' . $m[4]) * 1000) : 0);
+        }
+        $mid = strtotime($date . ' 00:00:00');
+        return $mid === false ? null : $mid * 1000 + $ms;
+    }
+
+    /** Den závodu (datum pro průjezdy bez data). */
+    private static function day(array $race): string { return (string)($race['date_from'] ?? '') ?: date('Y-m-d'); }
+
+    /**
+     * Načtení průjezdů z textu (soubor z dekodéru / časomíry). $save = uložit do chip_reads; jinak náhled.
+     * Vrací počty a prvních 200 řádků s napojením na přihlášky.
+     */
+    public static function import(array $race, string $text, string $src, bool $save): array
+    {
+        $rid = (string)$race['id'];
+        $cfg = self::cfg(json_decode((string)($race['settings'] ?? ''), true) ?: []);
+        $locs = $cfg['locs'] === '' ? [] : array_map('trim', explode(',', $cfg['locs']));
+        $lines = preg_split('/\r\n|\r|\n/', $text) ?: [];
+        if ($cfg['header'] && $lines) array_shift($lines);
+        $byChip = self::chipMap($rid);
+        $out = []; $n = ['lines' => 0, 'reads' => 0, 'bad' => 0, 'loc' => 0, 'known' => 0, 'unknown' => 0, 'dup' => 0, 'new' => 0];
+        $now = time();
+        foreach ($lines as $ln) {
+            if (trim($ln) === '') continue;
+            $n['lines']++;
+            $p = self::parse($cfg, $ln, self::day($race));
+            if (!$p) { $n['bad']++; continue; }
+            if ($locs && !in_array($p['loc'], $locs, true)) { $n['loc']++; continue; }
+            $n['reads']++;
+            $e = self::resolve($cfg, $byChip, $p['chip']);
+            $e ? $n['known']++ : $n['unknown']++;
+            $at = $p['raw'] + $cfg['offset'];
+            $dup = (bool)Db::val('SELECT 1 FROM chip_reads WHERE race_id = ? AND chip = ? AND raw_ms = ? AND loc = ?', [$rid, $p['chip'], $p['raw'], $p['loc']]);
+            if ($dup) $n['dup']++;
+            elseif ($save) {
+                Db::insert('chip_reads', ['race_id' => $rid, 'chip' => $p['chip'], 'at_ms' => $at, 'raw_ms' => $p['raw'], 'loc' => $p['loc'], 'src' => mb_substr($src, 0, 80), 'status' => '', 'event_ref' => null, 'created_at' => $now]);
+                $n['new']++;
+            } else $n['new']++;
+            if (count($out) < 200) $out[] = ['chip' => $p['chip'], 'at' => $at, 'loc' => $p['loc'], 'bib' => $e['bib'] ?? null, 'entry_id' => $e['id'] ?? null, 'dup' => $dup];
+        }
+        return ['n' => $n, 'rows' => $out];
+    }
+
+    /** chip → {id, bib}; v režimu „čip = startovní číslo“ se přihláška hledá až při vyhodnocení (číslo se v sadách opakuje). */
+    private static function chipMap(string $rid): array
+    {
+        $m = [];
+        foreach (Db::all('SELECT id, bib, chip FROM entries WHERE race_id = ? AND chip IS NOT NULL', [$rid]) as $r) $m[$r['chip']] = ['id' => $r['id'], 'bib' => $r['bib'] === null ? null : (int)$r['bib']];
+        return $m;
+    }
+
+    private static function resolve(array $cfg, array $byChip, string $chip): ?array
+    {
+        if (isset($byChip[$chip])) return $byChip[$chip];
+        if ($cfg['bib'] && ctype_digit($chip) && (int)$chip > 0) return ['id' => null, 'bib' => (int)$chip];
+        return null;
+    }
+
+    /**
+     * Vyhodnocení nezpracovaných průjezdů do long distance: první průjezd závodníka na trati nejdříve „min“ s po startu jeho vlny = cíl.
+     * Průjezdy do „dedup“ s po cíli = opakované čtení; pozdější = po cíli (kolo, výjezd); před startem = brzy. Vrací počty.
+     */
+    public static function apply(array $race): array
+    {
+        $rid = (string)$race['id'];
+        $cfg = self::cfg(json_decode((string)($race['settings'] ?? ''), true) ?: []);
+        $reads = Db::all("SELECT * FROM chip_reads WHERE race_id = ? AND status IN ('', 'unknown', 'other', 'early') ORDER BY at_ms, id", [$rid]);
+        $n = ['finish' => 0, 'dup' => 0, 'done' => 0, 'early' => 0, 'unknown' => 0, 'other' => 0];
+        if (!$reads) return $n;
+        $byChip = self::chipMap($rid);
+        // stav long distance (hlavní i para / prone část – každá disciplína typu wave)
+        $evs = Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'wave'", [$rid]);
+        $rows = [];   // entry_id → [event_id, start, fin, state, bib]
+        foreach ($evs as $ev) foreach (Ld::project($race, $ev)['rows'] as $x)
+            if (!($x['cancelled'] ?? false)) $rows[$x['id']] = ['ev' => $ev['id'], 'start' => $x['start'], 'fin' => $x['fin'], 'state' => $x['state'], 'bib' => $x['bib']];
+        $dev = 'chip:' . $rid;
+        Db::exec('INSERT INTO devices (id, race_id, name, last_sync, created_at, user_label) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET last_sync = excluded.last_sync', [$dev, $rid, 'chip', time(), time(), I18n::t('chip.device')]);
+        $cur = (int)Db::val('SELECT COALESCE(MAX(cursor), 0) FROM events WHERE race_id = ?', [$rid]);
+        $mark = fn(array $r, string $st, ?string $ref = null) => Db::update('chip_reads', ['status' => $st, 'event_ref' => $ref], 'id = ?', [(int)$r['id']]);
+        $touched = false;
+        foreach ($reads as $r) {
+            $at = (int)$r['at_ms'];
+            $e = self::resolve($cfg, $byChip, (string)$r['chip']);
+            if (!$e) { $mark($r, 'unknown'); $n['unknown']++; continue; }
+            $id = $e['id'];
+            if ($id === null) {   // čip = startovní číslo: závodník s tím číslem na trati (číslo se v sadách opakuje)
+                $cand = array_keys(array_filter($rows, fn($x) => $x['bib'] === $e['bib'] && $x['start'] !== null && $at >= $x['start']));
+                $course = array_values(array_filter($cand, fn($k) => $rows[$k]['fin'] === null));
+                $id = count($course) === 1 ? $course[0] : (count($cand) === 1 ? $cand[0] : null);
+                if ($id === null) { $mark($r, $cand ? 'other' : 'unknown'); $n[$cand ? 'other' : 'unknown']++; continue; }
+            }
+            $x = $rows[$id] ?? null;
+            if (!$x) { $mark($r, 'other'); $n['other']++; continue; }   // závodník bez long distance (např. jen rozjížďky)
+            if ($x['start'] === null || $at < $x['start'] + $cfg['min'] * 1000) { $mark($r, 'early'); $n['early']++; continue; }
+            if ($x['fin'] !== null) {
+                $st = abs($at - (int)$x['fin']) <= $cfg['dedup'] * 1000 ? 'dup' : 'done';
+                $mark($r, $st); $n[$st]++; continue;
+            }
+            $eid = Ulid::new(max(0, $at));
+            Db::insert('events', ['id' => $eid, 'race_id' => $rid, 'event_id' => $x['ev'], 'device_id' => $dev, 'seq' => 0, 'at_ms' => $at, 'at_raw_ms' => (int)$r['raw_ms'],
+                'server_at' => time(), 'cursor' => ++$cur, 'actor' => 'chip', 'type' => 'finish', 'start_id' => null, 'entrant_id' => $id,
+                'data' => json_encode(['src' => 'chip', 'chip' => $r['chip']], JSON_UNESCAPED_UNICODE)]);
+            $rows[$id]['fin'] = $at; $rows[$id]['state'] = 'done';
+            $mark($r, 'used', $eid); $n['finish']++; $touched = true;
+        }
+        if ($touched) Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]);
+        return $n;
+    }
+
+    /** Hromadné párování „číslo;čip[;sada]“ (řádky z Excelu, CSV). Vrací náhled / uložené počty a chyby. */
+    public static function pairs(array $race, string $text, bool $save): array
+    {
+        $rid = (string)$race['id'];
+        $ents = Db::all("SELECT e.id, e.bib, e.chip, g.name AS gname, c.name AS cname FROM entries e LEFT JOIN start_groups g ON g.id = e.group_id LEFT JOIN categories c ON c.id = e.category_id WHERE e.race_id = ? AND e.status <> 'cancelled' AND e.bib IS NOT NULL", [$rid]);
+        $rows = []; $errs = []; $seen = [];
+        foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $i => $ln) {
+            if (trim($ln) === '') continue;
+            $f = array_map('trim', preg_split('/[;,\t]/', $ln));
+            if (!ctype_digit($f[0] ?? '')) { if ($i > 0 || !preg_match('/\p{L}/u', $ln)) $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }   // záhlaví přeskočit
+            try { $chip = self::norm($f[1] ?? ''); } catch (ApiError $e) { $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }
+            if ($chip === null) { $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }
+            $set = mb_strtolower($f[2] ?? '');
+            $m = array_values(array_filter($ents, fn($e) => (int)$e['bib'] === (int)$f[0] && ($set === '' || in_array($set, [mb_strtolower((string)$e['gname']), mb_strtolower((string)$e['cname'])], true))));
+            if (count($m) !== 1) { $errs[] = I18n::t(count($m) ? 'chip.p_many' : 'chip.p_none', ['r' => $i + 1, 'n' => $f[0]]); continue; }
+            if (isset($seen[$chip])) { $errs[] = I18n::t('chip.p_twice', ['r' => $i + 1, 'c' => $chip]); continue; }
+            $seen[$chip] = true;
+            $rows[] = ['id' => $m[0]['id'], 'bib' => (int)$m[0]['bib'], 'chip' => $chip, 'old' => $m[0]['chip']];
+        }
+        // čip, který má jiná přihláška a v souboru se jí nemění
+        $mine = array_column($rows, 'id', 'chip');
+        foreach ($ents as $e) if ($e['chip'] !== null && isset($mine[$e['chip']]) && $mine[$e['chip']] !== $e['id'] && !in_array($e['id'], array_column($rows, 'id'), true))
+            $errs[] = I18n::t('chip.taken', ['c' => $e['chip'], 'n' => $e['bib']]);
+        if ($save && !$errs) {
+            $ids = array_column($rows, 'id');
+            if ($ids) Db::exec('UPDATE entries SET chip = NULL WHERE race_id = ? AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', [$rid, ...$ids]);
+            foreach ($rows as $r) Db::update('entries', ['chip' => $r['chip'], 'updated_at' => time()], 'id = ?', [$r['id']]);
+        }
+        return ['rows' => array_slice($rows, 0, 500), 'count' => count($rows), 'changed' => count(array_filter($rows, fn($r) => $r['old'] !== $r['chip'])), 'errors' => array_slice($errs, 0, 50)];
+    }
+
+    /** Přehled: počty čipů a průjezdů podle stavu, posledních 300 průjezdů. */
+    public static function state(array $race): array
+    {
+        $rid = (string)$race['id'];
+        $st = array_column(Db::all('SELECT status, COUNT(*) AS n FROM chip_reads WHERE race_id = ? GROUP BY status', [$rid]), 'n', 'status');
+        return [
+            'cfg' => self::cfg(json_decode((string)($race['settings'] ?? ''), true) ?: []),
+            'presets' => self::PRESETS,
+            'chips' => (int)Db::val('SELECT COUNT(*) FROM entries WHERE race_id = ? AND chip IS NOT NULL', [$rid]),
+            'reads' => array_map('intval', $st),
+            'last' => array_map(fn($r) => ['id' => (int)$r['id'], 'chip' => $r['chip'], 'at' => (int)$r['at_ms'], 'loc' => $r['loc'], 'status' => $r['status'], 'src' => $r['src']],
+                Db::all('SELECT * FROM chip_reads WHERE race_id = ? ORDER BY at_ms DESC, id DESC LIMIT 300', [$rid])),
+        ];
+    }
+}
