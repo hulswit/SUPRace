@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.84 ✅ Ikony PWA v designu aplikace
 - 2.9.83 ✅ Čipy od různých poskytovatelů: kódy sad (předpona / posun), sloupce párování, stažení párování
 - 2.9.82 ✅ Emulátor dekodéru RACE RESULT (Python + PySide6) na testování čipové časomíry
 - 2.9.81 ✅ Čipová časomíra – etapa 2 (živě z dekodéru: most, PIN čipové časomíry)
@@ -130,6 +131,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.84 (24. 12. 2026) – ikony PWA
+
+- Požadavek: ikony PWA mobilních aplikací víc odpovídající designu aplikace.
+- `tools/ikony.py` (fontTools + rsvg-convert, písmo Barlow Condensed 800 z @fontsource jako křivky): administrace „SUP))“ (bílé SUP, modré „))“ jako logo v liště), časomíra ploché stopky (bílý ciferník, modrá výseč); černý celoplošný čtverec (ostré hrany), maskable s motivem v bezpečné zóně (0,66), apple 0,8, 32 px zjednodušené. Zdrojová SVG `web/static/icons/{admin,timing}.svg`, `public/favicon.ico` z ikony administrace.
+- Manifesty: theme_color a background_color #000000 (horní lišta), verze ikon ?v=2.9.84.
 
 ## 2.9.83 (24. 12. 2026) – čipy od různých poskytovatelů, opakující se čísla v sadách
 
