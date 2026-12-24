@@ -25,7 +25,8 @@ final class ChipApi
             'chipState' => [
                 'auth' => 'race',
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ cfg: ' . self::CFG . '; presets: Record<string, { delim: string; header: boolean; c_chip: number; c_date: number; c_time: number; c_loc: number; tfmt: string }>; chips: number; reads: Record<string, number>; last: { id: number; chip: string; at: number; loc: string; status: string; src: string }[] }',
+                'ret' => '{ cfg: ' . self::CFG . '; presets: Record<string, { delim: string; header: boolean; c_chip: number; c_date: number; c_time: number; c_loc: number; tfmt: string }>; chips: number; reads: Record<string, number>; '
+                    . 'live: { ago: number; since: number; src: string; host: string; mode: string; ver: string; dec_n: number | null; clock: number | null; queue: number; err: string; total: number; last_ago: number | null } | null; last: { id: number; chip: string; at: number; loc: string; status: string; src: string }[] }',
                 'run' => fn(array $a) => Chips::state(self::race($a['race_id'])),
             ],
             'chipCfgSave' => [
@@ -46,6 +47,7 @@ final class ChipApi
                     $s['chip'] = $a['cfg'];
                     $new = Chips::cfg($s);
                     $s['chip'] = $new;
+                    if ($new['offset'] !== $old['offset']) Chips::reoffset($race, $new['offset']);   // 2.9.81
                     Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
                     $ch = [];
                     foreach ($new as $k => $v) if (($old[$k] ?? null) !== $v) $ch[$k] = [$old[$k] ?? null, $v];
@@ -111,6 +113,23 @@ final class ChipApi
                         Audit::log('chip.import', $a['race_id'], ['count' => $r['n']['new'], 'results' => $r['applied']['finish']], $a['race_id']);
                     }
                     return $r;
+                },
+            ],
+            // 2.9.81: průjezdy živě z mostu u dekodéru (PIN čipové časomíry nebo pořadatel); prázdné = průběžné hlášení mostu
+            'chipPush' => [
+                'auth' => 'race', 'write' => true, 'chip' => true, 'rev' => false, 'rate' => [400, 60],
+                'args' => ['race_id' => 'ulid', 'lines' => ['type' => 'array', 'of' => ['type' => 'string', 'max' => 500], 'max' => 500],
+                    'src' => ['type' => 'string', 'max' => 80, 'opt' => true, 'def' => ''],
+                    'info' => ['type' => 'object', 'opt' => true, 'def' => [], 'props' => [
+                        'host' => ['type' => 'string', 'max' => 80, 'opt' => true, 'def' => ''], 'mode' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''],
+                        'ver' => ['type' => 'string', 'max' => 20, 'opt' => true, 'def' => ''], 'dec_n' => ['type' => 'int', 'min' => 0, 'opt' => true, 'null' => true],
+                        'dec' => ['type' => 'string', 'max' => 40, 'opt' => true, 'def' => ''], 'age' => ['type' => 'int', 'min' => 0, 'max' => 3600000, 'opt' => true, 'def' => 0],
+                        'queue' => ['type' => 'int', 'min' => 0, 'opt' => true, 'def' => 0], 'err' => ['type' => 'string', 'max' => 200, 'opt' => true, 'def' => '']]]],
+                'ret' => '{ n: { lines: number; saved: number; dup: number; bad: number; loc: number }; applied: ' . self::N . ' | null; now: number }',
+                'run' => function (array $a) {
+                    $race = self::race($a['race_id']);
+                    if ($race['status'] === 'archive') throw ApiError::of('VALIDATION', 'timing.archived');
+                    return Chips::push($race, $a['lines'], $a['src'], $a['info']);
                 },
             ],
             // znovu vyhodnotit nezpracované průjezdy (po doplnění čipů, po startu vlny, po změně pravidel)

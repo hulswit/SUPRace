@@ -706,3 +706,6 @@ input.w-num { width: 7em; }
 /* 2.9.80: čipová časomíra */
 .cp-list { max-height: 55vh; overflow: auto; }
 .cp-in { width: 12em; max-width: 100%; }
+
+/* 2.9.81: příkaz pro spuštění mostu čipů */
+.cl-cmd { display: block; padding: 6px 10px; border-radius: 8px; background: var(--surface-2, rgba(127,127,127,.12)); font-size: 12.5px; overflow-x: auto; white-space: nowrap; }

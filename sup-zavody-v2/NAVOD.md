@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.80**:
+Verze **2.9.81**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -762,10 +762,31 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   nejde upravit na cizí video; po odvolání souhlasu veřejný odkaz přestane platit, po zrušení přihlášky nebo smazání videa také. Video se ukáže, až
   jsou výsledky zveřejněné (potvrzené).
 
-## Čipová časomíra (od 2.9.80 – etapa 1)
+## Čipová časomíra (od 2.9.80; živě od 2.9.81)
 
 **Závod → Nastavení → Čipová časomíra** (u závodu s long distance). Připraveno pro RACE RESULT, formát průjezdů jde nastavit i pro jiné systémy.
-Živé napojení na dekodér přijde v další etapě; teď se průjezdy načítají ze souboru.
+Průjezdy přicházejí **živě** z mostu u dekodéru (níže), nebo se načtou ze souboru.
+
+- **Živě z dekodéru (od 2.9.81):** na notebooku v cíli běží **most** (`most-cipy.py`, stáhnete ho na této stránce) – čte průjezdy
+  z dekodéru a hned je posílá do aplikace; dojezdy se zapisují do long distance během závodu (stejná pravidla jako u souboru, níže).
+  1. **PIN čipové časomíry** – tlačítko *Vytvořit PIN* (nebo PINy závodu → druh *Čipová časomíra*). Tento PIN smí jen posílat průjezdy
+     do tohoto závodu – do časomíry v telefonu ani do administrace se jím přihlásit nejde. Vytváří ho pořadatel s účtem.
+  2. Na notebooku **Python 3.8+** (python.org; na Windows při instalaci zaškrtněte *Add python.exe to PATH*), stáhněte `most-cipy.py`.
+  3. V příkazovém řádku ve složce se souborem spusťte příkaz ze stránky (zkopírujete ho), např.
+     `py most-cipy.py --server https://suprace.tomh.cz --zavod <zkratka> --dekoder 192.168.1.10` – zeptá se na PIN (nikam ho neukládá).
+     Dvojklik na soubor se zeptá na všechno. Na Macu / v Linuxu `python3` místo `py`.
+  - **Zdroje:** `--dekoder IP` (RACE RESULT, TCP 3601 – most se každou sekundu ptá na nové průjezdy a pamatuje si, kde skončil),
+    `--tcp IP:PORT` (jiná časomíra, která po síti posílá řádky průjezdů; úvodní příkaz `--prikaz`), `--soubor CESTA` (soubor, který časomíra
+    průběžně doplňuje). Řádky se čtou podle *Formátu a pravidel* – jiný systém se přizpůsobí nastavením, ne úpravou mostu.
+  - Dekodér musí být v **provozním režimu** (Operation mode), notebook ve stejné síti. Most čte všechny průjezdy aktuálního souboru dekodéru
+    (stejný průjezd podruhé aplikace přeskočí); `--jen-nove` při prvním spuštění vynechá starší, `--od N` čte od průjezdu N.
+  - **Výpadek signálu:** průjezdy čekají v notebooku (soubor `most-cipy-<závod>.fronta` vedle mostu) a odešlou se samy, i po novém spuštění.
+  - **Stav mostu** na stránce: připojeno / spojení přerušeno, dekodér, počet průjezdů v dekodéru, přijaté, kolik čeká v notebooku, chyba
+    (např. nedostupný dekodér). Průjezdy se při běžícím mostu obnovují samy.
+  - **Hodiny dekodéru:** most hlásí čas dekodéru a stránka ukáže, o kolik jde napřed nebo pozadu proti serveru (a tím telefonům v cíli).
+    *Srovnat posunem* nastaví *Posun hodin časomíry*; změna posunu přepočítá i už přijaté průjezdy, které ještě nejsou dojezdem.
+  - **Vyzkoušení bez dekodéru:** `py most-cipy.py --zkusebni-dekoder` napodobí dekodér na notebooku (napíšete čip + Enter = průjezd),
+    v druhém okně most s `--dekoder 127.0.0.1`.
 
 - **Čipy závodníků:** seznam závodníků (číslo, jméno, kategorie) s polem *Čip*. **Čtečkou čipů** (připojenou jako klávesnice): klepněte do pole
   u závodníka a načtěte čip – po Enter se uloží a kurzor skočí na dalšího bez čipu (výdej čísel a čipů u stolku). Hledání číslem, jménem
@@ -786,8 +807,9 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   ms od 1970, ISO). **Čip nese startovní číslo** – čipy s číslem, bez párování (číslo, které je na trati ve víc sadách, se zapíše až po ruční kontrole).
   **Posun hodin časomíry** (ms, když hodiny dekodéru jdou jinak), **Jen místa / smyčky** (např. jen cílová smyčka 1), **Opakované čtení do**
   (výchozí 5 s), **Nejkratší čas na trati** (výchozí 30 s).
-- Čip není nikde veřejně, v exportech ani na tiskových listinách; do balíčku pro notebook jde u přihlášek. Načtené průjezdy zůstávají na serveru
-  (do notebooku nejdou – načtěte soubor tam, kde závod právě běží).
+- Čip není nikde veřejně, v exportech ani na tiskových listinách; do balíčku pro notebook jde u přihlášek. Průjezdy zůstávají na serveru
+  (do notebooku nejdou – načtěte soubor tam, kde závod právě běží; most posílá jen na server). Závod převzatý notebookem (offline) průjezdy z mostu
+  nepřijme, archivovaný také ne.
 
 ## Zařízení a víc telefonů (od 2.4.0)
 
@@ -1118,6 +1140,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.80 na 2.9.81:** **Čipová časomíra živě:** most `most-cipy.py` na notebooku u dekodéru RACE RESULT (nebo jiné časomíry či souboru) posílá průjezdy hned do aplikace, nový druh PINu *Čipová časomíra*, stav mostu a srovnání hodin dekodéru na stránce Nastavení → Čipová časomíra. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.79 na 2.9.80:** **Čipová časomíra – etapa 1:** čipy závodníků (Nastavení → Čipová časomíra, i čtečkou a hromadně, pole Čip v kartě přihlášky), načtení souboru průjezdů (RACE RESULT nebo nastavitelný formát) a vyhodnocení do long distance. **Databáze se mění** (migrace 018: čip u přihlášky, tabulka průjezdů čipů) – proběhne sama při „Zkontrolovat a ukončit“. Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

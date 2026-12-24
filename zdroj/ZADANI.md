@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.81 ✅ Čipová časomíra – etapa 2 (živě z dekodéru: most, PIN čipové časomíry)
 - 2.9.80 ✅ Čipová časomíra – etapa 1 (čipy, soubor průjezdů, long distance)
 - 2.9.79 ✅ Natáčení podle dojezdů i u rozjížděk bez měření času
 - 2.9.78 ✅ Natáčení podle dojezdů (aplikace i kamera v časomíře), hromadné mazání
@@ -127,6 +128,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.81 (24. 12. 2026) – čipová časomíra, etapa 2 (živě)
+
+- Požadavek: data z čipové časomíry RACE RESULT živě během závodu, konfigurovatelně pro jiné systémy.
+- Protokol dekodéru RACE RESULT (TCP 3601, text, CrLf): GETPROTOCOL / SETPROTOCOL (nejvyšší podporovaná verze), `PASSINGS` → `PASSINGS;N;soubor`, `od:počet` → záznamy průjezdů a prázdný řádek (`ONLY N` mimo rozsah), `GETTIME`. Most používá dotazování (pull) po 1 s – funguje i se staršími dekodéry, po výpadku pokračuje od posledního přečteného průjezdu; nový soubor dekodéru (jiné číslo souboru nebo méně průjezdů) = čte od začátku.
+- Most `public/stahnout/most-cipy.py` (Python 3.8+, jen standardní knihovna): zdroje `--dekoder` (RACE RESULT), `--tcp` (obecné řádky po síti, `--prikaz`), `--soubor` (dopisovaný soubor), `--zkusebni-dekoder` (napodobí dekodér; čip + Enter, `--cipy`, `--kazdych`). Přihlášení `loginPin` s `chip: true` (PIN se zadává při spuštění, neukládá se), fronta `most-cipy-<závod>.fronta` a stav `.stav` vedle skriptu, dávky po 200 řádcích, hlášení každých 10 s, při výpadku opakování s prodlevou; odmítnutá dávka → po jednom řádku, odmítnutý řádek do `.odmitnute`.
+- PIN druhu `chip`: `loginPin(chip=true)` přihlásí jen PIN čipů, časomíra a administrace PIN čipů nepřijmou; Kernel – relace PINu čipů smí jen funkce s `'chip' => true` (chipPush). PIN vytvoří jen pořadatel s účtem (PIN správy dál jen PINy časomíry – nezobrazí ani nesmaže PIN čipů).
+- `chipPush(race_id, lines ≤ 500, src, info)` (`'rev' => false` – Kernel u něj nezvyšuje rev; změnu ohlásí `apply` jen při novém dojezdu): `Chips::push` – parse podle nastavení formátu, `INSERT OR IGNORE` (stejný průjezd podruhé se přeskočí), `apply` při nových průjezdech nebo nejvýš 1× za 5 s; stav mostu `DATA_DIR/cache/chiplive-<závod>.json` (poslední spojení, zdroj, verze, průjezdů v dekodéru, fronta, chyba, přijato, odchylka hodin dekodéru = čas dne dekodéru − čas serveru v okamžiku zjištění). `chipState.live`. Archivovaný závod průjezdy nepřijme, závod převzatý notebookem také ne (zámek offline).
+- `chipCfgSave`: změna posunu přepočítá `at_ms` průjezdů, které ještě nejsou dojezdem (`Chips::reoffset`).
+- Administrace: karta *Živě z dekodéru* (stav mostu, hodiny dekodéru a *Srovnat posunem*, návod: PIN, stažení, příkaz se zkratkou závodu a adresou, zkušební dekodér); obnovování po 3 s, když most běží. PINy: druh *Čipová časomíra*.
+- Etapa 3: rozjížďky, foto finiš, kamery podle průjezdů.
 
 ## 2.9.80 (24. 12. 2026) – čipová časomíra, etapa 1
 

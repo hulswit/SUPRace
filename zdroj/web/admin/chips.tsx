@@ -1,10 +1,11 @@
 // Čipová časomíra (2.9.80, etapa 1): čísla čipů závodníků (párování i čtečkou), načtení souboru průjezdů a vyhodnocení do long distance,
 // formát průjezdů nastavitelný pro různé systémy (výchozí RACE RESULT).
+// 2.9.81 (etapa 2): průjezdy živě – most na notebooku u dekodéru (stahnout/most-cipy.py, PIN čipové časomíry), stav mostu a hodiny dekodéru.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call, type Args, type Ret } from '../shared/api';
 import { addTexts, lang, t } from '../shared/i18n';
 import { norm } from '../shared/search';
-import { Button, Sheet, ask, toast, toastErr } from '../shared/ui';
+import { Badge, Button, Sheet, ask, toast, toastErr } from '../shared/ui';
 import { Racer } from './kit';
 import { type Race } from './races';
 
@@ -31,6 +32,18 @@ addTexts({
   'cp.locs': 'Jen místa / smyčky', 'cp.locs_h': 'Např. „1“ nebo „1,2“ – ostatní průjezdy se přeskočí. Prázdné = všechny.',
   'cp.dedup': 'Opakované čtení do (s)', 'cp.min': 'Nejkratší čas na trati (s)', 'cp.min_h': 'Průjezdy dřív po startu vlny se nepočítají (start pod anténou, rozjíždění).',
   'cp.save_cfg': 'Uložit nastavení', 'cp.cfg_ok': 'Nastavení uloženo.',
+  'cl.title': 'Živě z dekodéru', 'cl.on': 'připojeno', 'cl.lost': 'spojení přerušeno', 'cl.off': 'most neběží',
+  'cl.intro': 'Most na notebooku v cíli čte průjezdy z dekodéru a hned je posílá sem – dojezdy se zapisují do long distance během závodu. Při výpadku signálu průjezdy čekají v notebooku a odešlou se samy.',
+  'cl.src': 'Zdroj', 'cl.dec_n': 'Průjezdů v dekodéru', 'cl.total': 'Přijato', 'cl.last': 'poslední průjezd', 'cl.queue': 'Čeká v notebooku', 'cl.contact': 'Poslední spojení', 'cl.ago': 'před {s}',
+  'cl.clock': 'Hodiny dekodéru', 'cl.ahead': 'o {s} s napřed', 'cl.behind': 'o {s} s pozadu', 'cl.exact': 'souhlasí se serverem', 'cl.fixed': 'srovnáno posunem',
+  'cl.fix': 'Srovnat posunem {ms} ms', 'cl.fix_t': 'Nastaví posun hodin časomíry tak, aby časy průjezdů odpovídaly serveru (a tím časomíře v telefonech). Platí pro průjezdy, které ještě nejsou dojezdem.', 'cl.fix_ok': 'Posun hodin nastaven.',
+  'cl.how': 'Jak spustit most', 'cl.s1': 'PIN čipové časomíry – smí jen posílat průjezdy do tohoto závodu.', 'cl.pin': 'Vytvořit PIN', 'cl.pins': 'PINy závodu →',
+  'cl.s2': 'Na notebooku Python 3.8 nebo novější (python.org – při instalaci na Windows zaškrtněte „Add python.exe to PATH“) a stáhněte most:', 'cl.dl': 'Stáhnout most-cipy.py',
+  'cl.s3': 'Spusťte v příkazovém řádku ve složce se staženým souborem (zeptá se na PIN):', 'cl.kind': 'Zdroj průjezdů', 'cl.k_dec': 'Dekodér RACE RESULT', 'cl.k_tcp': 'Jiná časomíra po síti (IP:port)', 'cl.k_file': 'Soubor průjezdů',
+  'cl.addr': 'Adresa', 'cl.copy': 'Kopírovat', 'cl.copied': 'Zkopírováno.', 'cl.mac': 'Na Macu a v Linuxu místo „py“ napište „python3“. Dvojklik na soubor se na všechno zeptá.',
+  'cl.s4': 'Vyzkoušení bez dekodéru: v jednom okně spusťte zkušební dekodér (napíšete čip + Enter = průjezd), v druhém most s adresou dekodéru 127.0.0.1:',
+  'cl.rr': 'Dekodér musí být v provozním režimu (Operation mode) – v testovacím režimu průjezdy neukládá. Notebook musí být ve stejné síti jako dekodér.',
+  'cl.pin_t': 'PIN čipové časomíry', 'cl.pin_label': 'Most čipů', 'cl.pin_use': 'Zadejte ho mostu při spuštění. Najdete ho i v PINech závodu (👁).',
 }, {
   'cp.title': 'Chip timing', 'cp.intro': 'Athletes’ chips and passings from chip timing (RACE RESULT or other – set the format below). Passings from a file are evaluated into long distance as finishes; other timing records stay.',
   'cp.chips': 'Athletes’ chips', 'cp.with': 'With chip {n} of {m}', 'cp.only_no': 'without chip only', 'cp.search': 'Search number, name or chip', 'cp.chip': 'Chip', 'cp.cat': 'Category',
@@ -54,6 +67,18 @@ addTexts({
   'cp.locs': 'Only locations / loops', 'cp.locs_h': 'E.g. “1” or “1,2” – other passings are skipped. Empty = all.',
   'cp.dedup': 'Repeated read within (s)', 'cp.min': 'Shortest time on course (s)', 'cp.min_h': 'Passings earlier after the wave start do not count (start under the antenna, warm-up).',
   'cp.save_cfg': 'Save settings', 'cp.cfg_ok': 'Settings saved.',
+  'cl.title': 'Live from the decoder', 'cl.on': 'connected', 'cl.lost': 'connection lost', 'cl.off': 'bridge not running',
+  'cl.intro': 'A bridge on the laptop at the finish reads passings from the decoder and sends them here at once – finishes are recorded into long distance during the race. Without signal, passings wait on the laptop and are sent automatically.',
+  'cl.src': 'Source', 'cl.dec_n': 'Passings in the decoder', 'cl.total': 'Received', 'cl.last': 'last passing', 'cl.queue': 'Waiting on the laptop', 'cl.contact': 'Last contact', 'cl.ago': '{s} ago',
+  'cl.clock': 'Decoder clock', 'cl.ahead': '{s} s ahead', 'cl.behind': '{s} s behind', 'cl.exact': 'matches the server', 'cl.fixed': 'corrected by the offset',
+  'cl.fix': 'Correct with offset {ms} ms', 'cl.fix_t': 'Sets the timing clock offset so passing times match the server (and so the timing on phones). Applies to passings that are not finishes yet.', 'cl.fix_ok': 'Clock offset set.',
+  'cl.how': 'How to run the bridge', 'cl.s1': 'Chip timing PIN – it may only send passings to this race.', 'cl.pin': 'Create PIN', 'cl.pins': 'Race PINs →',
+  'cl.s2': 'Python 3.8 or newer on the laptop (python.org – on Windows tick “Add python.exe to PATH” when installing) and download the bridge:', 'cl.dl': 'Download most-cipy.py',
+  'cl.s3': 'Run it in a command prompt in the folder with the downloaded file (it asks for the PIN):', 'cl.kind': 'Passings source', 'cl.k_dec': 'RACE RESULT decoder', 'cl.k_tcp': 'Other timing over the network (IP:port)', 'cl.k_file': 'Passings file',
+  'cl.addr': 'Address', 'cl.copy': 'Copy', 'cl.copied': 'Copied.', 'cl.mac': 'On a Mac and Linux type “python3” instead of “py”. Double-clicking the file asks for everything.',
+  'cl.s4': 'Trying it without a decoder: run the test decoder in one window (type a chip + Enter = passing) and the bridge in another with decoder address 127.0.0.1:',
+  'cl.rr': 'The decoder must be in operation mode – in test mode it does not store passings. The laptop must be on the same network as the decoder.',
+  'cl.pin_t': 'Chip timing PIN', 'cl.pin_label': 'Chip bridge', 'cl.pin_use': 'Enter it into the bridge when starting it. It is also in the race PINs (👁).',
 });
 
 type St = Ret<'chipState'>;
@@ -68,9 +93,17 @@ export function ChipSettings({ race }: { race: Race }) {
   const [ents, setEnts] = useState<Ent[]>([]);
   const load = () => Promise.all([call('chipState', { race_id: race.id }), call('entriesList', { race_id: race.id })]).then(([s, e]) => { setSt(s); setEnts(e.filter(x => x.status !== 'cancelled')); }).catch(toastErr);
   useEffect(() => { void load(); }, [race.id]);
+  // 2.9.81: když most běží, průjezdy a stav mostu se obnovují každé 3 s
+  const liveOn = !!st?.live && st.live.ago < 120_000;
+  useEffect(() => {
+    if (!liveOn) return;
+    const tm = setInterval(() => { if (!document.hidden) call('chipState', { race_id: race.id }).then(setSt).catch(() => {}); }, 3000);
+    return () => clearInterval(tm);
+  }, [liveOn, race.id]);
   if (!st) return null;
   return <div class="stack" id="cp-page">
     <div class="card"><h3>{t('cp.title')}</h3><p class="small muted" style={{ margin: 0 }}>{t('cp.intro')}</p></div>
+    <LiveCard race={race} st={st} onChanged={load} />
     <ChipList race={race} ents={ents} setEnts={setEnts} onChanged={load} />
     <ReadsCard race={race} st={st} ents={ents} onChanged={load} />
     <CfgCard race={race} cfg={st.cfg} presets={st.presets} onSaved={c => setSt({ ...st, cfg: c })} />
@@ -236,5 +269,75 @@ function CfgCard({ race, cfg, presets, onSaved }: { race: Race; cfg: Cfg; preset
       {num('dedup', t('cp.dedup'), 0, 600)}{num('min', t('cp.min'), 0, 7200, t('cp.min_h'))}
     </div>
     <div class="row"><Button variant="primary" onClick={save} id="cp-savecfg">{t('cp.save_cfg')}</Button></div>
+  </div>;
+}
+
+const ago = (ms: number) => ms < 60_000 ? Math.round(ms / 1000) + ' s' : ms < 7_200_000 ? Math.round(ms / 60_000) + ' min' : Math.round(ms / 3_600_000) + ' h';
+const secs = (ms: number) => (Math.abs(ms) / 1000).toLocaleString(lang.value === 'en' ? 'en-GB' : 'cs-CZ', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
+/** 2.9.81: stav mostu u dekodéru a návod ke spuštění. */
+function LiveCard({ race, st, onChanged }: { race: Race; st: St; onChanged: () => void }) {
+  const l = st.live;
+  const state = !l ? 'off' : l.ago < 30_000 ? 'on' : l.ago < 7_200_000 ? 'lost' : 'off';
+  const [kind, setKind] = useState<'dec' | 'tcp' | 'file'>('dec');
+  const [addr, setAddr] = useState('192.168.1.10');
+  const [pin, setPin] = useState<string | null>(null);
+  const base = location.href.split('#')[0].replace(/[^/]*$/, '');
+  const server = base.replace(/\/$/, '');
+  const q = (v: string) => /[\s"]/.test(v) ? '"' + v.replace(/"/g, '') + '"' : v;
+  const cmd = `py most-cipy.py --server ${server} --zavod ${race.slug} ${kind === 'dec' ? '--dekoder' : kind === 'tcp' ? '--tcp' : '--soubor'} ${q(addr.trim() || '…')}`;
+  const copy = (v: string) => navigator.clipboard?.writeText(v).then(() => toast(t('cl.copied'))).catch(() => {});
+  // potřebný posun = −odchylka hodin dekodéru; tlačítko, když se liší o víc než 0,2 s
+  const need = l?.clock != null ? -Math.round(l.clock / 10) * 10 : null;
+  const off = need !== null && Math.abs(need - st.cfg.offset) > 200;
+  const fix = async () => {
+    try { await call('chipCfgSave', { race_id: race.id, cfg: { ...st.cfg, offset: need! } as Args<'chipCfgSave'>['cfg'] }); toast(t('cl.fix_ok')); onChanged(); } catch (e) { toastErr(e); }
+  };
+  const mkPin = async () => {
+    const end = new Date((race.date_to || race.date_from) + 'T23:59:00'); end.setDate(end.getDate() + 1);
+    try {
+      const r = await call('pinCreate', { race_id: race.id, label: t('cl.pin_label'), kind: 'chip', valid_from: Math.floor(Date.now() / 1000) - 60, valid_to: Math.floor(end.getTime() / 1000) });
+      setPin(r.pin);
+    } catch (e) { toastErr(e); }
+  };
+  const row = (k: string, v: preact.ComponentChildren) => <div class="dl"><span>{k}</span><span>{v}</span></div>;
+  return <div class="card stack" id="cp-live" data-live={state}>
+    <div class="row"><h3 class="grow">{t('cl.title')}</h3><Badge kind={state === 'on' ? 'good' : state === 'lost' ? 'warn' : undefined}>{t('cl.' + state)}</Badge></div>
+    <p class="small muted" style={{ margin: 0 }}>{t('cl.intro')}</p>
+    {l && state !== 'off' && <div class="det-kv" id="cl-state">
+      {row(t('cl.src'), <>{l.host || l.src}{l.mode ? <span class="muted"> · {l.mode}</span> : ''}{l.ver ? <span class="muted"> · most {l.ver}</span> : ''}</>)}
+      {row(t('cl.contact'), t('cl.ago', { s: ago(l.ago) }))}
+      {l.dec_n !== null && row(t('cl.dec_n'), <b>{l.dec_n}</b>)}
+      {row(t('cl.total'), <>{l.total}{l.last_ago !== null ? <span class="muted"> · {t('cl.last')} {t('cl.ago', { s: ago(l.last_ago) })}</span> : ''}</>)}
+      {l.queue > 0 && row(t('cl.queue'), <Badge kind="warn">{l.queue}</Badge>)}
+      {l.clock !== null && row(t('cl.clock'), <span class="row wrap" style={{ gap: '8px' }}>
+        <span id="cl-clock">{Math.abs(l.clock) < 50 ? t('cl.exact') : t(l.clock > 0 ? 'cl.ahead' : 'cl.behind', { s: secs(l.clock) })}{!off && Math.abs(l.clock) >= 50 ? ' · ' + t('cl.fixed') : ''}</span>
+        {off && <Button size="small" onClick={fix} title={t('cl.fix_t')} id="cl-fix">{t('cl.fix', { ms: need! })}</Button>}</span>)}
+    </div>}
+    {l?.err && state !== 'off' && <div class="banner warn small" id="cl-err">⚠ {l.err}</div>}
+    <details open={state === 'off'} id="cl-how">
+      <summary><b>{t('cl.how')}</b></summary>
+      <ol class="stack small" style={{ paddingLeft: '1.2em' }}>
+        <li>{t('cl.s1')} <span class="row wrap" style={{ display: 'inline-flex', gap: '8px' }}><Button size="small" onClick={mkPin} id="cl-pin">{t('cl.pin')}</Button>
+          <a class="small" href={`#race/${race.id}/settings/pins`}>{t('cl.pins')}</a></span></li>
+        <li>{t('cl.s2')} <a class="btn small" href={base + 'stahnout/most-cipy.py'} download="most-cipy.py" id="cl-dl">⬇ {t('cl.dl')}</a></li>
+        <li><div class="stack">{t('cl.s3')}
+          <div class="cm-grid">
+            <label class="field"><span>{t('cl.kind')}</span><select value={kind} id="cl-kind" onInput={e => { const k = (e.target as HTMLSelectElement).value as 'dec'; setKind(k); setAddr(k === 'dec' ? '192.168.1.10' : k === 'tcp' ? '192.168.1.10:4000' : 'pruchody.txt'); }}>
+              <option value="dec">{t('cl.k_dec')}</option><option value="tcp">{t('cl.k_tcp')}</option><option value="file">{t('cl.k_file')}</option></select></label>
+            <label class="field"><span>{t('cl.addr')}</span><input value={addr} onInput={e => setAddr((e.target as HTMLInputElement).value)} id="cl-addr" spellcheck={false} /></label>
+          </div>
+          <div class="row"><code class="grow cl-cmd" id="cl-cmd">{cmd}</code><Button size="small" onClick={() => copy(cmd)}>{t('cl.copy')}</Button></div>
+          <span class="muted">{t('cl.mac')}</span>
+          {kind === 'dec' && <span class="muted">{t('cl.rr')}</span>}
+        </div></li>
+        <li><div class="stack">{t('cl.s4')}
+          <code class="cl-cmd">py most-cipy.py --zkusebni-dekoder</code>
+          <code class="cl-cmd">{`py most-cipy.py --server ${server} --zavod ${race.slug} --dekoder 127.0.0.1`}</code></div></li>
+      </ol>
+    </details>
+    {pin && <Sheet title={t('cl.pin_t')} onClose={() => setPin(null)} actions={<Button variant="primary" onClick={() => setPin(null)}>{t('pin.noted')}</Button>}>
+      <p class="pin-big" id="cl-pinval">{pin}</p><p class="small muted">{t('cl.pin_use')}</p>
+    </Sheet>}
   </div>;
 }

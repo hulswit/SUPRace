@@ -104,7 +104,10 @@ final class Kernel
                 && ($auth === 'race' || in_array($fn, self::MANAGE_FNS, true));
             if ($auth === 'user' && !$user && !$manage) throw new ApiError('FORBIDDEN');
             // relace PINu časomíry smí jen funkce označené 'pin' – žádné kontakty, nastavení ani správa
-            if ($sess['kind'] === 'pin' && empty($def['pin']) && !$manage) throw new ApiError('FORBIDDEN');
+            // 2.9.81: PIN čipové časomíry (most z dekodéru) smí jen funkce označené 'chip'
+            $chipPin = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'chip';
+            if ($chipPin && empty($def['chip'])) throw new ApiError('FORBIDDEN');
+            if ($sess['kind'] === 'pin' && empty($def['pin']) && !$manage && !$chipPin) throw new ApiError('FORBIDDEN');
             if ($auth === 'admin' && !Auth::isAdmin()) throw new ApiError('FORBIDDEN');
             if (str_starts_with($auth, 'roles:') && !$manage && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
         }
@@ -143,7 +146,8 @@ final class Kernel
                 if ($lock && ($_SERVER['HTTP_X_DEVICE'] ?? '') !== $lock) throw new ApiError('OFFLINE');
             }
             $r = ($def['run'])($args);
-            if ($rid !== null) { Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]); \Sup\Domain\NotifyRace::touch((string)$rid); }
+            // 'rev' => false: funkce si změnu závodu ohlásí sama (2.9.81: průběžné hlášení mostu čipů bez nových dojezdů nic nemění)
+            if ($rid !== null && ($def['rev'] ?? true)) { Db::exec('UPDATE races SET rev = rev + 1 WHERE id = ?', [$rid]); \Sup\Domain\NotifyRace::touch((string)$rid); }
             return $r;
         });
     }

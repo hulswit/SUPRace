@@ -34,7 +34,8 @@ app/
                         doplnění míst [***…***] z údajů správce, kontrola nevyplněných míst před zapnutím online přihlášek
   app/templates/zasady-gdpr.md šablona výchozích zásad GDPR (převzatá z 0.21)
   src/Domain/Chips.php  čipová časomíra (2.9.80): formát průjezdů (settings.chip, RACE RESULT / CSV / vlastní), parse, import souboru, apply do long distance, párování čipů;
-                        Api/ChipApi.php, web/admin/chips.tsx, migrace 018_cipy.php (entries.chip, chip_reads)
+                        Api/ChipApi.php, web/admin/chips.tsx, migrace 018_cipy.php (entries.chip, chip_reads);
+                        2.9.81: živě – push (chipPush, PIN druhu chip), stav mostu DATA_DIR/cache/chiplive-<závod>.json
   src/Domain/Bibs.php   startovní čísla (2.9.65): režim závodu fed (stálá čísla osob perm_kids/open/sport, rezervace, jiné číslo pro závod)
                         nebo own (rozsahy od–do pro sady), přidělení, kontrola platnosti (bib_warn), přehled sad
   src/Domain/Ld.php     long distance: výpočet ze sledu událostí (project: řádky, časy bez čísla, vlny, ukončení, výsledek každé události),
@@ -78,7 +79,7 @@ public/                 kořen webu: index.php (2.8.4: veřejný web = zavod.php
                         zavod.php (veřejný web ?z=slug, &embed=1, &print=results|start|medals&d=…; bez z = seznam), tabule.php (?z=&d=&s=),
                         ics.php (kalendář, ?z=slug), logo.php (logo organizace ze složky dat uploads/, přísné CSP), video.php (video z cílové kamery ?race=&id=, Range, jen pořadatel / PIN závodu – 2.9.16; ?…&k= podepsaný odkaz závodníka – 2.9.18), zaznam.php (stránka videa z cíle pro závodníka – 2.9.18), cas.php (čas serveru pro přesné hodiny časomíry – 2.9.20),
                         manifest.webmanifest, sw.js (mezipaměť stránky a assets, API nikdy), api.php, .htaccess,
-                        aplikace.php (2.9.25: stažení aplikace SUP Fotofiniš pro Android + odkaz supfotofinis://nastav?u= pro propojení; ?apk=1 stažení), stahnout/sup-fotofinis.apk (2.9.26: ne app/ – kořenový .htaccess app/ zakazuje),
+                        aplikace.php (2.9.25: stažení aplikace SUP Fotofiniš pro Android + odkaz supfotofinis://nastav?u= pro propojení; ?apk=1 stažení), stahnout/sup-fotofinis.apk (2.9.26: ne app/ – kořenový .htaccess app/ zakazuje), stahnout/most-cipy.py (2.9.81: most čipové časomíry – Python, dekodér RACE RESULT / TCP / soubor → chipPush),
                         assets/ (sestavené Vite; .vite/manifest.json čte Page::assets – CSS a sdílené části vstupu)
 web/                    frontend ve zdrojích (TypeScript + Preact): shared/ (api klient, api.gen.ts, i18n, home.ts výchozí stát (2.9.71), color, ulid, ui, search.ts hledání bez diakritiky, tokens.css), admin/, reg/ (veřejná přihláška: form.tsx RegForm – samostatně i jako záložka webu závodu 2.9.45, QR přes qrcode-generator),
                         web/ (veřejný web, fed.tsx = kalendář federace, seriál, ranking, výsledky mimo aplikaci; common.ts sdílí s tabulí: useRace, fmt, heatQueue, medals), board/ (tabule),

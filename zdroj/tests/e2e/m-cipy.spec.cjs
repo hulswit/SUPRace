@@ -13,8 +13,9 @@ test('čipy: párování, náhled průjezdů, nastavení', async ({ page }) => {
   await page.click('#login [type=submit]');
   await page.click('nav.rail >> text=Závody');
   await page.locator('#races tr', { hasText: 'JBC SUP Race 2027' }).click();
-  await page.click('[data-nav=settings]');
-  await page.click('[data-set=chips]');
+  await expect(page.locator('[data-race-tab]')).toBeVisible();
+  const rid = page.url().match(/#race\/([0-9A-Z]+)/)[1];
+  await page.goto('./administrace#race/' + rid + '/settings/chips');
   await expect(page.locator('#cp-page')).toBeVisible();
   const first = page.locator('.cp-in').first();
   await first.fill('e2e-001');
@@ -43,5 +44,56 @@ test('čipy: párování, náhled průjezdů, nastavení', async ({ page }) => {
   await page.click('#cp-clear');
   await page.click('#ask-ok');
   await expect(page.locator('#cp-count')).toContainText('S čipem 0');
+  expect(errs).toEqual([]);
+});
+
+// 2.9.81: živě z dekodéru – PIN čipové časomíry, příkaz pro most, stav mostu po hlášení z mostu
+test('čipy živě: PIN, příkaz pro most, stav mostu', async ({ page, playwright, baseURL }) => {
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.goto('./administrace');
+  await page.fill('[name=email]', ADMIN.email);
+  await page.fill('[name=password]', ADMIN.password);
+  await page.click('#login [type=submit]');
+  await page.click('nav.rail >> text=Závody');
+  await page.locator('#races tr', { hasText: 'JBC SUP Race 2027' }).click();
+  await expect(page.locator('[data-race-tab]')).toBeVisible();
+  const rid = page.url().match(/#race\/([0-9A-Z]+)/)[1];
+  await page.goto('./administrace#race/' + rid + '/settings/chips');
+  await expect(page.locator('#cp-live')).toHaveAttribute('data-live', 'off');
+  await page.fill('#cl-addr', '10.0.0.7');
+  await expect(page.locator('#cl-cmd')).toContainText('--dekoder 10.0.0.7');
+  await expect(page.locator('#cl-cmd')).toContainText('--zavod ');
+  await page.click('#cl-pin');
+  const pin = (await page.locator('#cl-pinval').textContent()).trim();
+  expect(pin).toMatch(/^\d{6}$/);
+  await page.keyboard.press('Escape');
+  // most se přihlásí PINem čipové časomíry (jiná relace) a ohlásí se
+  const slug = (await page.locator('#cl-cmd').textContent()).match(/--zavod (\S+)/)[1];
+  const api = await playwright.request.newContext({ baseURL });
+  const post = async (fn, args, csrf = '') => (await (await api.post('api.php', { data: { fn, args }, headers: { 'X-SUP': '2', 'X-CSRF-Token': csrf } })).json());
+  const me = await post('loginPin', { slug, pin, chip: true });
+  expect(me.ok).toBe(true);
+  const r = await post('chipPush', { race_id: me.res.race.id, lines: ['1;NEZNAMY2;0000-00-00;10:00:00.000;1;9;-55;[7A];1;0;1;0;3'], src: 'most',
+    info: { host: '10.0.0.7:3601', mode: 'raceresult', ver: '1.0', dec_n: 1, dec: '0000-00-00;' + new Date(Date.now() + 3000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Prague', hour12: false }) + '.000', age: 0 } }, me.res.csrf);
+  expect(r.ok).toBe(true);
+  expect(r.res.n.saved).toBe(1);
+  expect((await post('chipState', { race_id: me.res.race.id }, me.res.csrf)).code).toBe('FORBIDDEN');
+  await api.dispose();
+  await page.click('[data-set=race]');
+  await page.click('[data-set=chips]');
+  await expect(page.locator('#cp-live')).toHaveAttribute('data-live', 'on');
+  await expect(page.locator('#cl-state')).toContainText('10.0.0.7:3601');
+  await expect(page.locator('#cl-clock')).toContainText('napřed');
+  await page.click('#cl-fix');
+  await expect(page.locator('.toast').last()).toContainText('Posun hodin nastaven');
+  await expect(page.locator('#cl-clock')).toContainText('srovnáno posunem');
+  await expect(page.locator('#cp-last')).toContainText('NEZNAMY2');
+  // úklid: průjezdy smazat, posun vrátit
+  page.once('dialog', d => d.accept());
+  await page.click('#cp-clearreads');
+  await page.click('#ask-ok');
+  await page.fill('[data-cfg=offset]', '0');
+  await page.click('#cp-savecfg');
   expect(errs).toEqual([]);
 });

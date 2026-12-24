@@ -38,18 +38,18 @@ export function PinsCard({ race }: { race: Race }) {
         <thead><tr><th>{t('pin.label')}</th><th>{t('pin.kind')}</th><th>PIN</th><th>{t('pin.valid')}</th><th>{t('pin.used')}</th><th /></tr></thead>
         <tbody>{pins.map(p => <tr data-pin={p.label}>
           <td>{p.label}{p.valid_to < now ? <small class="muted"> · {t('pin.expired')}</small> : ''}{p.mine ? <small class="muted"> · {t('pin.mine')}</small> : ''}</td>
-          <td><span class={'badge' + (p.kind === 'manage' ? ' warn' : '')}>{t('pin.k_' + p.kind)}</span></td>
+          <td><span class={'badge' + (p.kind === 'manage' ? ' warn' : p.kind === 'chip' ? ' good' : '')}>{t('pin.k_' + p.kind)}</span></td>
           <td class="nowrap">{open[p.id] ? <b class="mono pin-val" data-pinval>{open[p.id]}</b> : <span class="muted">••••</span>}
             {p.can_show && <> <button type="button" class="btn small" data-show={p.label} title={t(open[p.id] ? 'pin.hide' : 'pin.show')} onClick={() => show(p)}>{open[p.id] ? '🙈' : '👁'}</button></>}</td>
           <td class="small">{dt(p.valid_from)} – {dt(p.valid_to)}</td><td class="small">{p.last_used_at ? dt(p.last_used_at) : '—'}</td>
-          <td>{!p.mine && !(viaPin() && p.kind === 'manage') && <Button size="small" variant="danger" onClick={() => del(p)}>{t('pin.delete')}</Button>}</td></tr>)}</tbody></table></div>}
+          <td>{!p.mine && !(viaPin() && p.kind !== 'timing') && <Button size="small" variant="danger" onClick={() => del(p)}>{t('pin.delete')}</Button>}</td></tr>)}</tbody></table></div>}
       {pins.some(p => p.kind === 'manage') && <p class="small muted" style={{ margin: 0 }} id="pin-manage-url">{t('pin.manage_url')} <a href={loginUrl} target="_blank" rel="noopener">{loginUrl}</a></p>}
       {add && <PinSheet race={race} onClose={() => setAdd(false)} onDone={(label, pin, kind) => { setAdd(false); setShown({ label, pin, kind }); load(); }} />}
       {shown && (
         <Sheet title={t('pin.created')} onClose={() => setShown(null)} actions={<Button variant="primary" onClick={() => setShown(null)}>{t('pin.noted')}</Button>}>
           <p>{shown.label} · {t('pin.k_' + shown.kind)}</p>
           <p class="pin-big" id="pin-value">{shown.pin}</p>
-          <div class="banner small">{shown.kind === 'manage' ? <>{t('pin.manage_url')} <b>{loginUrl}</b></> : t('pin.timing_use')}</div>
+          <div class="banner small">{shown.kind === 'manage' ? <>{t('pin.manage_url')} <b>{loginUrl}</b></> : shown.kind === 'chip' ? t('pin.chip_use') : t('pin.timing_use')}</div>
         </Sheet>
       )}
     </div>
@@ -60,7 +60,7 @@ function PinSheet({ race, onClose, onDone }: { race: Race; onClose: () => void; 
   // výchozí platnost: od teď do konce posledního dne závodu (+1 den rezerva)
   const end = new Date((race.date_to || race.date_from) + 'T23:59:00'); end.setDate(end.getDate() + 1);
   const toLocal = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const [kind, setKind] = useState<'timing' | 'manage'>('timing');
+  const [kind, setKind] = useState<'timing' | 'manage' | 'chip'>('timing');
   const [label, setLabel] = useState(t('pin.default_label'));
   const [pin, setPin] = useState('');
   const [from, setFrom] = useState(toLocal(new Date()));
@@ -79,9 +79,9 @@ function PinSheet({ race, onClose, onDone }: { race: Race; onClose: () => void; 
   return (
     <Sheet title={t('pin.add')} onClose={onClose} actions={<><Button onClick={onClose}>{t('cancel')}</Button><Button variant="primary" busy={busy} onClick={save} id="pin-save">{t('pin.create')}</Button></>}>
       <div class="stack">
-        {!viaPin() && <Select label={t('pin.kind')} name="kind" value={kind} onInput={v => { setKind(v as 'timing'); if (label === t('pin.default_label') || label === t('pin.default_manage')) setLabel(t(v === 'manage' ? 'pin.default_manage' : 'pin.default_label')); }}
-          options={[['timing', t('pin.k_timing')], ['manage', t('pin.k_manage')]]} />}
-        <small class="muted">{t(kind === 'manage' ? 'pin.manage_hint' : 'pin.timing_hint')}</small>
+        {!viaPin() && <Select label={t('pin.kind')} name="kind" value={kind} onInput={v => { setKind(v as 'timing'); if ([t('pin.default_label'), t('pin.default_manage'), t('pin.default_chip')].includes(label)) setLabel(t(v === 'manage' ? 'pin.default_manage' : v === 'chip' ? 'pin.default_chip' : 'pin.default_label')); }}
+          options={[['timing', t('pin.k_timing')], ['manage', t('pin.k_manage')], ['chip', t('pin.k_chip')]]} />}
+        <small class="muted">{t(kind === 'manage' ? 'pin.manage_hint' : kind === 'chip' ? 'pin.chip_hint' : 'pin.timing_hint')}</small>
         <Field label={t('pin.label')} name="label" value={label} onInput={setLabel} />
         <Field label={t('pin.own')} name="pin" value={pin} onInput={v => { setPin(v.replace(/[^\d]/g, '').slice(0, 6)); setErr(''); }} inputMode="numeric" placeholder={t('pin.own_ph')} error={err} hint={t('pin.own_hint')} />
         <Field label={t('pin.from')} name="from" type="datetime-local" value={from} onInput={setFrom} />
@@ -101,6 +101,8 @@ addTexts({
   'pin.own': 'Vlastní PIN (nepovinné)', 'pin.own_ph': 'prázdné = náhodný 6místný', 'pin.own_hint': '4 až 6 číslic.', 'pin.bad_format': 'PIN musí mít 4 až 6 číslic.',
   'pin.timing_hint': 'Jen časomíra tohoto závodu – starty, dojezdy, kamera; žádné kontakty ani nastavení.',
   'pin.manage_hint': 'Administrace jen tohoto závodu se vším jako pořadatel (registrace s kontakty, platby, rozjížďky, výsledky, nastavení, PINy časomíry). Dávejte jen pořadatelům.',
+  'pin.k_chip': 'Čipová časomíra', 'pin.default_chip': 'Most čipů', 'pin.chip_hint': 'Jen pro most u dekodéru čipové časomíry – smí posílat průjezdy do tohoto závodu, nic jiného (ani do časomíry v telefonu).',
+  'pin.chip_use': 'Zadejte ho mostu čipové časomíry při spuštění (Nastavení → Čipová časomíra).',
 }, {
   'pin.title': 'Race PINs', 'pin.hint2': 'Give the timing PIN to people at the start and finish – it signs in only to the timing of this race. The race management PIN opens the administration of this race only, with everything an organiser has (no account). You can show a PIN again at any time 👁.',
   'pin.add': 'New PIN', 'pin.label': 'Label', 'pin.kind': 'Type', 'pin.k_timing': 'Timing', 'pin.k_manage': 'Race management', 'pin.valid': 'Valid', 'pin.used': 'Last used',
@@ -111,4 +113,6 @@ addTexts({
   'pin.own': 'Own PIN (optional)', 'pin.own_ph': 'empty = random 6 digits', 'pin.own_hint': '4 to 6 digits.', 'pin.bad_format': 'The PIN must have 4 to 6 digits.',
   'pin.timing_hint': 'Timing of this race only – starts, finishes, camera; no contacts or settings.',
   'pin.manage_hint': 'Administration of this race only with everything an organiser has (entries with contacts, payments, heats, results, settings, timing PINs). Give it to organisers only.',
+  'pin.k_chip': 'Chip timing', 'pin.default_chip': 'Chip bridge', 'pin.chip_hint': 'Only for the bridge at the chip timing decoder – it may send passings to this race and nothing else (not even phone timing).',
+  'pin.chip_use': 'Enter it into the chip timing bridge when starting it (Settings → Chip timing).',
 });

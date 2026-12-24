@@ -12,7 +12,8 @@ use Sup\Core\Ulid;
  * 2.9.80 – čipová časomíra, etapa 1: čísla čipů u přihlášek (párování), formát průjezdů nastavitelný pro různé systémy
  * (výchozí RACE RESULT – záznam průjezdu z dekodéru „PassingNo;Bib/TranspCode;Date;Time;EventID;Hits;MaxRSSI;InternalData;IsActive;Channel;LoopID;…“),
  * načtení průjezdů ze souboru a jejich vyhodnocení do long distance (cíl = první průjezd po startu vlny + nejkratší čas, opakovaná čtení se slijí).
- * Etapa 2 (živě) použije stejné čtení řádků (parse) a vyhodnocení (apply).
+ * 2.9.81 – etapa 2: průjezdy živě z mostu u dekodéru (tools „most-cipy.py“, PIN čipové časomíry) – push(): stejné čtení řádků (parse)
+ * a vyhodnocení (apply), stav mostu (poslední spojení, odchylka hodin dekodéru) v DATA_DIR/cache/chiplive-<závod>.json.
  */
 final class Chips
 {
@@ -246,6 +247,73 @@ final class Chips
         return ['rows' => array_slice($rows, 0, 500), 'count' => count($rows), 'changed' => count(array_filter($rows, fn($r) => $r['old'] !== $r['chip'])), 'errors' => array_slice($errs, 0, 50)];
     }
 
+    // ---------------- 2.9.81: živě z mostu ----------------
+
+    /** Čas serveru v ms (testy ho nastaví). */
+    public static ?int $now = null;
+    private static function nowMs(): int { return self::$now ?? (int)floor(microtime(true) * 1000); }
+
+    private static function liveFile(string $raceId): string { return DATA_DIR . '/cache/chiplive-' . preg_replace('/[^A-Z0-9]/', '', $raceId) . '.json'; }
+
+    /** Poslední hlášení mostu (nebo null). */
+    public static function live(string $raceId): ?array
+    {
+        $f = self::liveFile($raceId);
+        $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+        return is_array($j) ? $j : null;
+    }
+
+    /**
+     * Průjezdy z mostu: řádky tak, jak přišly z dekodéru / časomíry (čtou se podle nastavení formátu), uloží se (stejný průjezd podruhé se přeskočí)
+     * a vyhodnotí; bez nových průjezdů se vyhodnocuje nejvýš jednou za 5 s (průjezdy čekající na start vlny).
+     * $info: host, mode, ver, dec_n (počet průjezdů v dekodéru), dec (čas dekodéru „[yyyy-mm-dd;]hh:mm:ss.kkk“), age (ms od zjištění času), queue, err.
+     */
+    public static function push(array $race, array $lines, string $src, array $info): array
+    {
+        $rid = (string)$race['id'];
+        $cfg = self::cfg(json_decode((string)($race['settings'] ?? ''), true) ?: []);
+        $locs = $cfg['locs'] === '' ? [] : array_map('trim', explode(',', $cfg['locs']));
+        $n = ['lines' => 0, 'saved' => 0, 'dup' => 0, 'bad' => 0, 'loc' => 0];
+        $now = self::nowMs();
+        foreach ($lines as $ln) {
+            if (trim($ln) === '') continue;
+            $n['lines']++;
+            $p = self::parse($cfg, $ln, self::day($race));
+            if (!$p) { $n['bad']++; continue; }
+            if ($locs && !in_array($p['loc'], $locs, true)) { $n['loc']++; continue; }
+            $ok = Db::exec('INSERT OR IGNORE INTO chip_reads (race_id, chip, at_ms, raw_ms, loc, src, status, event_ref, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)',
+                [$rid, $p['chip'], $p['raw'] + $cfg['offset'], $p['raw'], $p['loc'], mb_substr($src, 0, 80), '', intdiv($now, 1000)]);
+            $ok ? $n['saved']++ : $n['dup']++;
+        }
+        $live = self::live($rid) ?? [];
+        $applied = null;
+        if ($n['saved'] || $now - (int)($live['applied'] ?? 0) >= 5000) { $applied = self::apply($race); $live['applied'] = $now; }
+        $clock = null;
+        if (preg_match('/(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?\s*$/', (string)($info['dec'] ?? ''), $m)) {
+            // odchylka hodin dekodéru od serveru – jen čas dne (dekodér bez data hlásí 0000-00-00)
+            $dec = (((int)$m[1] * 60 + (int)$m[2]) * 60 + (int)$m[3]) * 1000 + (int)str_pad($m[4] ?? '0', 3, '0');
+            $at = $now - max(0, min(60000, (int)($info['age'] ?? 0)));
+            $tod = $at - strtotime(date('Y-m-d', intdiv($at, 1000)) . ' 00:00:00') * 1000;
+            $clock = ($dec - $tod) % 86_400_000;
+            if ($clock > 43_200_000) $clock -= 86_400_000; elseif ($clock <= -43_200_000) $clock += 86_400_000;
+        }
+        $live = ['at' => $now, 'applied' => $live['applied'] ?? 0, 'since' => $now - (int)($live['at'] ?? 0) > 120000 ? $now : (int)($live['since'] ?? $now),
+            'src' => mb_substr($src, 0, 80), 'host' => mb_substr((string)(($info['host'] ?? '') ?: ($live['host'] ?? '')), 0, 80), 'mode' => mb_substr((string)(($info['mode'] ?? '') ?: ($live['mode'] ?? '')), 0, 20),
+            'ver' => mb_substr((string)(($info['ver'] ?? '') ?: ($live['ver'] ?? '')), 0, 20), 'dec_n' => isset($info['dec_n']) ? (int)$info['dec_n'] : ($live['dec_n'] ?? null), 'clock' => $clock ?? ($live['clock'] ?? null),
+            'queue' => (int)($info['queue'] ?? 0), 'err' => mb_substr((string)($info['err'] ?? ''), 0, 200),
+            'total' => (int)($live['total'] ?? 0) + $n['saved'], 'last' => $n['saved'] ? $now : (int)($live['last'] ?? 0)];
+        $f = self::liveFile($rid);
+        if (!is_dir(dirname($f))) @mkdir(dirname($f), 0775, true);
+        @file_put_contents($f, json_encode($live), LOCK_EX);
+        return ['n' => $n, 'applied' => $applied, 'now' => $now];
+    }
+
+    /** Po změně posunu hodin: přepočet časů průjezdů, které ještě nejsou dojezdem (zapsané dojezdy se opravují v long distance). */
+    public static function reoffset(array $race, int $offset): int
+    {
+        return Db::exec("UPDATE chip_reads SET at_ms = raw_ms + ? WHERE race_id = ? AND status <> 'used'", [$offset, (string)$race['id']]);
+    }
+
     /** Přehled: počty čipů a průjezdů podle stavu, posledních 300 průjezdů. */
     public static function state(array $race): array
     {
@@ -256,6 +324,9 @@ final class Chips
             'presets' => self::PRESETS,
             'chips' => (int)Db::val('SELECT COUNT(*) FROM entries WHERE race_id = ? AND chip IS NOT NULL', [$rid]),
             'reads' => array_map('intval', $st),
+            'live' => ($l = self::live($rid)) ? ['ago' => max(0, self::nowMs() - (int)$l['at']), 'since' => max(0, self::nowMs() - (int)($l['since'] ?? $l['at'])), 'src' => (string)$l['src'], 'host' => (string)$l['host'],
+                'mode' => (string)$l['mode'], 'ver' => (string)$l['ver'], 'dec_n' => $l['dec_n'] ?? null, 'clock' => $l['clock'] ?? null, 'queue' => (int)$l['queue'], 'err' => (string)$l['err'],
+                'total' => (int)$l['total'], 'last_ago' => $l['last'] ? max(0, self::nowMs() - (int)$l['last']) : null] : null,
             'last' => array_map(fn($r) => ['id' => (int)$r['id'], 'chip' => $r['chip'], 'at' => (int)$r['at_ms'], 'loc' => $r['loc'], 'status' => $r['status'], 'src' => $r['src']],
                 Db::all('SELECT * FROM chip_reads WHERE race_id = ? ORDER BY at_ms DESC, id DESC LIMIT 300', [$rid])),
         ];
