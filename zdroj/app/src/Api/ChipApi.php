@@ -14,8 +14,11 @@ use Sup\Domain\Chips;
  */
 final class ChipApi
 {
-    private const CFG = '{ preset: string; bib: boolean; delim: string; header: boolean; c_chip: number; c_date: number; c_time: number; c_loc: number; tfmt: string; offset: number; locs: string; dedup: number; min: number }';
+    private const CFG = '{ preset: string; bib: boolean; delim: string; header: boolean; c_chip: number; c_date: number; c_time: number; c_loc: number; tfmt: string; offset: number; locs: string; dedup: number; min: number; sets: Record<string, { pre: string; add: number }> }';
     private const N = '{ finish: number; dup: number; done: number; early: number; unknown: number; other: number }';
+
+    /** Nastavení ven (prázdná pravidla sad jako objekt). */
+    public static function out(array $cfg): array { $cfg['sets'] = (object)$cfg['sets']; return $cfg; }
 
     private static function race(string $id): array { return Db::one('SELECT * FROM races WHERE id = ?', [$id]) ?? throw new ApiError('NOT_FOUND'); }
 
@@ -38,21 +41,33 @@ final class ChipApi
                     'c_time' => ['type' => 'int', 'min' => 1, 'max' => 50], 'c_loc' => ['type' => 'int', 'min' => 0, 'max' => 50],
                     'tfmt' => ['type' => 'enum', 'values' => Chips::TFMT], 'offset' => ['type' => 'int', 'min' => -86400000, 'max' => 86400000],
                     'locs' => ['type' => 'string', 'max' => 100, 'opt' => true, 'def' => ''],
-                    'dedup' => ['type' => 'int', 'min' => 0, 'max' => 600], 'min' => ['type' => 'int', 'min' => 0, 'max' => 7200]]]],
+                    'dedup' => ['type' => 'int', 'min' => 0, 'max' => 600], 'min' => ['type' => 'int', 'min' => 0, 'max' => 7200],
+                    // 2.9.83: kódy sad pro čipy s číslem – čip = předpona + (číslo + posun)
+                    'sets' => ['type' => 'array', 'max' => 50, 'opt' => true, 'def' => [], 'of' => ['type' => 'object', 'props' => [
+                        'group_id' => 'ulid', 'pre' => ['type' => 'string', 'max' => 8, 'opt' => true, 'def' => ''], 'add' => ['type' => 'int', 'min' => 0, 'max' => 999999, 'opt' => true, 'def' => 0]]]]]]],
                 'ret' => self::CFG,
                 'run' => function (array $a) {
                     $race = self::race($a['race_id']);
                     $s = json_decode((string)$race['settings'], true) ?: [];
                     $old = Chips::cfg($s);
-                    $s['chip'] = $a['cfg'];
+                    $groups = array_column(Db::all('SELECT id, name FROM start_groups WHERE race_id = ?', [$a['race_id']]), 'name', 'id');
+                    $sets = [];
+                    foreach ($a['cfg']['sets'] as $r) {
+                        if (!isset($groups[$r['group_id']])) throw new ApiError('VALIDATION');
+                        if (preg_match('/[^0-9A-Za-z]/', $r['pre'])) { $m = I18n::t('chip.pre_bad'); throw new ApiError('VALIDATION', $m, ['pre_' . $r['group_id'] => $m]); }
+                        $sets[$r['group_id']] = ['pre' => $r['pre'], 'add' => $r['add']];
+                    }
+                    $s['chip'] = ['sets' => $sets] + $a['cfg'];
                     $new = Chips::cfg($s);
                     $s['chip'] = $new;
                     if ($new['offset'] !== $old['offset']) Chips::reoffset($race, $new['offset']);   // 2.9.81
                     Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
                     $ch = [];
                     foreach ($new as $k => $v) if (($old[$k] ?? null) !== $v) $ch[$k] = [$old[$k] ?? null, $v];
+                    $txt = fn(array $x) => implode(', ', array_map(fn($g, $r) => ($groups[$g] ?? '?') . ' ' . $r['pre'] . ($r['add'] ? '+' . $r['add'] : ''), array_keys($x), $x)) ?: '–';
+                    if (isset($ch['sets'])) $ch['sets'] = [$txt($old['sets']), $txt($new['sets'])];
                     if ($ch) Audit::log('chip.cfg', $a['race_id'], ['changes' => $ch], $a['race_id']);
-                    return $new;
+                    return self::out($new);
                 },
             ],
             // čip jedné přihlášky (párování při výdeji čísel – čtečka čipů jako klávesnice)
@@ -73,12 +88,26 @@ final class ChipApi
             ],
             'chipPairs' => [
                 'auth' => 'race', 'write' => true,
-                'args' => ['race_id' => 'ulid', 'text' => ['type' => 'string', 'max' => 400000], 'save' => 'bool'],
+                'args' => ['race_id' => 'ulid', 'text' => ['type' => 'string', 'max' => 400000], 'save' => 'bool',
+                    // 2.9.83: sloupce čísla, čipu a sady (0 = bez sady) – soubory od poskytovatelů časomíry
+                    'cols' => ['type' => 'object', 'opt' => true, 'def' => [], 'props' => ['bib' => ['type' => 'int', 'min' => 1, 'max' => 50], 'chip' => ['type' => 'int', 'min' => 1, 'max' => 50], 'set' => ['type' => 'int', 'min' => 0, 'max' => 50]]]],
                 'ret' => '{ rows: { id: string; bib: number; chip: string; old: string | null }[]; count: number; changed: number; errors: string[] }',
                 'run' => function (array $a) {
-                    $r = Chips::pairs(self::race($a['race_id']), $a['text'], $a['save']);
+                    $r = Chips::pairs(self::race($a['race_id']), $a['text'], $a['save'], $a['cols']);
                     if ($a['save'] && !$r['errors'] && $r['changed']) Audit::log('chip.pairs', $a['race_id'], ['count' => $r['changed']], $a['race_id']);
                     return $r;
+                },
+            ],
+            // 2.9.83: párování „číslo;čip;sada“ pro emulátor dekodéru / poskytovatele časomíry (jen pořadatel; v záznamu změn)
+            'chipExport' => [
+                'auth' => 'race', 'write' => true, 'rev' => false,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ name: string; text: string; count: number }',
+                'run' => function (array $a) {
+                    $race = self::race($a['race_id']);
+                    $r = Chips::export($race);
+                    Audit::log('chip.export', $a['race_id'], ['count' => $r['count']], $a['race_id']);
+                    return ['name' => 'parovani-cipu-' . $race['slug'] . '.txt'] + $r;
                 },
             ],
             'chipClear' => [

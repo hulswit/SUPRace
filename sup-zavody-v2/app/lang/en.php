@@ -138,7 +138,7 @@ return [
     'perm.dup' => 'Permanent number {n} ({k}) already belongs to {who}.',
     'chip.bad' => 'Invalid chip number “{c}” (letters, digits, - _ . :, at most 32 characters).', 'chip.taken' => 'Chip {c} already belongs to the athlete with number {n}.',
     'chip.p_bad' => 'Row {r}: expected “number;chip”.', 'chip.p_none' => 'Row {r}: nobody has number {n} in this race.', 'chip.p_many' => 'Row {r}: number {n} belongs to several athletes (different sets) – add the set: “number;chip;set”.',
-    'chip.p_twice' => 'Row {r}: chip {c} is listed twice.', 'chip.device' => 'Chip timing', 'chip.empty' => 'The text contains no passings.',
+    'chip.p_twice' => 'Row {r}: chip {c} is listed twice.', 'chip.device' => 'Chip timing', 'chip.pre_bad' => 'A set prefix may only contain letters without accents and digits.', 'chip.empty' => 'The text contains no passings.',
     'bibs.bad_range' => 'Set {s}: the “to” number is lower than “from”.',
     'bibs.done' => 'Numbers assigned: {n}.',
     'bulk.done' => 'Entries updated: {n}.',

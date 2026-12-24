@@ -14,7 +14,7 @@ addTexts({
   'cp.chips': 'Čipy závodníků', 'cp.with': 'S čipem {n} z {m}', 'cp.only_no': 'jen bez čipu', 'cp.search': 'Hledat číslo, jméno nebo čip', 'cp.chip': 'Čip', 'cp.cat': 'Kategorie',
   'cp.scan': 'Čtečkou: klepněte do pole čipu u závodníka a načtěte čip – po Enter se uloží a kurzor skočí na dalšího závodníka bez čipu.',
   'cp.saved': 'Čip {c} uložen u čísla {n}.', 'cp.removed': 'Čip u čísla {n} odebrán.', 'cp.bulk': 'Hromadně vložit…', 'cp.clear_chips': 'Smazat všechny čipy', 'cp.clear_chips_q': 'Smazat čísla čipů u všech {n} závodníků?',
-  'cp.bulk_t': 'Hromadné párování čipů', 'cp.bulk_h': 'Řádky „číslo;čip“ (z Excelu, CSV, se středníkem, čárkou nebo tabulátorem). Číslo, které je ve víc sadách (Open i Sport), doplňte sadou nebo kategorií: „1;A100;Sport“.',
+  'cp.bulk_t': 'Hromadné párování čipů', 'cp.bulk_h': 'Řádky „číslo;čip“ (z Excelu, CSV, se středníkem, čárkou nebo tabulátorem), i soubor od poskytovatele časomíry – nastavte, ve kterém sloupci je číslo, čip a sada. Číslo, které je ve víc sadách (Open i Sport), doplňte sadou nebo kategorií: „1;A100;Sport“. Řádek záhlaví se přeskočí.',
   'cp.preview': 'Náhled', 'cp.pairs_n': '{n} dvojic, změní se {c}.', 'cp.save_pairs': 'Uložit čipy', 'cp.pairs_ok': 'Uloženo čipů: {n}.',
   'cp.reads': 'Průjezdy ze souboru', 'cp.reads_h': 'Soubor průjezdů z dekodéru (RACE RESULT: soubor z USB nebo export průjezdů) nebo z jiné časomíry. Opakovaně nahraný soubor nevadí – uložené průjezdy se přeskočí.',
   'cp.file': 'Soubor…', 'cp.paste': 'nebo vložte text průjezdů', 'cp.import': 'Uložit a vyhodnotit', 'cp.reapply': 'Znovu vyhodnotit', 'cp.reapply_t': 'Po doplnění čipů nebo startu vlny se nezpracované průjezdy vyhodnotí znovu.',
@@ -32,6 +32,10 @@ addTexts({
   'cp.locs': 'Jen místa / smyčky', 'cp.locs_h': 'Např. „1“ nebo „1,2“ – ostatní průjezdy se přeskočí. Prázdné = všechny.',
   'cp.dedup': 'Opakované čtení do (s)', 'cp.min': 'Nejkratší čas na trati (s)', 'cp.min_h': 'Průjezdy dřív po startu vlny se nepočítají (start pod anténou, rozjíždění).',
   'cp.save_cfg': 'Uložit nastavení', 'cp.cfg_ok': 'Nastavení uloženo.',
+  'cp.sets': 'Kódy sad – když se čísla v sadách opakují', 'cp.sets_h': 'Čip s číslem nese i sadu: čip = předpona + (číslo + posun). Sady bez kódu používají holé číslo. Nastavte podle čipů od poskytovatele časomíry tohoto závodu.',
+  'cp.set': 'Sada', 'cp.pre': 'Předpona', 'cp.add': 'Posun čísla', 'cp.example': 'Příklad', 'cp.ex': 'č. 12 → čip {c}',
+  'cp.export': 'Stáhnout párování', 'cp.export_t': 'Soubor „číslo;čip;sada“ pro emulátor dekodéru nebo poskytovatele časomíry', 'cp.export_none': 'Žádný závodník nemá čip.',
+  'cp.col_bib': 'Sloupec čísla', 'cp.col_chip': 'Sloupec čipu', 'cp.col_set': 'Sloupec sady (0 = není)', 'cp.pfile': 'Ze souboru',
   'cl.title': 'Živě z dekodéru', 'cl.on': 'připojeno', 'cl.lost': 'spojení přerušeno', 'cl.off': 'most neběží',
   'cl.intro': 'Most na notebooku v cíli čte průjezdy z dekodéru a hned je posílá sem – dojezdy se zapisují do long distance během závodu. Při výpadku signálu průjezdy čekají v notebooku a odešlou se samy.',
   'cl.src': 'Zdroj', 'cl.dec_n': 'Průjezdů v dekodéru', 'cl.total': 'Přijato', 'cl.last': 'poslední průjezd', 'cl.queue': 'Čeká v notebooku', 'cl.contact': 'Poslední spojení', 'cl.ago': 'před {s}',
@@ -50,7 +54,7 @@ addTexts({
   'cp.chips': 'Athletes’ chips', 'cp.with': 'With chip {n} of {m}', 'cp.only_no': 'without chip only', 'cp.search': 'Search number, name or chip', 'cp.chip': 'Chip', 'cp.cat': 'Category',
   'cp.scan': 'With a reader: tap the chip field of an athlete and read the chip – Enter saves it and the cursor jumps to the next athlete without a chip.',
   'cp.saved': 'Chip {c} saved for number {n}.', 'cp.removed': 'Chip removed from number {n}.', 'cp.bulk': 'Paste in bulk…', 'cp.clear_chips': 'Delete all chips', 'cp.clear_chips_q': 'Delete the chip numbers of all {n} athletes?',
-  'cp.bulk_t': 'Pair chips in bulk', 'cp.bulk_h': 'Rows “number;chip” (from Excel, CSV, separated by semicolon, comma or tab). For a number in several sets (Open and Sport) add the set or category: “1;A100;Sport”.',
+  'cp.bulk_t': 'Pair chips in bulk', 'cp.bulk_h': 'Rows “number;chip” (from Excel, CSV, separated by semicolon, comma or tab), or a file from the timing provider – set which column holds the number, chip and set. For a number in several sets (Open and Sport) add the set or category: “1;A100;Sport”. A header row is skipped.',
   'cp.preview': 'Preview', 'cp.pairs_n': '{n} pairs, {c} will change.', 'cp.save_pairs': 'Save chips', 'cp.pairs_ok': 'Chips saved: {n}.',
   'cp.reads': 'Passings from a file', 'cp.reads_h': 'Passings file from the decoder (RACE RESULT: file from USB or passings export) or from another timing system. Uploading the same file again is fine – stored passings are skipped.',
   'cp.file': 'File…', 'cp.paste': 'or paste the passings text', 'cp.import': 'Save and evaluate', 'cp.reapply': 'Evaluate again', 'cp.reapply_t': 'After adding chips or starting a wave, unprocessed passings are evaluated again.',
@@ -68,6 +72,10 @@ addTexts({
   'cp.locs': 'Only locations / loops', 'cp.locs_h': 'E.g. “1” or “1,2” – other passings are skipped. Empty = all.',
   'cp.dedup': 'Repeated read within (s)', 'cp.min': 'Shortest time on course (s)', 'cp.min_h': 'Passings earlier after the wave start do not count (start under the antenna, warm-up).',
   'cp.save_cfg': 'Save settings', 'cp.cfg_ok': 'Settings saved.',
+  'cp.sets': 'Set codes – when numbers repeat across sets', 'cp.sets_h': 'A numbered chip carries the set too: chip = prefix + (number + offset). Sets without a code use the plain number. Set it to match the chips from this race’s timing provider.',
+  'cp.set': 'Set', 'cp.pre': 'Prefix', 'cp.add': 'Number offset', 'cp.example': 'Example', 'cp.ex': 'no. 12 → chip {c}',
+  'cp.export': 'Download pairing', 'cp.export_t': 'A “number;chip;set” file for the decoder emulator or the timing provider', 'cp.export_none': 'No athlete has a chip.',
+  'cp.col_bib': 'Number column', 'cp.col_chip': 'Chip column', 'cp.col_set': 'Set column (0 = none)', 'cp.pfile': 'From a file',
   'cl.title': 'Live from the decoder', 'cl.on': 'connected', 'cl.lost': 'connection lost', 'cl.off': 'bridge not running',
   'cl.intro': 'A bridge on the laptop at the finish reads passings from the decoder and sends them here at once – finishes are recorded into long distance during the race. Without signal, passings wait on the laptop and are sent automatically.',
   'cl.src': 'Source', 'cl.dec_n': 'Passings in the decoder', 'cl.total': 'Received', 'cl.last': 'last passing', 'cl.queue': 'Waiting on the laptop', 'cl.contact': 'Last contact', 'cl.ago': '{s} ago',
@@ -150,6 +158,14 @@ function ChipList({ race, ents, setEnts, onChanged }: { race: Race; ents: Ent[];
       <input type="search" class="grow" placeholder={t('cp.search')} aria-label={t('cp.search')} value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} id="cp-q" />
       <label class="check small"><input type="checkbox" checked={onlyNo} onInput={e => setOnlyNo((e.target as HTMLInputElement).checked)} id="cp-onlyno" /> {t('cp.only_no')}</label>
       <Button size="small" onClick={() => setBulk(true)} id="cp-bulk">{t('cp.bulk')}</Button>
+      <Button size="small" id="cp-export" title={t('cp.export_t')} onClick={async () => {
+        try {
+          const r = await call('chipExport', { race_id: race.id });
+          if (!r.count) { toast(t('cp.export_none'), { err: true }); return; }
+          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.text], { type: 'text/plain;charset=utf-8' })); a.download = r.name; a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        } catch (e) { toastErr(e); }
+      }}>⬇ {t('cp.export')}</Button>
       {n > 0 && <Button size="small" variant="danger" id="cp-clear" onClick={async () => { if (!await ask(t('cp.clear_chips_q', { n }), { danger: true })) return; try { await call('chipClear', { race_id: race.id, what: 'chips' }); onChanged(); } catch (e) { toastErr(e); } }}>{t('cp.clear_chips')}</Button>}
     </div>
     <div class="cp-list" ref={box}><table class="table"><thead><tr><th>{t('cp.racer')}</th><th>{t('cp.cat')}</th><th>{t('cp.chip')}</th></tr></thead><tbody>
@@ -167,9 +183,10 @@ function ChipList({ race, ents, setEnts, onChanged }: { race: Race; ents: Ent[];
 function BulkPairs({ race, onClose, onDone }: { race: Race; onClose: () => void; onDone: () => void }) {
   const [text, setText] = useState('');
   const [pv, setPv] = useState<Ret<'chipPairs'> | null>(null);
+  const [cols, setCols] = useState({ bib: 1, chip: 2, set: 3 });   // 2.9.83: pořadí sloupců (soubory poskytovatelů)
   const run = async (save: boolean) => {
     try {
-      const r = await call('chipPairs', { race_id: race.id, text, save });
+      const r = await call('chipPairs', { race_id: race.id, text, save, cols });
       setPv(r);
       if (save && !r.errors.length) { toast(t('cp.pairs_ok', { n: r.changed })); onDone(); }
     } catch (e) { toastErr(e); }
@@ -177,6 +194,15 @@ function BulkPairs({ race, onClose, onDone }: { race: Race; onClose: () => void;
   return <Sheet title={t('cp.bulk_t')} onClose={onClose} actions={<><Button onClick={onClose}>{t('cancel')}</Button><Button onClick={() => run(false)} id="cp-pv">{t('cp.preview')}</Button>
     <Button variant="primary" disabled={!pv || pv.errors.length > 0} onClick={() => run(true)} id="cp-psave">{t('cp.save_pairs')}</Button></>}>
     <p class="small muted">{t('cp.bulk_h')}</p>
+    <div class="row wrap small" id="cp-pcols">{(['bib', 'chip', 'set'] as const).map(k => <label class="field"><span>{t('cp.col_' + k)}</span>
+      <input type="number" min={k === 'set' ? 0 : 1} max={50} value={String(cols[k])} style={{ width: '5em' }} data-col={k}
+        onInput={e => { setCols({ ...cols, [k]: Math.max(k === 'set' ? 0 : 1, Math.min(50, parseInt((e.target as HTMLInputElement).value, 10) || 0)) }); setPv(null); }} /></label>)}
+      <label class="field"><span>{t('cp.pfile')}</span><input type="file" accept=".txt,.csv,text/plain,text/csv" id="cp-pfile" onChange={async e => {
+        const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+        const b = new Uint8Array(await f.arrayBuffer());
+        let s: string; try { s = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { s = new TextDecoder('windows-1250').decode(b); }
+        setText(s.replace(/^\uFEFF/, '')); setPv(null);
+      }} /></label></div>
     <textarea rows={10} class="mono" style={{ width: '100%' }} value={text} onInput={e => { setText((e.target as HTMLTextAreaElement).value); setPv(null); }} id="cp-ptext" placeholder={'12;A100\n13;A101'} />
     {pv && <div class="stack small" id="cp-pres">
       <span>{t('cp.pairs_n', { n: pv.count, c: pv.changed })}</span>
@@ -246,7 +272,15 @@ function CfgCard({ race, cfg, presets, onSaved }: { race: Race; cfg: Cfg; preset
   const num = (k: keyof Cfg, label: string, min: number, max: number, hint?: string) => <label class="field"><span>{label}</span>
     <input type="number" min={min} max={max} value={String(c[k])} data-cfg={k} onInput={e => set({ [k]: Math.max(min, Math.min(max, parseInt((e.target as HTMLInputElement).value, 10) || 0)) } as Partial<Cfg>)} />
     {hint && <small class="muted">{hint}</small>}</label>;
-  const save = async () => { try { onSaved(await call('chipCfgSave', { race_id: race.id, cfg: c as Args<'chipCfgSave'>['cfg'] })); toast(t('cp.cfg_ok')); } catch (e) { toastErr(e); } };
+  const save = async () => { try { onSaved(await call('chipCfgSave', { race_id: race.id, cfg: cfgArgs(c) })); toast(t('cp.cfg_ok')); } catch (e) { toastErr(e); } };
+  // 2.9.83: kódy sad pro čipy s číslem (čísla se v sadách opakují)
+  const rule = (g: string) => c.sets[g] ?? { pre: '', add: 0 };
+  const setRule = (g: string, p: Partial<{ pre: string; add: number }>) => {
+    const r = { ...rule(g), ...p }; const sets = { ...c.sets };
+    if (r.pre === '' && !r.add) delete sets[g]; else sets[g] = r;
+    setC({ ...c, sets });
+  };
+  const ex = (g: string) => { const r = rule(g); return r.pre + String(12 + (r.add || 0)); };
   return <div class="card stack" id="cp-cfg">
     <h3>{t('cp.cfg')}</h3>
     <label class="field"><span>{t('cp.preset')}</span><select id="cp-preset" value={c.preset} onInput={e => {
@@ -254,6 +288,16 @@ function CfgCard({ race, cfg, presets, onSaved }: { race: Race; cfg: Cfg; preset
       setC({ ...c, preset: p, ...(presets[p] ?? {}) });
     }}>{['raceresult', 'csv', 'custom'].map(p => <option value={p}>{t('cp.p_' + p)}</option>)}</select></label>
     <label class="check"><input type="checkbox" checked={c.bib} onInput={e => set({ bib: (e.target as HTMLInputElement).checked })} id="cp-bibmode" /> {t('cp.bib')}</label>
+    {c.bib && race.groups.length > 1 && <div class="stack small" id="cp-sets">
+      <b>{t('cp.sets')}</b>
+      <span class="muted">{t('cp.sets_h')}</span>
+      <table class="table"><thead><tr><th>{t('cp.set')}</th><th>{t('cp.pre')}</th><th>{t('cp.add')}</th><th>{t('cp.example')}</th></tr></thead>
+        <tbody>{race.groups.map(g => <tr data-set-rule={g.name}>
+          <td><span class="swatch-s" style={{ background: g.color }} /> {(lang.value === 'en' && g.name_en) || g.name}</td>
+          <td><input value={rule(g.id).pre} maxLength={8} style={{ width: '6em' }} data-pre={g.name} onInput={e => setRule(g.id, { pre: (e.target as HTMLInputElement).value.toUpperCase().replace(/[^0-9A-Z]/g, '') })} /></td>
+          <td><input type="number" min={0} max={999999} step={100} value={String(rule(g.id).add || 0)} style={{ width: '7em' }} data-add={g.name} onInput={e => setRule(g.id, { add: Math.max(0, Math.min(999999, parseInt((e.target as HTMLInputElement).value, 10) || 0)) })} /></td>
+          <td class="mono">{t('cp.ex', { c: ex(g.id) })}</td></tr>)}</tbody></table>
+    </div>}
     <div class="cm-grid">
       <label class="field"><span>{t('cp.delim')}</span><select value={c.delim} onInput={e => set({ delim: (e.target as HTMLSelectElement).value })} id="cp-delim">
         {[['auto', t('cp.d_auto')], [';', ';'], [',', ','], ['tab', t('cp.d_tab')], ['|', '|']].map(([v, l]) => <option value={v}>{l}</option>)}</select></label>
@@ -274,6 +318,9 @@ function CfgCard({ race, cfg, presets, onSaved }: { race: Race; cfg: Cfg; preset
   </div>;
 }
 
+/** Nastavení pro chipCfgSave (kódy sad jako seznam). */
+const cfgArgs = (c: Cfg) => ({ ...c, sets: Object.entries(c.sets).map(([group_id, r]) => ({ group_id, pre: r.pre, add: r.add })) }) as Args<'chipCfgSave'>['cfg'];
+
 const ago = (ms: number) => ms < 60_000 ? Math.round(ms / 1000) + ' s' : ms < 7_200_000 ? Math.round(ms / 60_000) + ' min' : Math.round(ms / 3_600_000) + ' h';
 const secs = (ms: number) => (Math.abs(ms) / 1000).toLocaleString(lang.value === 'en' ? 'en-GB' : 'cs-CZ', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
@@ -293,7 +340,7 @@ function LiveCard({ race, st, onChanged }: { race: Race; st: St; onChanged: () =
   const need = l?.clock != null ? -Math.round(l.clock / 10) * 10 : null;
   const off = need !== null && Math.abs(need - st.cfg.offset) > 200;
   const fix = async () => {
-    try { await call('chipCfgSave', { race_id: race.id, cfg: { ...st.cfg, offset: need! } as Args<'chipCfgSave'>['cfg'] }); toast(t('cl.fix_ok')); onChanged(); } catch (e) { toastErr(e); }
+    try { await call('chipCfgSave', { race_id: race.id, cfg: cfgArgs({ ...st.cfg, offset: need! }) }); toast(t('cl.fix_ok')); onChanged(); } catch (e) { toastErr(e); }
   };
   const mkPin = async () => {
     const end = new Date((race.date_to || race.date_from) + 'T23:59:00'); end.setDate(end.getDate() + 1);

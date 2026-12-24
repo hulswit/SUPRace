@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.82**:
+Verze **2.9.83**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -808,6 +808,15 @@ Průjezdy přicházejí **živě** z mostu u dekodéru (níže), nebo se načtou
   Dojezdy z čipů jsou v long distance jako zápisy časomíry (opravují se tam, potvrzují jako zápisy z telefonů, když je potvrzování zapnuté).
   Opakovaně nahraný soubor nevadí – uložené průjezdy se přeskočí. **Poslední průjezdy** ukazují čas, čip, závodníka, místo a stav.
   **Smazat průjezdy** smaže načtené průjezdy (dojezdy v long distance zůstanou).
+- **Čipy od různých poskytovatelů (od 2.9.83):** každý závod má vlastní nastavení, takže jde přizpůsobit čipům, které daný poskytovatel časomíry dodá:
+  - **čipy s vlastním kódem** (transpondéry) se párují se závodníky – čtečkou, nebo **Hromadně vložit…** ze souboru od poskytovatele:
+    nastavíte, ve kterém **sloupci je číslo, čip a sada** (0 = bez sady), soubor jde načíst tlačítkem *Ze souboru* (UTF-8 i Windows-1250),
+    záhlaví se přeskočí. Opakující se čísla v sadách tu nevadí – čip patří přihlášce.
+  - **čipy s číslem** (*Čip nese startovní číslo*): když se čísla v sadách opakují (stálá čísla federace), nastavte **Kódy sad** – pro sadu
+    **předponu** a/nebo **posun čísla**: čip = předpona + (číslo + posun), např. Sport „S12“ nebo „1012“; sady bez kódu používají holé číslo
+    (tabulka ukáže příklad pro č. 12). Bez kódů se číslo, které je na trati ve víc sadách, zapíše až po ruční kontrole (stav *mimo*).
+  - **Stáhnout párování** (u seznamu čipů): soubor „číslo;čip;sada“ – pro emulátor dekodéru (*Načíst párování…*) nebo pro poskytovatele časomíry;
+    v režimu čip = číslo i čipy podle kódů sad. Stažení je v záznamu změn; čipy dál nejsou v exportech ani veřejně.
 - **Formát a pravidla:** *Systém* – **RACE RESULT – dekodér** (záznam průjezdu „číslo průjezdu;čip;datum;čas;…;smyčka“, datum 0000-00-00 =
   den závodu), *CSV – čip, čas*, nebo *Vlastní*: oddělovač, záhlaví, sloupce čipu, času, data a místa, formát času (hh:mm:ss.kkk, sekundy od půlnoci,
   ms od 1970, ISO). **Čip nese startovní číslo** – čipy s číslem, bez párování (číslo, které je na trati ve víc sadách, se zapíše až po ruční kontrole).
@@ -1146,6 +1155,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.82 na 2.9.83:** **Čipy od různých poskytovatelů:** kódy sad pro čipy s číslem (předpona / posun čísla, když se čísla v sadách opakují), párování ze souboru poskytovatele s volbou sloupců čísla, čipu a sady, **Stáhnout párování** (soubor „číslo;čip;sada“ pro emulátor dekodéru). **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.81 na 2.9.82:** **Emulátor dekodéru** `emulator-dekoderu.py` (Python + PySide6) na vyzkoušení čipové časomíry bez dekodéru – klepnutím na startovní číslo vznikne průjezd, most ho přečte jako ze skutečného dekodéru. Stáhnete ho v Nastavení → Čipová časomíra. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

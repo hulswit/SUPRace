@@ -45,7 +45,53 @@ final class Chips
             'locs' => trim((string)($c['locs'] ?? '')),
             'dedup' => $int('dedup', 0, 600, 5),
             'min' => $int('min', 0, 7200, 30),
+            // 2.9.83: čip = startovní číslo – kód sady: čip = předpona + (číslo + posun), např. Sport „S12“ nebo „1012“ (čísla se v sadách opakují)
+            'sets' => self::setRules($c['sets'] ?? []),
         ];
+    }
+
+    /** Pravidla sad {group_id: {pre, add}} – jen neprázdná (předpona A–Z 0–9 do 8 znaků, posun 0–999999). */
+    private static function setRules(mixed $in): array
+    {
+        $out = [];
+        foreach (is_array($in) ? $in : [] as $g => $r) {
+            if (!is_string($g) || !preg_match('/^[0-9A-Z]{26}$/', $g) || !is_array($r)) continue;
+            $pre = strtoupper(preg_replace('/[^0-9A-Za-z]/', '', (string)($r['pre'] ?? '')));
+            $add = max(0, min(999_999, (int)($r['add'] ?? 0)));
+            if ($pre !== '' || $add > 0) $out[$g] = ['pre' => substr($pre, 0, 8), 'add' => $add];
+        }
+        return $out;
+    }
+
+    /**
+     * Čip → startovní číslo a sady (režim „čip nese startovní číslo“). Sady s pravidlem: čip = předpona + (číslo + posun);
+     * vyhrává nejdelší sedící předpona, pak největší posun. Čip bez předpony a posunu = číslo v sadách bez pravidla (null = kterákoli).
+     * @return array{bib:int, sets:?array}|null
+     */
+    public static function bibOf(array $cfg, string $chip, array $groups): ?array
+    {
+        $best = null; $key = null;
+        $plain = array_values(array_diff($groups, array_keys($cfg['sets'])));
+        foreach ([...array_map(fn($g) => [$g, $cfg['sets'][$g]], array_keys($cfg['sets'])), [null, ['pre' => '', 'add' => 0]]] as [$g, $r]) {
+            if ($r['pre'] !== '' && !str_starts_with($chip, $r['pre'])) continue;
+            $rest = substr($chip, strlen($r['pre']));
+            if ($rest === '' || !ctype_digit($rest) || (int)$rest - $r['add'] <= 0) continue;
+            $k = [strlen($r['pre']), $r['add']];
+            if ($key !== null && $k < $key) continue;
+            $sets = $g === null ? ($cfg['sets'] ? $plain : null) : [$g];
+            if ($g === null && $cfg['sets'] && !$plain) continue;   // všechny sady mají pravidlo – holé číslo nepatří nikomu
+            if ($key !== null && $k == $key) $best['sets'] = $best['sets'] === null || $sets === null ? null : array_values(array_unique([...$best['sets'], ...$sets]));
+            else $best = ['bib' => (int)$rest - $r['add'], 'sets' => $sets];
+            $key = $k;
+        }
+        return $best;
+    }
+
+    /** Čip, který pošle čip s číslem pro závodníka (pro export párování v režimu čip = číslo). */
+    public static function chipOfBib(array $cfg, int $bib, ?string $group): string
+    {
+        $r = $group !== null ? ($cfg['sets'][$group] ?? null) : null;
+        return ($r['pre'] ?? '') . ($bib + ($r['add'] ?? 0));
     }
 
     /** Číslo čipu: velká písmena, bez mezer; prázdné = null. */
@@ -135,7 +181,7 @@ final class Chips
             if (!$p) { $n['bad']++; continue; }
             if ($locs && !in_array($p['loc'], $locs, true)) { $n['loc']++; continue; }
             $n['reads']++;
-            $e = self::resolve($cfg, $byChip, $p['chip']);
+            $e = self::resolve($cfg, $byChip, $p['chip'], $groups ??= self::groups((string)$race['id']));
             $e ? $n['known']++ : $n['unknown']++;
             $at = $p['raw'] + $cfg['offset'];
             $dup = (bool)Db::val('SELECT 1 FROM chip_reads WHERE race_id = ? AND chip = ? AND raw_ms = ? AND loc = ?', [$rid, $p['chip'], $p['raw'], $p['loc']]);
@@ -157,12 +203,14 @@ final class Chips
         return $m;
     }
 
-    private static function resolve(array $cfg, array $byChip, string $chip): ?array
+    private static function resolve(array $cfg, array $byChip, string $chip, array $groups = []): ?array
     {
         if (isset($byChip[$chip])) return $byChip[$chip];
-        if ($cfg['bib'] && ctype_digit($chip) && (int)$chip > 0) return ['id' => null, 'bib' => (int)$chip];
+        if ($cfg['bib'] && ($b = self::bibOf($cfg, $chip, $groups))) return ['id' => null, 'bib' => $b['bib'], 'sets' => $b['sets']];
         return null;
     }
+
+    private static function groups(string $rid): array { return array_column(Db::all('SELECT id FROM start_groups WHERE race_id = ?', [$rid]), 'id'); }
 
     /**
      * Vyhodnocení nezpracovaných průjezdů do long distance: první průjezd závodníka na trati nejdříve „min“ s po startu jeho vlny = cíl.
@@ -180,7 +228,8 @@ final class Chips
         $evs = Db::all("SELECT * FROM race_events WHERE race_id = ? AND kind = 'wave'", [$rid]);
         $rows = [];   // entry_id → [event_id, start, fin, state, bib]
         foreach ($evs as $ev) foreach (Ld::project($race, $ev)['rows'] as $x)
-            if (!($x['cancelled'] ?? false)) $rows[$x['id']] = ['ev' => $ev['id'], 'start' => $x['start'], 'fin' => $x['fin'], 'state' => $x['state'], 'bib' => $x['bib']];
+            if (!($x['cancelled'] ?? false)) $rows[$x['id']] = ['ev' => $ev['id'], 'start' => $x['start'], 'fin' => $x['fin'], 'state' => $x['state'], 'bib' => $x['bib'], 'set' => $x['set']];
+        $groups = self::groups($rid);
         $dev = 'chip:' . $rid;
         Db::exec('INSERT INTO devices (id, race_id, name, last_sync, created_at, user_label) VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET last_sync = excluded.last_sync', [$dev, $rid, 'chip', time(), time(), I18n::t('chip.device')]);
@@ -189,11 +238,11 @@ final class Chips
         $touched = false;
         foreach ($reads as $r) {
             $at = (int)$r['at_ms'];
-            $e = self::resolve($cfg, $byChip, (string)$r['chip']);
+            $e = self::resolve($cfg, $byChip, (string)$r['chip'], $groups);
             if (!$e) { $mark($r, 'unknown'); $n['unknown']++; continue; }
             $id = $e['id'];
             if ($id === null) {   // čip = startovní číslo: závodník s tím číslem na trati (číslo se v sadách opakuje)
-                $cand = array_keys(array_filter($rows, fn($x) => $x['bib'] === $e['bib'] && $x['start'] !== null && $at >= $x['start']));
+                $cand = array_keys(array_filter($rows, fn($x) => $x['bib'] === $e['bib'] && ($e['sets'] === null || in_array($x['set'], $e['sets'], true)) && $x['start'] !== null && $at >= $x['start']));
                 $course = array_values(array_filter($cand, fn($k) => $rows[$k]['fin'] === null));
                 $id = count($course) === 1 ? $course[0] : (count($cand) === 1 ? $cand[0] : null);
                 if ($id === null) { $mark($r, $cand ? 'other' : 'unknown'); $n[$cand ? 'other' : 'unknown']++; continue; }
@@ -216,19 +265,24 @@ final class Chips
         return $n;
     }
 
-    /** Hromadné párování „číslo;čip[;sada]“ (řádky z Excelu, CSV). Vrací náhled / uložené počty a chyby. */
-    public static function pairs(array $race, string $text, bool $save): array
+    /**
+     * Hromadné párování „číslo;čip[;sada]“ (řádky z Excelu, CSV, soubor od poskytovatele časomíry). Vrací náhled / uložené počty a chyby.
+     * 2.9.83: $cols = sloupce (od 1) čísla, čipu a sady (0 = bez sady) – soubory poskytovatelů mívají jiné pořadí.
+     */
+    public static function pairs(array $race, string $text, bool $save, array $cols = []): array
     {
+        $cb = max(1, (int)($cols['bib'] ?? 1)) - 1; $cc = max(1, (int)($cols['chip'] ?? 2)) - 1; $cs = (int)($cols['set'] ?? 3) - 1;
         $rid = (string)$race['id'];
         $ents = Db::all("SELECT e.id, e.bib, e.chip, g.name AS gname, c.name AS cname FROM entries e LEFT JOIN start_groups g ON g.id = e.group_id LEFT JOIN categories c ON c.id = e.category_id WHERE e.race_id = ? AND e.status <> 'cancelled' AND e.bib IS NOT NULL", [$rid]);
         $rows = []; $errs = []; $seen = [];
         foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $i => $ln) {
             if (trim($ln) === '') continue;
-            $f = array_map('trim', preg_split('/[;,\t]/', $ln));
-            if (!ctype_digit($f[0] ?? '')) { if ($i > 0 || !preg_match('/\p{L}/u', $ln)) $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }   // záhlaví přeskočit
-            try { $chip = self::norm($f[1] ?? ''); } catch (ApiError $e) { $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }
+            $f = array_map(fn($x) => trim($x, " \t\"'"), preg_split('/[;,\t]/', $ln));
+            $f = [$f[$cb] ?? '', $f[$cc] ?? '', $cs >= 0 ? ($f[$cs] ?? '') : ''];
+            if (!ctype_digit($f[0])) { if ($i > 0 || !preg_match('/\p{L}/u', $ln)) $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }   // záhlaví přeskočit
+            try { $chip = self::norm($f[1]); } catch (ApiError $e) { $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }
             if ($chip === null) { $errs[] = I18n::t('chip.p_bad', ['r' => $i + 1]); continue; }
-            $set = mb_strtolower($f[2] ?? '');
+            $set = mb_strtolower($f[2]);
             $m = array_values(array_filter($ents, fn($e) => (int)$e['bib'] === (int)$f[0] && ($set === '' || in_array($set, [mb_strtolower((string)$e['gname']), mb_strtolower((string)$e['cname'])], true))));
             if (count($m) !== 1) { $errs[] = I18n::t(count($m) ? 'chip.p_many' : 'chip.p_none', ['r' => $i + 1, 'n' => $f[0]]); continue; }
             if (isset($seen[$chip])) { $errs[] = I18n::t('chip.p_twice', ['r' => $i + 1, 'c' => $chip]); continue; }
@@ -245,6 +299,25 @@ final class Chips
             foreach ($rows as $r) Db::update('entries', ['chip' => $r['chip'], 'updated_at' => time()], 'id = ?', [$r['id']]);
         }
         return ['rows' => array_slice($rows, 0, 500), 'count' => count($rows), 'changed' => count(array_filter($rows, fn($r) => $r['old'] !== $r['chip'])), 'errors' => array_slice($errs, 0, 50)];
+    }
+
+    /**
+     * 2.9.83: párování pro emulátor dekodéru a poskytovatele časomíry – řádky „číslo;čip;sada“ (záhlaví), řazeno podle sady a čísla.
+     * Přihlášky s čipem; v režimu „čip nese startovní číslo“ i ostatní s číslem (čip podle pravidel sad).
+     */
+    public static function export(array $race): array
+    {
+        $cfg = self::cfg(json_decode((string)($race['settings'] ?? ''), true) ?: []);
+        $out = ['cislo;cip;sada'];
+        $n = 0;
+        foreach (Db::all("SELECT e.bib, e.chip, e.group_id, COALESCE(g.name, '') AS gname FROM entries e LEFT JOIN start_groups g ON g.id = e.group_id
+            WHERE e.race_id = ? AND e.status <> 'cancelled' AND e.bib IS NOT NULL ORDER BY g.sort, e.bib", [(string)$race['id']]) as $e) {
+            $chip = $e['chip'] ?? ($cfg['bib'] ? self::chipOfBib($cfg, (int)$e['bib'], $e['group_id']) : null);
+            if ($chip === null) continue;
+            $out[] = $e['bib'] . ';' . $chip . ';' . str_replace([';', "\n", "\r"], ' ', (string)$e['gname']);
+            $n++;
+        }
+        return ['text' => implode("\r\n", $out) . "\r\n", 'count' => $n];
     }
 
     // ---------------- 2.9.81: živě z mostu ----------------
@@ -320,7 +393,7 @@ final class Chips
         $rid = (string)$race['id'];
         $st = array_column(Db::all('SELECT status, COUNT(*) AS n FROM chip_reads WHERE race_id = ? GROUP BY status', [$rid]), 'n', 'status');
         return [
-            'cfg' => self::cfg(json_decode((string)($race['settings'] ?? ''), true) ?: []),
+            'cfg' => \Sup\Api\ChipApi::out(self::cfg(json_decode((string)($race['settings'] ?? ''), true) ?: [])),
             'presets' => self::PRESETS,
             'chips' => (int)Db::val('SELECT COUNT(*) FROM entries WHERE race_id = ? AND chip IS NOT NULL', [$rid]),
             'reads' => array_map('intval', $st),

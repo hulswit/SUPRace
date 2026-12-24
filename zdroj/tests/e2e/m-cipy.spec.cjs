@@ -97,3 +97,49 @@ test('čipy živě: PIN, příkaz pro most, stav mostu', async ({ page, playwrig
   await page.click('#cp-savecfg');
   expect(errs).toEqual([]);
 });
+
+// 2.9.83: kódy sad pro čipy s číslem, stažení párování, sloupce párování
+test('čipy: kódy sad, stažení párování, sloupce', async ({ page }) => {
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.goto('./administrace');
+  await page.fill('[name=email]', ADMIN.email);
+  await page.fill('[name=password]', ADMIN.password);
+  await page.click('#login [type=submit]');
+  await page.click('nav.rail >> text=Závody');
+  await page.locator('#races tr', { hasText: 'JBC SUP Race 2027' }).click();
+  await expect(page.locator('[data-race-tab]')).toBeVisible();
+  const rid = page.url().match(/#race\/([0-9A-Z]+)/)[1];
+  await page.goto('./administrace#race/' + rid + '/settings/chips');
+  await page.check('#cp-bibmode');
+  const pre = page.locator('[data-pre]').nth(1);
+  await pre.fill('s');
+  await expect(pre).toHaveValue('S');
+  await page.locator('[data-add]').nth(1).fill('1000');
+  await expect(page.locator('#cp-sets tr').nth(2)).toContainText('čip S1012');
+  await page.click('#cp-savecfg');
+  await expect(page.locator('.toast').last()).toContainText('Nastavení uloženo');
+  await page.reload();
+  await expect(page.locator('[data-pre]').nth(1)).toHaveValue('S');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#cp-export')]);
+  expect(dl.suggestedFilename()).toMatch(/^parovani-cipu-.*\.txt$/);
+  const txt = require('fs').readFileSync(await dl.path(), 'utf8');
+  expect(txt.split('\n')[0].trim()).toBe('cislo;cip;sada');
+  expect(txt.trim().split('\n').length).toBeGreaterThan(1);
+  // párování se sloupci v jiném pořadí: jen náhled
+  await page.click('#cp-bulk');
+  await page.locator('[data-col=bib]').fill('2');
+  await page.locator('[data-col=chip]').fill('1');
+  await page.locator('[data-col=set]').fill('0');
+  await page.fill('#cp-ptext', 'Cip;Cislo\nQ-1;99999');
+  await page.click('#cp-pv');
+  await expect(page.locator('#cp-pres')).toContainText('99999');
+  await page.keyboard.press('Escape');
+  // úklid: zpět bez režimu čip = číslo a bez kódů
+  await page.locator('[data-pre]').nth(1).fill('');
+  await page.locator('[data-add]').nth(1).fill('0');
+  await page.uncheck('#cp-bibmode');
+  await page.click('#cp-savecfg');
+  await expect(page.locator('.toast').last()).toContainText('Nastavení uloženo');
+  expect(errs).toEqual([]);
+});

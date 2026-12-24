@@ -138,7 +138,7 @@ return [
     'perm.dup' => 'Stálé číslo {n} ({k}) má už {who}.',
     'chip.bad' => 'Neplatné číslo čipu „{c}“ (písmena, číslice, - _ . :, nejvýš 32 znaků).', 'chip.taken' => 'Čip {c} už má závodník s číslem {n}.',
     'chip.p_bad' => 'Řádek {r}: čekám „číslo;čip“.', 'chip.p_none' => 'Řádek {r}: číslo {n} v závodě nemá nikdo.', 'chip.p_many' => 'Řádek {r}: číslo {n} má víc závodníků (různé sady) – připište sadu: „číslo;čip;sada“.',
-    'chip.p_twice' => 'Řádek {r}: čip {c} je v seznamu dvakrát.', 'chip.device' => 'Čipová časomíra', 'chip.empty' => 'V textu nejsou žádné průjezdy.',
+    'chip.p_twice' => 'Řádek {r}: čip {c} je v seznamu dvakrát.', 'chip.device' => 'Čipová časomíra', 'chip.pre_bad' => 'Předpona sady smí mít jen písmena bez diakritiky a číslice.', 'chip.empty' => 'V textu nejsou žádné průjezdy.',
     'bibs.bad_range' => 'Sada {s}: číslo do je menší než od.',
     'bibs.done' => 'Přiděleno čísel: {n}.',
     'bulk.done' => 'Upraveno přihlášek: {n}.',

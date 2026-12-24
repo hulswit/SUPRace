@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.83 ✅ Čipy od různých poskytovatelů: kódy sad (předpona / posun), sloupce párování, stažení párování
 - 2.9.82 ✅ Emulátor dekodéru RACE RESULT (Python + PySide6) na testování čipové časomíry
 - 2.9.81 ✅ Čipová časomíra – etapa 2 (živě z dekodéru: most, PIN čipové časomíry)
 - 2.9.80 ✅ Čipová časomíra – etapa 1 (čipy, soubor průjezdů, long distance)
@@ -129,6 +130,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.83 (24. 12. 2026) – čipy od různých poskytovatelů, opakující se čísla v sadách
+
+- Požadavek: startovní čísla se v kategoriích (sadách) opakují; aplikace může u různých závodů používat časomíry různých poskytovatelů, takže druh čipů nejde určit dopředu. Dotaz: export párování pro emulátor.
+- `settings.chip.sets` {group_id: {pre, add}} (jen neprázdná pravidla, předpona A–Z 0–9 do 8 znaků, posun 0–999999): v režimu čip = číslo `Chips::bibOf` – čip = předpona + (číslo + posun), vyhrává nejdelší sedící předpona, pak největší posun; holé číslo = sady bez pravidla (všechny sady s pravidlem → nikomu; bez pravidel kterákoli sada jako dosud). `apply` filtruje kandidáty podle sady (`Ld` řádek `set`). `chipOfBib` – opačný směr pro export.
+- `chipCfgSave` přijímá `sets` jako seznam {group_id, pre, add} (sada musí patřit závodu, chyba `chip.pre_bad`), záznam změn „Kódy sad čipů“ čitelně; `ChipApi::out` vrací `sets` jako objekt.
+- `chipPairs` volitelně `cols` {bib, chip, set} (sloupce od 1, sada 0 = bez) – soubory poskytovatelů; uvozovky kolem hodnot se ořežou.
+- `chipExport` (pořadatel, audit `chip.export`, bez rev): „cislo;cip;sada“ (záhlaví, CRLF), řazeno podle sady a čísla, přihlášky s čipem a v režimu čip = číslo i ostatní s číslem (čip podle kódů sad) – pro emulátor dekodéru a poskytovatele.
+- Administrace: tabulka Kódy sad (při zapnutém čip = číslo a víc sadách, příklad pro č. 12), tlačítko Stáhnout párování, v Hromadně vložit sloupce a načtení souboru (UTF-8 / Windows-1250).
 
 ## 2.9.82 (24. 12. 2026) – emulátor dekodéru
 
