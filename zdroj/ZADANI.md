@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.85 ✅ Android aplikace 0.21 – ikona ve stylu ikon PWA
 - 2.9.84 ✅ Ikony PWA v designu aplikace
 - 2.9.83 ✅ Čipy od různých poskytovatelů: kódy sad (předpona / posun), sloupce párování, stažení párování
 - 2.9.82 ✅ Emulátor dekodéru RACE RESULT (Python + PySide6) na testování čipové časomíry
@@ -131,6 +132,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.85 (24. 12. 2026) – ikona Android aplikace
+
+- Požadavek: podobná ikona i pro Android aplikaci (foto finiš).
+- `tools/ikony.py`: motiv fotoaparát (bílé tělo, černý objektiv s bílým kroužkem) se svislou modrou cílovou čárou na černém pozadí. `android/res/mipmap-*/ic_launcher.png` (48–192 px, celoplošné) pro Android 6–7, adaptivní ikona `mipmap-anydpi-v26/ic_launcher.xml` (pozadí `@color/ic_launcher_bg` #000000 v `values/ic_launcher.xml`, popředí `ic_launcher_foreground.png` 108 dp s motivem v bezpečné zóně, 0,74). aapt s android.jar 23 prvek adaptive-icon přeloží (kontroluje jen atribut android:drawable).
+- Aplikace 0.21 (versionCode 21), jinak beze změn.
 
 ## 2.9.84 (24. 12. 2026) – ikony PWA
 

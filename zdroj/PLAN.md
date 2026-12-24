@@ -114,6 +114,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Emulátor dekodéru** ✅ | PySide6, tlačítka startovních čísel → průjezd, protokol RACE RESULT | 2.9.82 |
 | **Čipy od různých poskytovatelů** ✅ | kódy sad (předpona / posun), sloupce párování, stažení párování | 2.9.83 |
 | **Ikony PWA** ✅ | v designu aplikace (SUP)), stopky), generátor tools/ikony.py | 2.9.84 |
+| **Ikona Android aplikace** ✅ | fotoaparát s cílovou čárou, adaptivní ikona (0.21) | 2.9.85 |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

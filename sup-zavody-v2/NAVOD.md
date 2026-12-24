@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.84**:
+Verze **2.9.85**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -1155,6 +1155,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.84 na 2.9.85:** **Android aplikace 0.21 – nová ikona** ve stylu ikon aplikací (černá, bílá, modrá): fotoaparát s modrou cílovou čárou, na Androidu 8+ adaptivní (sedne do kruhu, zaobleného čtverce i čtverce). Aplikaci v telefonu stáhněte znovu (Aplikace → Stáhnout), jinak se nic nemění. **Databáze se nemění.** Časomíru obnovovat není potřeba.
 
 **Z verze 2.9.83 na 2.9.84:** **Nové ikony aplikací** v designu aplikace (černá, bílá, modrá, ostré hrany): administrace jako logo v horní liště „SUP))“, časomíra ploché stopky; i ikona v prohlížeči (favicon). **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba – na ploše telefonu se ikona změní, až si ji telefon obnoví (u některých telefonů až po odebrání a novém přidání na plochu).
 

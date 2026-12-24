@@ -76,7 +76,7 @@ import java.util.regex.Pattern;
  * Nic neukládá ani neodesílá kromě dotazů na cas.php; výsledek jde sdílet jako text.
  */
 public class MainActivity extends Activity {
-    static final String VER = "0.20";
+    static final String VER = "0.21";
     static final int REQ_CAM = 1;
 
     /** Volba zpomaleného snímání: kamera + rozlišení + snímky/s. */

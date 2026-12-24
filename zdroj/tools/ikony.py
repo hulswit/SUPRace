@@ -5,6 +5,7 @@ Ikony PWA (2.9.84) v designu aplikace: černá, bílá a modrá zvýraznění (#
 
   administrace – „SUP))“ jako logo v horní liště (bílé SUP, modré „))“)
   časomíra     – ploché stopky: bílý ciferník, modrá výseč
+  Android aplikace foto finiš (2.9.85) – fotoaparát s modrou cílovou čárou; ikona i adaptivní (popředí + černé pozadí) do android/res
 
 Spuštění:  python3 tools/ikony.py      (potřebuje fontTools a rsvg-convert; písmo z node_modules/@fontsource/barlow-condensed)
 Zapíše web/static/icons/{admin,timing}-{32,192,512,apple-180,maskable-192,maskable-512}.png, zdrojová SVG
@@ -70,10 +71,22 @@ def timing_body(small=False):
     return ''.join(s)
 
 
-def svg(body, scale):
+def finish_body(small=False):
+    """Fotoaparát (bílé tělo, černý objektiv s bílým kroužkem) a svislá modrá cílová čára přes celý motiv."""
+    return ''.join([
+        '<rect x="96" y="150" width="320" height="236" fill="%s"/>' % WHITE,          # tělo
+        '<rect x="196" y="112" width="120" height="50" fill="%s"/>' % WHITE,          # hledáček
+        '<rect x="122" y="174" width="44" height="22" fill="%s"/>' % BG,              # okénko blesku
+        '<circle cx="256" cy="270" r="90" fill="%s"/>' % BG,                           # objektiv
+        '<circle cx="256" cy="270" r="62" fill="none" stroke="%s" stroke-width="%d"/>' % (WHITE, 22 if small else 16),
+        '<rect x="242" y="60" width="28" height="392" fill="%s"/>' % BLUE,            # cílová čára
+    ])
+
+
+def svg(body, scale, bg=True):
     """Celoplošný čtverec (ostré hrany jako aplikace), motiv zmenšený na scale (maskable: bezpečná zóna)."""
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">'
-            '<rect width="512" height="512" fill="%s"/><g transform="translate(256 256) scale(%.3f) translate(-256 -256)">%s</g></svg>' % (BG, scale, body))
+            '%s<g transform="translate(256 256) scale(%.3f) translate(-256 -256)">%s</g></svg>' % ('<rect width="512" height="512" fill="%s"/>' % BG if bg else '', scale, body))
 
 
 def render(src, size, dst):
@@ -92,6 +105,22 @@ def main():
         for suffix, size, scale, small in (('32', 32, 1.0, True), ('192', 192, 0.86, False), ('512', 512, 0.86, False), ('apple-180', 180, 0.8, False),
                                            ('maskable-192', 192, 0.66, False), ('maskable-512', 512, 0.66, False)):
             render(svg(body(small), scale), size, os.path.join(OUT, '%s-%s.png' % (name, suffix)))
+    # Android aplikace: klasická ikona (celoplošná) a adaptivní – popředí 108 dp s motivem v bezpečné zóně, pozadí černá barva
+    res = os.path.join(ROOT, 'android', 'res')
+    open(os.path.join(OUT, 'fotofinis.svg'), 'w').write(svg(finish_body(), 0.86))
+    for dpi, k in (('mdpi', 1), ('hdpi', 1.5), ('xhdpi', 2), ('xxhdpi', 3), ('xxxhdpi', 4)):
+        d = os.path.join(res, 'mipmap-' + dpi)
+        os.makedirs(d, exist_ok=True)
+        render(svg(finish_body(k < 2), 0.86), int(48 * k), os.path.join(d, 'ic_launcher.png'))
+        render(svg(finish_body(k < 2), 0.74, bg=False), int(108 * k), os.path.join(d, 'ic_launcher_foreground.png'))
+    os.makedirs(os.path.join(res, 'mipmap-anydpi-v26'), exist_ok=True)
+    open(os.path.join(res, 'mipmap-anydpi-v26', 'ic_launcher.xml'), 'w').write(
+        '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@color/ic_launcher_bg"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n')
+    os.makedirs(os.path.join(res, 'values'), exist_ok=True)
+    open(os.path.join(res, 'values', 'ic_launcher.xml'), 'w').write(
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_bg">%s</color>\n</resources>\n' % BG)
+
     # favicon.ico z ikony administrace (16, 32, 48)
     from PIL import Image
     tmp = os.path.join(tempfile.gettempdir(), 'sup-fav-48.png')

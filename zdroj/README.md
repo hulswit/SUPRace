@@ -135,7 +135,7 @@ php tests/php/run.php [filtr]         # PHP testy (každý test nad čistou data
 npx vitest run                        # testy sdíleného TS (barvy, ULID)
 CHROME_PATH=/usr/bin/google-chrome npx playwright test -c playwright.config.cjs   # e2e (vlastní php -S a .e2e-data)
 php tools/package.php [složka]        # zip sup-zavody-<verze>.zip
-python3 tools/ikony.py                # 2.9.84: ikony PWA (web/static/icons) a favicon.ico – fontTools, rsvg-convert
+python3 tools/ikony.py                # 2.9.84: ikony PWA (web/static/icons) a favicon.ico, 2.9.85: ikona Android aplikace (android/res, i adaptivní) – fontTools, rsvg-convert
 ```
 
 ## Převod z 0.21
