@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.81**:
+Verze **2.9.82**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -785,8 +785,14 @@ Průjezdy přicházejí **živě** z mostu u dekodéru (níže), nebo se načtou
     (např. nedostupný dekodér). Průjezdy se při běžícím mostu obnovují samy.
   - **Hodiny dekodéru:** most hlásí čas dekodéru a stránka ukáže, o kolik jde napřed nebo pozadu proti serveru (a tím telefonům v cíli).
     *Srovnat posunem* nastaví *Posun hodin časomíry*; změna posunu přepočítá i už přijaté průjezdy, které ještě nejsou dojezdem.
-  - **Vyzkoušení bez dekodéru:** `py most-cipy.py --zkusebni-dekoder` napodobí dekodér na notebooku (napíšete čip + Enter = průjezd),
-    v druhém okně most s `--dekoder 127.0.0.1`.
+  - **Vyzkoušení bez dekodéru (od 2.9.82): emulátor dekodéru** `emulator-dekoderu.py` (stáhnete na stejné stránce; jednou
+    `py -m pip install PySide6`) – okno s tlačítky startovních čísel, **klepnutí = průjezd teď**. Navenek se chová jako dekodér RACE RESULT
+    (port 3601), most se k němu připojí s `--dekoder 127.0.0.1` (z jiného počítače v síti IP adresou počítače s emulátorem).
+    Čip u tlačítka = *předpona + číslo* (v administraci pak *Čip nese startovní číslo*, nebo čipy přidělte stejně), nebo **Načíst párování…**
+    – soubor „číslo;čip[;sada]“ jako pro *Hromadně vložit*, tlačítka pak posílají skutečné čipy (číslo ve víc sadách má tlačítko pro každou sadu).
+    Pole *Číslo nebo čip + Enter* (číslo = tlačítko, jiný text = čip, třeba neznámý), *Smyčka* (LoopID pro *Jen místa / smyčky*),
+    *Datum 0000-00-00*, seznam průjezdů a **Nový soubor průjezdů** (most pak čte od začátku). Bez PySide6 jde i
+    `py most-cipy.py --zkusebni-dekoder` v příkazovém řádku (čip + Enter = průjezd).
 
 - **Čipy závodníků:** seznam závodníků (číslo, jméno, kategorie) s polem *Čip*. **Čtečkou čipů** (připojenou jako klávesnice): klepněte do pole
   u závodníka a načtěte čip – po Enter se uloží a kurzor skočí na dalšího bez čipu (výdej čísel a čipů u stolku). Hledání číslem, jménem
@@ -1140,6 +1146,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.81 na 2.9.82:** **Emulátor dekodéru** `emulator-dekoderu.py` (Python + PySide6) na vyzkoušení čipové časomíry bez dekodéru – klepnutím na startovní číslo vznikne průjezd, most ho přečte jako ze skutečného dekodéru. Stáhnete ho v Nastavení → Čipová časomíra. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.80 na 2.9.81:** **Čipová časomíra živě:** most `most-cipy.py` na notebooku u dekodéru RACE RESULT (nebo jiné časomíry či souboru) posílá průjezdy hned do aplikace, nový druh PINu *Čipová časomíra*, stav mostu a srovnání hodin dekodéru na stránce Nastavení → Čipová časomíra. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

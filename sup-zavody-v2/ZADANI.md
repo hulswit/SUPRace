@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.82 ✅ Emulátor dekodéru RACE RESULT (Python + PySide6) na testování čipové časomíry
 - 2.9.81 ✅ Čipová časomíra – etapa 2 (živě z dekodéru: most, PIN čipové časomíry)
 - 2.9.80 ✅ Čipová časomíra – etapa 1 (čipy, soubor průjezdů, long distance)
 - 2.9.79 ✅ Natáčení podle dojezdů i u rozjížděk bez měření času
@@ -128,6 +129,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.82 (24. 12. 2026) – emulátor dekodéru
+
+- Požadavek: jednoduchá aplikace pro Windows emulující průjezdy – klepnutí na startovní číslo pošle průjezd; v Pythonu s PySide6.
+- `public/stahnout/emulator-dekoderu.py` (PySide6): TCP server s protokolem dekodéru RACE RESULT (GETPROTOCOL, SETPROTOCOL, PASSINGS;N;soubor, od:počet + prázdný řádek / ONLY N, GETTIME, PING, SETPUSHPASSINGS s #P), záznam průjezdu `číslo;čip;datum;čas;1;5;-58;[00];0;1;smyčka;0;0`. Okno: port, stav (připojení), smyčka, datum 0000-00-00, čísla od–do s předponou čipu nebo párování ze souboru „číslo;čip[;sada]“ (cp1250 i UTF-8), mřížka tlačítek s počtem průjezdů, pole číslo/čip + Enter, seznam průjezdů, nový soubor. Nastavení v QSettings. Bez PySide6 vypíše, jak ho nainstalovat.
+- Administrace: odkaz ke stažení v kartě Živě z dekodéru (krok 4).
 
 ## 2.9.81 (24. 12. 2026) – čipová časomíra, etapa 2 (živě)
 

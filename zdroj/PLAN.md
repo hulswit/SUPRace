@@ -111,6 +111,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Čipová časomíra – etapa 1** ✅ | čipy, soubor průjezdů, nastavitelný formát, long distance | 2.9.80 |
 | **Čipová časomíra – etapa 2** ✅ | živě: most k dekodéru RACE RESULT (TCP 3601), obecné TCP a soubor, PIN čipové časomíry, hodiny dekodéru | 2.9.81 |
 | **Čipová časomíra – etapa 3** | rozjížďky, foto finiš, kamery podle průjezdů | další |
+| **Emulátor dekodéru** ✅ | PySide6, tlačítka startovních čísel → průjezd, protokol RACE RESULT | 2.9.82 |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

@@ -41,7 +41,8 @@ addTexts({
   'cl.s2': 'Na notebooku Python 3.8 nebo novější (python.org – při instalaci na Windows zaškrtněte „Add python.exe to PATH“) a stáhněte most:', 'cl.dl': 'Stáhnout most-cipy.py',
   'cl.s3': 'Spusťte v příkazovém řádku ve složce se staženým souborem (zeptá se na PIN):', 'cl.kind': 'Zdroj průjezdů', 'cl.k_dec': 'Dekodér RACE RESULT', 'cl.k_tcp': 'Jiná časomíra po síti (IP:port)', 'cl.k_file': 'Soubor průjezdů',
   'cl.addr': 'Adresa', 'cl.copy': 'Kopírovat', 'cl.copied': 'Zkopírováno.', 'cl.mac': 'Na Macu a v Linuxu místo „py“ napište „python3“. Dvojklik na soubor se na všechno zeptá.',
-  'cl.s4': 'Vyzkoušení bez dekodéru: v jednom okně spusťte zkušební dekodér (napíšete čip + Enter = průjezd), v druhém most s adresou dekodéru 127.0.0.1:',
+  'cl.s4': 'Vyzkoušení bez dekodéru: emulátor dekodéru s okny – klepnete na startovní číslo a pošle se průjezd (jednou nainstalujte „py -m pip install PySide6“). V druhém okně pak most s adresou dekodéru 127.0.0.1:', 'cl.emu': 'Stáhnout emulátor dekodéru',
+  'cl.s4b': 'Bez instalace PySide6 jde i zkušební dekodér v příkazovém řádku (napíšete čip + Enter):',
   'cl.rr': 'Dekodér musí být v provozním režimu (Operation mode) – v testovacím režimu průjezdy neukládá. Notebook musí být ve stejné síti jako dekodér.',
   'cl.pin_t': 'PIN čipové časomíry', 'cl.pin_label': 'Most čipů', 'cl.pin_use': 'Zadejte ho mostu při spuštění. Najdete ho i v PINech závodu (👁).',
 }, {
@@ -76,7 +77,8 @@ addTexts({
   'cl.s2': 'Python 3.8 or newer on the laptop (python.org – on Windows tick “Add python.exe to PATH” when installing) and download the bridge:', 'cl.dl': 'Download most-cipy.py',
   'cl.s3': 'Run it in a command prompt in the folder with the downloaded file (it asks for the PIN):', 'cl.kind': 'Passings source', 'cl.k_dec': 'RACE RESULT decoder', 'cl.k_tcp': 'Other timing over the network (IP:port)', 'cl.k_file': 'Passings file',
   'cl.addr': 'Address', 'cl.copy': 'Copy', 'cl.copied': 'Copied.', 'cl.mac': 'On a Mac and Linux type “python3” instead of “py”. Double-clicking the file asks for everything.',
-  'cl.s4': 'Trying it without a decoder: run the test decoder in one window (type a chip + Enter = passing) and the bridge in another with decoder address 127.0.0.1:',
+  'cl.s4': 'Trying it without a decoder: the decoder emulator with a window – click a start number and a passing is sent (install once with “py -m pip install PySide6”). Then run the bridge in another window with decoder address 127.0.0.1:', 'cl.emu': 'Download decoder emulator',
+  'cl.s4b': 'Without PySide6 there is also a command-line test decoder (type a chip + Enter):',
   'cl.rr': 'The decoder must be in operation mode – in test mode it does not store passings. The laptop must be on the same network as the decoder.',
   'cl.pin_t': 'Chip timing PIN', 'cl.pin_label': 'Chip bridge', 'cl.pin_use': 'Enter it into the bridge when starting it. It is also in the race PINs (👁).',
 });
@@ -332,8 +334,10 @@ function LiveCard({ race, st, onChanged }: { race: Race; st: St; onChanged: () =
           {kind === 'dec' && <span class="muted">{t('cl.rr')}</span>}
         </div></li>
         <li><div class="stack">{t('cl.s4')}
-          <code class="cl-cmd">py most-cipy.py --zkusebni-dekoder</code>
-          <code class="cl-cmd">{`py most-cipy.py --server ${server} --zavod ${race.slug} --dekoder 127.0.0.1`}</code></div></li>
+          <div><a class="btn small" href={base + 'stahnout/emulator-dekoderu.py'} download="emulator-dekoderu.py" id="cl-emu">⬇ {t('cl.emu')}</a></div>
+          <code class="cl-cmd">py emulator-dekoderu.py</code>
+          <code class="cl-cmd">{`py most-cipy.py --server ${server} --zavod ${race.slug} --dekoder 127.0.0.1`}</code>
+          <span class="muted">{t('cl.s4b')} <code>py most-cipy.py --zkusebni-dekoder</code></span></div></li>
       </ol>
     </details>
     {pin && <Sheet title={t('cl.pin_t')} onClose={() => setPin(null)} actions={<Button variant="primary" onClick={() => setPin(null)}>{t('pin.noted')}</Button>}>
