@@ -25,13 +25,19 @@ addTexts({ 'pk.label': 'Najít v databázi závodníků', 'pk.ph': 'jméno, roč
   { 'pk.label': 'Find in the competitor database', 'pk.ph': 'name, year, club or member number', 'pk.hint': 'From 2 characters. Arrows and Enter pick, Esc closes. Anyone not in the database, enter below as new.',
   'pk.none': 'Nobody like that in the database.', 'pk.new': '＋ Enter a new competitor', 'pk.new2': '＋ None of them – enter a new competitor', 'pk.in': 'already entered #{n}', 'pk.in_t': 'Open their entry',
   'pk.member': 'member', 'pk.last': 'last {r}', 'pk.picked': 'from the competitor database – details filled in. Name, year and gender are corrected by an administrator in Competitors.', 'pk.undo': 'Cancel selection' });
+addTexts({ 'bq.saved': 'Číslo {n}: {a}.', 'bq.cleared': '{a} bez čísla.', 'bq.swapped': 'Prohozeno: {a} má {n}, {b} má {m}.', 'bq.perm_off': 'Jiné než stálé {p} – jen pro tento závod.',
+  'bq.undo': 'Vrátit', 'bq.undone': 'Vráceno.', 'bq.bad': 'Číslo 1 až 9999 (prázdné = bez čísla).', 'bq.label': 'Startovní číslo – {a}', 'bq.perm': 'stálé č. {p}', 'bq.click': 'Změnit číslo',
+  'bq.dup': 'Číslo {n} má {b}.', 'bq.dup_gets': 'Prohodit: {b} dostane {m}.', 'bq.swap': 'Prohodit' },
+  { 'bq.saved': 'Bib {n}: {a}.', 'bq.cleared': '{a} without a bib.', 'bq.swapped': 'Swapped: {a} has {n}, {b} has {m}.', 'bq.perm_off': 'Other than permanent {p} – this race only.',
+  'bq.undo': 'Undo', 'bq.undone': 'Undone.', 'bq.bad': 'Number 1 to 9999 (empty = no bib).', 'bq.label': 'Start number – {a}', 'bq.perm': 'perm. {p}', 'bq.click': 'Change the number',
+  'bq.dup': 'Number {n} belongs to {b}.', 'bq.dup_gets': 'Swap: {b} gets {m}.', 'bq.swap': 'Swap' });
 addTexts({ 'f.currency': 'Měna startovného', 'f.currency_hint': 'Ceník v měně; platba v € má SEPA QR.', 'cur.czk': 'Kč', 'cur.eur': '€ (eura)' },
   { 'f.currency': 'Entry fee currency', 'f.currency_hint': 'Price list in that currency; € payments have a SEPA QR.', 'cur.czk': 'CZK', 'cur.eur': '€ (euro)' });
 addTexts({
   'rg.title': 'Registrace', 'rg.v_list': 'Přihlášky', 'rg.v_pay': 'Platby', 'rg.entered': 'přihlášených', 'rg.check': 'ke kontrole', 'rg.unpaid': 'nezaplaceno', 'rg.nobib': 'bez čísla',
   'rg.nocons': 'bez souhlasu se zveřejněním', 'rg.cancelled': 'odhlášených', 'rg.club_all': 'Všechny kluby', 'rg.sort': 'Řadit', 'rg.s_bib': 'Řadit: číslo', 'rg.s_name': 'Řadit: jméno',
   'rg.s_club': 'Řadit: klub', 'rg.s_new': 'Řadit: nejnovější', 'rg.group': 'Seskupit do kategorií', 'rg.g_all': 'Muži i ženy', 'rg.g_M': 'Muži', 'rg.g_F': 'Ženy', 'rg.sub': 'Podkat.',
-  'rg.nat': 'Stát', 'rg.nat_def': 'výchozí', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít',
+  'rg.nat': 'Stát', 'rg.nat_def': 'výchozí', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít · číslo: klepnutí na číslo, F2 nebo rovnou číslice (Enter uloží a jde na další)',
   'f.chip': 'Čip', 'ed.title': 'Detail závodníka', 'ed.close': 'Zavřít detail (Esc)', 'ed.noclub': 'bez klubu', 'ed.price': 'cena?', 'ed.member': 'člen', 'ed.age': '{n} let', 'ed.perm': 'Stálé číslo', 'ed.perm_off': 'jiné číslo pro tento závod',
   'ed.consents': 'Souhlasy', 'ed.c_pub': 'zveřejnění jména', 'ed.c_gdpr': 'zpracování údajů', 'ed.c_photo': 'fotka', 'ed.entered': 'Přihlášen', 'ed.edit': 'Upravit', 'ed.unpay': 'Zrušit platbu', 'ed.rcpt': 'Potvrzení',
   'ed.hint': 'Dvojklik na řádek nebo Enter otevře kartu přímo, šipky přepínají závodníky, Esc zavře panel.',
@@ -43,7 +49,7 @@ addTexts({
   'rg.title': 'Registration', 'rg.v_list': 'Entries', 'rg.v_pay': 'Payments', 'rg.entered': 'entered', 'rg.check': 'to check', 'rg.unpaid': 'unpaid', 'rg.nobib': 'no bib',
   'rg.nocons': 'no consent to publish', 'rg.cancelled': 'cancelled', 'rg.club_all': 'All clubs', 'rg.sort': 'Sort', 'rg.s_bib': 'Sort: bib', 'rg.s_name': 'Sort: name',
   'rg.s_club': 'Sort: club', 'rg.s_new': 'Sort: newest', 'rg.group': 'Group by category', 'rg.g_all': 'Men and women', 'rg.g_M': 'Men', 'rg.g_F': 'Women', 'rg.sub': 'Subcat.',
-  'rg.nat': 'Country', 'rg.nat_def': 'default', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close',
+  'rg.nat': 'Country', 'rg.nat_def': 'default', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close · bib: click the number, F2 or just type digits (Enter saves and moves on)',
   'f.chip': 'Chip', 'ed.title': 'Athlete details', 'ed.close': 'Close details (Esc)', 'ed.noclub': 'no club', 'ed.price': 'price?', 'ed.member': 'member', 'ed.age': '{n} years', 'ed.perm': 'Permanent number', 'ed.perm_off': 'different number for this race',
   'ed.consents': 'Consents', 'ed.c_pub': 'publishing name', 'ed.c_gdpr': 'data processing', 'ed.c_photo': 'photo', 'ed.entered': 'Entered', 'ed.edit': 'Edit', 'ed.unpay': 'Cancel payment', 'ed.rcpt': 'Receipt',
   'ed.hint': 'Double-click a row or press Enter to open the card, arrows switch athletes, Esc closes the panel.',
@@ -100,7 +106,7 @@ function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay'; onAd
 
 type Quick = '' | 'check' | 'unpaid' | 'nobib' | 'badbib' | 'nocons' | 'cancelled';
 
-export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] | null; reload: () => void }) {
+export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: Entry[] | null; reload: () => void; patch?: (rows: Entry[]) => void }) {
   const [clubs, setClubs] = useState<Club[]>([]);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
@@ -199,9 +205,65 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
         case ' ': if (c >= 0 && flat[c] && !ro) { ev.preventDefault(); toggleOne(flat[c].id); } break;
         case '/': ev.preventDefault(); document.getElementById('en-q')?.focus(); break;
         case 'Escape': if (c >= 0 || det) { ev.preventDefault(); curRef.current = -1; setCur(-1); setDet(false); } break;
+        case 'F2': if (c >= 0 && flat[c]) { ev.preventDefault(); startBib(flat[c]); } break;
+        default: if (/^[0-9]$/.test(ev.key) && c >= 0 && flat[c]) { ev.preventDefault(); startBib(flat[c], ev.key); }   // 2.9.86: číslice = nové číslo
       }
     };
   }
+  // 2.9.86: rychlá změna čísla přímo v tabulce – F2 nebo číslice na řádku, Enter uloží a jde na další; obsazené číslo → Prohodit; Vrátit
+  const [bibEd, setBibEdS] = useState<{ id: string; val: string } | null>(null);
+  const bibRef = useRef<{ id: string; val: string } | null>(null);
+  const setBibEd = (v: { id: string; val: string } | null) => { bibRef.current = v; setBibEdS(v); };
+  const [dup, setDup] = useState<{ id: string; name: string; bib: number; gets: number | null } | null>(null);
+  const busyRef = useRef(false);
+  useEffect(() => {
+    if (!bibEd) return;
+    const i = flat.findIndex(x => x.id === bibEd.id);
+    if (i < 0) setBibEd(null); else if (i !== curRef.current) { curRef.current = i; setCur(i); }
+  }, [bibEd?.id, flat]);
+  const startBib = (e: Entry, val?: string) => { if (ro) return; setDup(null); setBibEd({ id: e.id, val: val ?? (e.bib === null ? '' : String(e.bib)) }); };
+  const applyRows = (rs: Entry[]) => { if (patch) patch(rs); else reload(); };
+  const who = (e: Entry) => `${e.person.last_name} ${e.person.first_name}`;
+  const saveBib = async (e: Entry, dir: number, swap = false) => {
+    const ed = bibRef.current;
+    if (!ed || ed.id !== e.id || busyRef.current) return;
+    const v = ed.val.trim();
+    if (v !== '' && !/^\d{1,4}$/.test(v) || v === '0') { toast(t('bq.bad'), { err: true }); return; }
+    const bib = v === '' ? null : Number(v);
+    const k = flat.findIndex(x => x.id === e.id);
+    const next = dir ? flat[k + dir] ?? null : null;
+    const go = () => { setDup(null); setBibEd(next ? { id: next.id, val: next.bib === null ? '' : String(next.bib) } : null); };
+    if (bib === e.bib) { go(); return; }
+    busyRef.current = true;
+    try {
+      const r = await call('entryBib', { race_id: race.id, id: e.id, bib, expect: e.bib, swap });
+      applyRows(r.rows);
+      const other = r.swapped ? r.rows.find(x => x.id === r.swapped) : null;
+      const old = e.bib;
+      const undo = async () => {
+        try {
+          // prohození bez původního čísla vrací držitel (dostane zpět své číslo), jinak tato přihláška
+          const u = other && old === null
+            ? await call('entryBib', { race_id: race.id, id: other.id, bib, expect: null, swap: true })
+            : await call('entryBib', { race_id: race.id, id: e.id, bib: old, expect: bib, swap: !!other });
+          applyRows(u.rows); toast(t('bq.undone'));
+        } catch (er) { toastErr(er); reload(); }
+      };
+      const msg = other ? t('bq.swapped', { a: who(e), n: bib ?? '–', b: who(other), m: old ?? '–' })
+        : bib === null ? t('bq.cleared', { a: who(e) }) : t('bq.saved', { a: who(e), n: bib }) + (r.perm_off && e.perm_no != null ? ' ' + t('bq.perm_off', { p: e.perm_no }) : '');
+      toast(msg, { action: { label: t('bq.undo'), run: undo } });
+      go();
+    } catch (er) {
+      const x = er as { code?: string; extra?: { dup?: { id: string; name: string; bib: number; gets: number | null } } };
+      if (x.code === 'VALIDATION' && x.extra?.dup) setDup(x.extra.dup);
+      else { toastErr(er); if (x.code === 'CONFLICT') { setBibEd(null); reload(); } }
+    } finally { busyRef.current = false; }
+  };
+  const bibKey = (ev: KeyboardEvent, e: Entry) => {
+    const dirs: Record<string, number> = { Enter: 1, Tab: ev.shiftKey ? -1 : 1, ArrowDown: 1, ArrowUp: -1 };
+    if (ev.key in dirs) { ev.preventDefault(); ev.stopPropagation(); void saveBib(e, dirs[ev.key]); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setDup(null); setBibEd(null); }
+  };
   const toggleAll = () => setSel(allSel ? new Set() : new Set(list.map(e => e.id)));
   const toggleOne = (id: string) => setSel(prev => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
   const sum = moneySum(list.filter(e => e.status !== 'cancelled'));
@@ -272,7 +334,22 @@ export function EntriesTab({ race, rows, reload }: { race: Race; rows: Entry[] |
                       <tr key={e.id} data-k={k} aria-selected={k === cur || undefined} class={(ro ? '' : 'click') + (e.status === 'cancelled' ? ' off' : '') + (k === cur ? ' kcur' : '')} onClick={ev => { if (ev.detail > 1) return; curRef.current = k; setCur(k); if (wide()) setDet(true); else if (!ro) setEdit(e); }}
 >
                         {!ro && <td onClick={ev => ev.stopPropagation()}><input type="checkbox" aria-label={e.person.last_name} checked={sel.has(e.id)} onChange={() => toggleOne(e.id)} /></td>}
-                        <td class="num nowrap"><Bib n={e.bib} color={e.group_id ? groups[e.group_id]?.color : null} />{e.bib_warn && <span class="bibwarn" title={e.bib_warn} aria-label={e.bib_warn} data-bibwarn>⚠</span>}</td>
+                        {bibEd?.id === e.id ? <td class="num nowrap bibcell" onClick={ev => ev.stopPropagation()} onDblClick={ev => ev.stopPropagation()}>
+                          <input class="bibin" inputMode="numeric" maxLength={4} value={bibEd.val} aria-label={t('bq.label', { a: who(e) })} data-bibin
+                            title={e.perm_no != null ? t('bq.perm', { p: e.perm_no }) : undefined}
+                            ref={el => { if (el && document.activeElement !== el && !dup) { el.focus(); el.select(); } }}
+                            onInput={ev => setBibEd({ id: e.id, val: (ev.target as HTMLInputElement).value.replace(/\D/g, '') })}
+                            onKeyDown={ev => bibKey(ev, e)} onBlur={() => { if (!busyRef.current && !dup && bibRef.current?.id === e.id) void saveBib(e, 0); }} />
+                          {e.perm_no != null && <div class="bibperm">{t('bq.perm', { p: e.perm_no })}</div>}
+                          {dup && <div class="bibdup" role="alertdialog" id="bq-dup" onKeyDown={ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setDup(null); } }}>
+                            <div>{t('bq.dup', { n: dup.bib, b: dup.name })}</div>
+                            <div class="small muted">{t('bq.dup_gets', { b: dup.name, m: dup.gets ?? '–' })}</div>
+                            <div class="row"><button type="button" class="btn small primary" id="bq-swap" ref={el => el?.focus()} onClick={() => void saveBib(e, 1, true)}>{t('bq.swap')}</button>
+                              <button type="button" class="btn small" onClick={() => setDup(null)}>{t('cancel')}</button></div>
+                          </div>}
+                        </td>
+                        : <td class="num nowrap" data-bibcell onClick={ev => { if (ro) return; ev.stopPropagation(); curRef.current = k; setCur(k); startBib(e); }} title={ro ? undefined : t('bq.click')}>
+                          <Bib n={e.bib} color={e.group_id ? groups[e.group_id]?.color : null} />{e.bib_warn && <span class="bibwarn" title={e.bib_warn} aria-label={e.bib_warn} data-bibwarn>⚠</span>}</td>}
                         <td><b>{e.person.last_name} {e.person.first_name}</b><div class="small muted">{e.person.club || '—'}{!grouped && c ? ' · ' + catName(c) : ''}</div></td>
                         <td class="hide-det">{c && <SubBadge sub={subOf(c.code, e.person.birth_year, year)} />}</td>
                         <td class="num mono hide-s hide-det">{e.person.birth_year}</td>

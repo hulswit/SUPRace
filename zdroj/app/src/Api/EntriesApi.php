@@ -74,6 +74,15 @@ final class EntriesApi
                 'ret' => Types::ENTRY,
                 'run' => fn(array $a) => self::save($a),
             ],
+            // 2.9.86: rychlá změna startovního čísla přímo v tabulce Registrace (jen číslo; prohození s držitelem; hlídání souběžné změny)
+            'entryBib' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'id' => 'ulid', 'bib' => ['type' => 'int', 'min' => 1, 'max' => 9999, 'null' => true],
+                    'expect' => ['type' => 'int', 'min' => 1, 'max' => 9999, 'opt' => true, 'null' => true],   // číslo, které uživatel viděl (null = bez čísla)
+                    'swap' => ['type' => 'bool', 'opt' => true, 'def' => false]],
+                'ret' => '{ rows: ' . Types::ENTRY . '[]; perm_off: boolean; swapped: string | null }',
+                'run' => fn(array $a) => self::setBib($a),
+            ],
             'entryCancel' => [
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'id' => 'ulid', 'cancel' => 'bool'],
@@ -188,6 +197,61 @@ final class EntriesApi
                 },
             ],
         ];
+    }
+
+    /**
+     * 2.9.86: číslo jedné přihlášky. Stálé číslo federace: jiné číslo = „jiné číslo pro tento závod“ (perm_off) samo, stálé číslo zpět = perm_off pryč.
+     * Číslo v sadě obsazené: chyba s držitelem (extra dup) – se swap = true si čísla vymění. expect hlídá, že číslo mezitím nikdo nezměnil.
+     */
+    private static function setBib(array $a): array
+    {
+        $rid = $a['race_id'];
+        $e = Db::one('SELECT e.*, c.code AS cat_code FROM entries e LEFT JOIN categories c ON c.id = e.category_id WHERE e.id = ? AND e.race_id = ?', [$a['id'], $rid]) ?? throw new ApiError('NOT_FOUND');
+        $old = $e['bib'] === null ? null : (int)$e['bib'];
+        if (array_key_exists('expect', $a) && $a['expect'] !== $old) {
+            $m = I18n::t('bib.changed', ['n' => $old ?? '–']);
+            throw new ApiError('CONFLICT', $m, ['bib' => $m], ['current' => $old]);
+        }
+        $bib = $a['bib'];
+        if ($bib === $old) return ['rows' => Bibs::annotate($rid, Rows::entries($rid, $e['id'])), 'perm_off' => (bool)$e['perm_off'], 'swapped' => null];
+        $cfg = Bibs::cfgOf($rid);
+        $permOf = function (array $x) use ($cfg): ?int {
+            if ($cfg['mode'] !== 'fed' || !$x['cat_code']) return null;
+            $p = Db::one('SELECT perm_kids, perm_open, perm_sport FROM persons WHERE id = ?', [$x['person_id']]);
+            return $p ? Bibs::permFor($p, (string)$x['cat_code']) : null;
+        };
+        $offFor = fn(?int $perm, ?int $n) => $perm !== null && $n !== null && $n !== $perm;
+        $perm = $permOf($e);
+        $off = $offFor($perm, $bib);
+        $m = Bibs::saveError($rid, $e['person_id'], $e['group_id'], $bib, $off);
+        if ($m !== '') throw new ApiError('VALIDATION', $m, ['bib' => $m]);
+        $other = $bib === null ? null : Db::one("SELECT e.*, c.code AS cat_code, p.first_name, p.last_name FROM entries e JOIN persons p ON p.id = e.person_id LEFT JOIN categories c ON c.id = e.category_id
+            WHERE e.race_id = ? AND e.bib = ? AND e.group_id IS ? AND e.status <> 'cancelled' AND e.id <> ?", [$rid, $bib, $e['group_id'], $e['id']]);
+        $now = time();
+        $log = function (array $x, ?int $from, ?int $to, bool $offFrom, bool $offTo) use ($rid) {
+            $ch = ['bib' => [$from, $to]] + ($offFrom !== $offTo ? ['perm_off' => [(int)$offFrom, (int)$offTo]] : []);
+            Audit::log('entry.save', $x['id'], ['changes' => $ch], $rid);
+        };
+        if ($other) {
+            $who = trim($other['last_name'] . ' ' . $other['first_name']);
+            if (!$a['swap']) {
+                $m = I18n::t('entry.bib_dup', ['n' => $bib, 'who' => $who]);
+                throw new ApiError('VALIDATION', $m, ['bib' => $m], ['dup' => ['id' => $other['id'], 'name' => $who, 'bib' => $bib, 'gets' => $old]]);
+            }
+            // prohození: držitel dostane dosavadní číslo (i žádné); jeho stálé číslo stejně jako výše
+            $oPerm = $permOf($other);
+            $oOff = $offFor($oPerm, $old);
+            $m2 = Bibs::saveError($rid, $other['person_id'], $other['group_id'], $old, $oOff);
+            if ($m2 !== '') { $m2 = $who . ': ' . $m2; throw new ApiError('VALIDATION', $m2, ['bib' => $m2]); }
+            Db::update('entries', ['bib' => $old, 'perm_off' => (int)$oOff, 'updated_at' => $now], 'id = ?', [$other['id']]);
+            $log($other, $bib, $old, (bool)$other['perm_off'], $oOff);
+        }
+        Db::update('entries', ['bib' => $bib, 'perm_off' => (int)$off, 'updated_at' => $now], 'id = ?', [$e['id']]);
+        $log($e, $old, $bib, (bool)$e['perm_off'], $off);
+        $ids = array_values(array_filter([$e['id'], $other['id'] ?? null]));
+        $rows = [];
+        foreach ($ids as $id) $rows = [...$rows, ...Rows::entries($rid, $id)];
+        return ['rows' => Bibs::annotate($rid, $rows), 'perm_off' => $off, 'swapped' => $other['id'] ?? null];
     }
 
     /** Skutečný způsob úhrady podle zvoleného způsobu platby (prázdný = výchozí závodu): převodem / hotově. */

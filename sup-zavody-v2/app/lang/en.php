@@ -28,7 +28,7 @@ return [
     'warn.php' => 'PHP {v} is older than 8.2 – the application needs PHP 8.2 or newer.',
     'race.events_kept' => 'Events {e} were kept – they have entries or starts.',
     'race.del_confirm' => 'To delete, type the race name (“{n}”).',
-    'entry.bib_dup' => 'Number {n} is already used by {who} in the same number set.',
+    'bib.changed' => 'Someone else changed the number meanwhile (now {n}) – check and try again.', 'entry.bib_dup' => 'Number {n} is already used by {who} in the same number set.',
     'entry.dup' => 'This person is already entered in the race.',
     'entry.category' => 'The category does not belong to the race.',
     'entry.events' => 'Select at least one event of the race.',

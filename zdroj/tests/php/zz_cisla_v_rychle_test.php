@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+
+use Sup\Api\Kernel;
+use Sup\Core\Db;
+
+/** 2.9.86 – rychlá změna čísla v tabulce Registrace: jen číslo, prohození, stálé číslo (jiné pro závod samo), souběžná změna, záznam změn. */
+return [
+    'Rychlá čísla: změna, obsazené číslo a prohození, stálé číslo, souběžná změna' => function () {
+        T::fresh();
+        $r = zt_race();
+        $rid = $r['id'];
+        $a = zc_person('Adam', 'Stálý', 'M', ['perm_open' => 7]);
+        $ea = Kernel::call('entrySave', ['race_id' => $rid, 'person_id' => $a, 'person' => ['first_name' => 'Adam', 'last_name' => 'Stálý', 'gender' => 'M', 'birth_year' => 1990],
+            'category_id' => zt_cat($r, 'Open – Muži'), 'events' => ['S']]);
+        T::eq([7, false], [$ea['bib'], $ea['perm_off']]);
+        $b = zt_entry($r, ['first_name' => 'Bob', 'last_name' => 'Druhý'], ['bib' => 3]);
+        $c = zt_entry($r, ['first_name' => 'Cyril', 'last_name' => 'Třetí']);
+        // jiné číslo než stálé → „jiné číslo pro tento závod“ samo, bez upozornění
+        $x = Kernel::call('entryBib', ['race_id' => $rid, 'id' => $ea['id'], 'bib' => 15, 'expect' => 7]);
+        T::eq([15, true, '', null], [$x['rows'][0]['bib'], $x['perm_off'], $x['rows'][0]['bib_warn'], $x['swapped']]);
+        // zpět na stálé číslo → perm_off pryč
+        $x = Kernel::call('entryBib', ['race_id' => $rid, 'id' => $ea['id'], 'bib' => 7, 'expect' => 15]);
+        T::eq([7, false], [$x['rows'][0]['bib'], $x['perm_off']]);
+        // cizí stálé číslo nejde ani tady
+        T::err('VALIDATION', fn() => Kernel::call('entryBib', ['race_id' => $rid, 'id' => $c['id'], 'bib' => 7, 'expect' => null]));
+        // obsazené číslo: chyba s držitelem
+        try { Kernel::call('entryBib', ['race_id' => $rid, 'id' => $c['id'], 'bib' => 3, 'expect' => null]); T::ok(false, 'čekal jsem chybu'); }
+        catch (\Sup\Api\ApiError $e) { T::eq(['VALIDATION', $b['id'], 'Druhý Bob', null], [$e->errCode, $e->extra['dup']['id'], $e->extra['dup']['name'], $e->extra['dup']['gets']]); }
+        // prohození: Cyril (bez čísla) dostane 3, Bob zůstane bez čísla
+        $x = Kernel::call('entryBib', ['race_id' => $rid, 'id' => $c['id'], 'bib' => 3, 'expect' => null, 'swap' => true]);
+        T::eq($b['id'], $x['swapped']);
+        $by = array_column($x['rows'], 'bib', 'id');
+        T::eq([3, null], [$by[$c['id']], $by[$b['id']]]);
+        // prohození, po kterém by Cyril dostal cizí stálé číslo 7 (Adamovo) – celé se odmítne, nic se nezmění
+        $e = T::err('VALIDATION', fn() => Kernel::call('entryBib', ['race_id' => $rid, 'id' => $ea['id'], 'bib' => 3, 'expect' => 7, 'swap' => true]));
+        T::ok(str_contains($e->getMessage(), 'Třetí Cyril'), $e->getMessage());
+        T::eq([7, 3], [(int)Db::val('SELECT bib FROM entries WHERE id = ?', [$ea['id']]), (int)Db::val('SELECT bib FROM entries WHERE id = ?', [$c['id']])]);
+        // prohození dvou bez stálého čísla: Cyril 3 ↔ Bob (dá mu 4, pak prohodí)
+        Kernel::call('entryBib', ['race_id' => $rid, 'id' => $b['id'], 'bib' => 4, 'expect' => null]);
+        $x = Kernel::call('entryBib', ['race_id' => $rid, 'id' => $c['id'], 'bib' => 4, 'expect' => 3, 'swap' => true]);
+        T::eq([4, 3], [(int)Db::val('SELECT bib FROM entries WHERE id = ?', [$c['id']]), (int)Db::val('SELECT bib FROM entries WHERE id = ?', [$b['id']])]);
+        // souběžná změna: uživatel viděl 99, ve skutečnosti 4
+        T::err('CONFLICT', fn() => Kernel::call('entryBib', ['race_id' => $rid, 'id' => $c['id'], 'bib' => 5, 'expect' => 99]));
+        // bez čísla
+        $x = Kernel::call('entryBib', ['race_id' => $rid, 'id' => $c['id'], 'bib' => null, 'expect' => 4]);
+        T::eq(null, $x['rows'][0]['bib']);
+        // záznam změn
+        $n = (int)Db::val("SELECT COUNT(*) FROM audit WHERE action = 'entry.save' AND target = ? AND data LIKE '%\"bib\"%'", [$c['id']]);
+        T::ok($n >= 3, 'změny čísla v záznamu změn: ' . $n);
+    },
+    'Rychlá čísla: PIN časomíry číslo nezmění, PIN správy ano' => function () {
+        T::fresh();
+        $r = zt_race();
+        $x = zt_entry($r, ['first_name' => 'Pin', 'last_name' => 'Test'], ['bib' => 1]);
+        $t = ['race_id' => $r['id'], 'valid_from' => time() - 60, 'valid_to' => time() + 3600];
+        Kernel::call('pinCreate', $t + ['label' => 'Cíl', 'pin' => '6666']);
+        Kernel::call('pinCreate', $t + ['label' => 'Správa', 'pin' => '5555', 'kind' => 'manage']);
+        cz_pin($r['slug'], '6666');
+        T::err('FORBIDDEN', fn() => Kernel::call('entryBib', ['race_id' => $r['id'], 'id' => $x['id'], 'bib' => 2]));
+        cz_pin($r['slug'], '5555', ['manage' => true]);
+        T::eq(2, Kernel::call('entryBib', ['race_id' => $r['id'], 'id' => $x['id'], 'bib' => 2, 'expect' => 1])['rows'][0]['bib']);
+    },
+];

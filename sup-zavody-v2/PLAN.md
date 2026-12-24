@@ -115,6 +115,9 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Čipy od různých poskytovatelů** ✅ | kódy sad (předpona / posun), sloupce párování, stažení párování | 2.9.83 |
 | **Ikony PWA** ✅ | v designu aplikace (SUP)), stopky), generátor tools/ikony.py | 2.9.84 |
 | **Ikona Android aplikace** ✅ | fotoaparát s cílovou čárou, adaptivní ikona (0.21) | 2.9.85 |
+| **Rychlá změna čísel v Registraci** ✅ | psaní čísla v tabulce, Prohodit, stálá čísla, Vrátit | 2.9.86 |
+| **Rychlá čísla – další** | nápověda volných čísel v sadě, Přečíslovat výběr od N | později |
+| **Vzdálené ovládání kamer** | start/stop natáčení Android aplikace a kamery v časomíře z administrace / jiné časomíry (navrženo 24. 12. 2026) | později |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
 | **2.9.7 Denní souhrny** ✅ | Souhrny pořadatelům, uzávěrky, kontrola před závodem; upozornění trenérům a správcům | Nové |
 | **2.9.8 Čitelný záznam změn** ✅ | Akce česky, koho se týká, změny staré → nové, filtr, záznam závodu pro pořadatele, export | Nové |

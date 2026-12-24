@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.86 ✅ Rychlá změna startovních čísel v tabulce Registrace (prohození, stálá čísla, Vrátit)
 - 2.9.85 ✅ Android aplikace 0.21 – ikona ve stylu ikon PWA
 - 2.9.84 ✅ Ikony PWA v designu aplikace
 - 2.9.83 ✅ Čipy od různých poskytovatelů: kódy sad (předpona / posun), sloupce párování, stažení párování
@@ -132,6 +133,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.86 (24. 12. 2026) – rychlá změna startovních čísel
+
+- Požadavek: ruční přidělování / změna automaticky přidělených čísel v Registraci rychleji a jednodušeji. Vybrány body návrhu 1 (psaní v tabulce), 2 (Prohodit), 3 (stálá čísla – stačí „jen pro tento závod“, evidence se nemění) a 6 (pojistky); jen pořadatel a PIN správy.
+- `entryBib(race_id, id, bib|null, expect?, swap?)` (auth race, ne PIN časomíry): `expect` = číslo, které uživatel viděl – jinak CONFLICT `bib.changed` (extra current); stálé číslo (režim fed, `Bibs::permFor`): perm_off = číslo ≠ stálé (null → 0); `Bibs::saveError` jako u uložení přihlášky; obsazené číslo v sadě → VALIDATION `entry.bib_dup` s extra `dup` {id, name, bib, gets}; `swap` = držitel dostane dosavadní číslo (i žádné), jeho perm_off stejně, kontrola cizího stálého čísla i pro něj (pak se odmítne celé). Záznam změn `entry.save` s changes bib (a perm_off) u obou. Vrací {rows (annotate), perm_off, swapped}.
+- Administrace (`entries.tsx`): pole čísla v řádku (klepnutí na číslo, F2, číslice na zvýrazněném řádku), Enter/Tab/↓ uloží a jde na další, ↑/Shift+Tab na předchozí, Esc zruší, blur uloží; nabídka Prohodit (fokus, Esc zruší); hláška s Vrátit (u prohození bez původního čísla vrací držitel); řádky se po uložení jen nahradí (`patch` z `race.tsx`), bez načtení celé registrace.
 
 ## 2.9.85 (24. 12. 2026) – ikona Android aplikace
 

@@ -709,3 +709,11 @@ input.w-num { width: 7em; }
 
 /* 2.9.81: příkaz pro spuštění mostu čipů */
 .cl-cmd { display: block; padding: 6px 10px; border-radius: 8px; background: var(--surface-2, rgba(127,127,127,.12)); font-size: 12.5px; overflow-x: auto; white-space: nowrap; }
+
+/* 2.9.86: rychlá změna čísla v tabulce Registrace */
+#entries td[data-bibcell] { cursor: text; }
+#entries td[data-bibcell]:hover .bib { outline: 2px solid var(--hl); outline-offset: 1px; }
+.bibcell { position: relative; }
+.bibin { width: 4.2em; padding: 4px 6px; font: 600 1rem/1.2 var(--mono); text-align: right; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.bibperm { font-size: 11px; color: var(--muted); text-align: right; }
+.bibdup { font-family: var(--font); font-variant-numeric: normal; position: absolute; z-index: 30; left: 0; top: 100%; min-width: 230px; padding: 10px; background: var(--surface); border: 2px solid var(--ink); box-shadow: 0 6px 18px rgba(0,0,0,.18); text-align: left; white-space: normal; display: grid; gap: 6px; }

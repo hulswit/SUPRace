@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.85**:
+Verze **2.9.86**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -762,6 +762,19 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   nejde upravit na cizí video; po odvolání souhlasu veřejný odkaz přestane platit, po zrušení přihlášky nebo smazání videa také. Video se ukáže, až
   jsou výsledky zveřejněné (potvrzené).
 
+## Rychlá změna startovních čísel v Registraci (od 2.9.86)
+
+Číslo se mění přímo v tabulce Registrace, bez otevírání karty přihlášky (pořadatel a PIN správy závodu):
+- **klepnutí na číslo** v řádku, nebo na zvýrazněném řádku **F2**, nebo rovnou **číslice** (začne psát nové číslo);
+- **Enter** (Tab, ↓) uloží a pole skočí na **další řádek** – čísla jde přepisovat jedno za druhým; ↑ / Shift+Tab na předchozí;
+  **Esc** zruší úpravu; prázdné pole = bez čísla. Ukládá se jen číslo (rychlé i na slabém signálu).
+- **Obsazené číslo** ve stejné sadě: místo chyby nabídka *„Číslo 15 má Novák Jan – Prohodit / Zrušit“*; **Prohodit** (Enter) vymění čísla
+  obou závodníků najednou (kdo měnil závodník bez čísla, držitel zůstane bez čísla). Prohození, po kterém by někdo dostal cizí stálé číslo, se odmítne celé.
+- **Stálá čísla federace:** jiné číslo, než je stálé, se samo označí jako *jiné číslo pro tento závod* (stálé zůstane volné); návrat na stálé číslo
+  označení zruší. U pole je nápověda „stálé č. 23“.
+- Po každé změně hláška s tlačítkem **Vrátit**; všechny změny jsou v záznamu změn. Když číslo mezitím změnil někdo jiný (jiné zařízení),
+  uložení to ohlásí a nic nepřepíše – tabulka se načte znovu.
+
 ## Čipová časomíra (od 2.9.80; živě od 2.9.81)
 
 **Závod → Nastavení → Čipová časomíra** (u závodu s long distance). Připraveno pro RACE RESULT, formát průjezdů jde nastavit i pro jiné systémy.
@@ -1155,6 +1168,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.85 na 2.9.86:** **Rychlá změna startovních čísel** přímo v tabulce Registrace (klepnutí na číslo, F2 nebo číslice; Enter uloží a jde na další řádek), obsazené číslo jde **prohodit** jedním klepnutím, jiné číslo než stálé se samo označí „jen pro tento závod“, hláška s **Vrátit**. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.84 na 2.9.85:** **Android aplikace 0.21 – nová ikona** ve stylu ikon aplikací (černá, bílá, modrá): fotoaparát s modrou cílovou čárou, na Androidu 8+ adaptivní (sedne do kruhu, zaobleného čtverce i čtverce). Aplikaci v telefonu stáhněte znovu (Aplikace → Stáhnout), jinak se nic nemění. **Databáze se nemění.** Časomíru obnovovat není potřeba.
 

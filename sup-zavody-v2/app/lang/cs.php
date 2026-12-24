@@ -28,7 +28,7 @@ return [
     'warn.php' => 'PHP {v} je starší než 8.2 – aplikace potřebuje PHP 8.2 nebo novější.',
     'race.events_kept' => 'Disciplíny {e} zůstaly – mají přihlášky nebo starty.',
     'race.del_confirm' => 'Pro smazání opište název závodu („{n}“).',
-    'entry.bib_dup' => 'Číslo {n} už má {who} ve stejné sadě čísel.',
+    'bib.changed' => 'Číslo mezitím změnil někdo jiný (teď {n}) – zkontrolujte a zkuste znovu.', 'entry.bib_dup' => 'Číslo {n} už má {who} ve stejné sadě čísel.',
     'entry.dup' => 'Osoba už je do závodu přihlášená.',
     'entry.category' => 'Kategorie nepatří k závodu.',
     'entry.events' => 'Vyberte aspoň jednu disciplínu závodu.',
