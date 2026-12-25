@@ -6,7 +6,8 @@ import { addTexts, lang, t } from '../shared/i18n';
 import { ask, Badge, Button, Check, Field, fieldErrors, Sheet, toast, toastErr } from '../shared/ui';
 import { Icon } from './icons';
 import { evName, fmtDate, fmtRange, RaceForm, type Race } from './races';
-import { EntriesTab, EntrySheet, PaymentsTab, moneySum } from './entries';
+import { DeskTab, EntriesTab, EntrySheet, PaymentsTab, moneySum } from './entries';
+import { ReadyCard } from './desk';
 import { openEntry } from './kit';
 import { PinsCard } from './pins';
 import { RegSettings } from './regsettings';
@@ -130,7 +131,7 @@ export function RacePage({ id, tab, sub }: { id: string; tab: string; sub?: stri
       {fv && <FedViewNote race={race} onDone={changed} />}
       {race.locked && <div class="banner warn" id="race-locked">💻 {t('off.locked_short')} <a href={'#race/' + race.id + '/settings/devices'}>{t('race.devices')}</a></div>}
       {cur === 'overview' ? <Overview race={race} rows={rows} ov={ov} />
-        : cur === 'entries' ? (sub === 'pay' && !fv ? <PaymentsTab race={race} rows={rows} reload={changed} /> : <EntriesTab race={race} rows={rows} reload={changed} patch={rs => setRows(prev => prev && prev.map(x => rs.find(y => y.id === x.id) ?? x))} />)
+        : cur === 'entries' ? (sub === 'pay' && !fv ? <PaymentsTab race={race} rows={rows} reload={changed} /> : sub === 'desk' && !fv ? <DeskTab race={race} reload={loadRows} /> : <EntriesTab race={race} rows={rows} reload={changed} patch={rs => setRows(prev => prev && prev.map(x => rs.find(y => y.id === x.id) ?? x))} />)
         : cur === 'sprint' ? <HeatsTab race={race} base="S" sub={sub} />
         : cur === 'technical' ? <HeatsTab race={race} base="T" sub={sub} />
         : cur === 'ld' ? <><PageHead title={t('rt.ld')}>{!ov?.cam.n && !ov?.cam.part && race.status !== 'archive' && <a class="btn small" id="ld-extcam" href={'#race/' + race.id + '/videos'} title={t('race.extcam_t')}>📷 {t('race.extcam')}</a>}</PageHead><LdTab race={race} /></>
@@ -270,7 +271,7 @@ function RaceSettingsPage({ race, sub, onSaved, setRace }: { race: Race; sub: st
         <div class="stack">
           {cur === 'wizard' ? <WizardPage race={race} setRace={setRace} onSaved={onSaved} />
             : cur === 'race' ? <><div class="card"><RaceForm race={race} onSaved={r => { setRace(r); onSaved(); }} /></div>{status.value?.me.user?.role === 'admin' && <RaceDeleteCard race={race} />}</>
-            : cur === 'reg' ? <RegSettings race={race} onSaved={onSaved} />
+            : cur === 'reg' ? <><RegSettings race={race} onSaved={onSaved} /><ReadyCard race={race} onSaved={onSaved} /></>
             : cur === 'bibs' ? <BibsSettings race={race} onSaved={onSaved} />
             : cur === 'chips' ? <ChipSettings race={race} />
             : cur === 'results' ? <ResultsCfg race={race} />

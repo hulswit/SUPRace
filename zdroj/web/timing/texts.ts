@@ -1,5 +1,6 @@
 import { addTexts } from '../shared/i18n';
 
+addTexts({ 'tm.m_bib': 'bez čísla', 'tm.m_paid': 'nezaplaceno', 'tm.m_present': 'neprezentován' }, { 'tm.m_bib': 'no bib', 'tm.m_paid': 'unpaid', 'tm.m_present': 'not checked in' });
 addTexts({
   'save': 'Uložit', 'cancel': 'Zrušit',
   'tm.lm_pin': 'PIN', 'tm.lm_acct': 'Účet', 'tm.email': 'E-mail', 'tm.password': 'Heslo', 'tm.logout': 'Odhlásit', 'tm.logout_q': 'V telefonu je {n} neodeslaných zápisů. Zůstanou tu a odešlou se po dalším přihlášení k tomuto závodu. Odhlásit?', 'tm.as_user': 'Přihlášen: {n}', 'tm.as_pin': 'PIN časomíry {n}', 'tm.as_manage': 'PIN správy závodu {n}',

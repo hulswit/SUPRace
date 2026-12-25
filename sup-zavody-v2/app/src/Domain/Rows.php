@@ -53,6 +53,7 @@ final class Rows
                     'discount' => $r['discount'], 'pay_method' => $r['pay_method'], 'currency' => $r['currency'], 'source' => $r['source'], 'created_at' => (int)$r['created_at']], $cfg);
                 $e['fee'] = ['amount' => $f['amount'], 'cur' => $f['cur'], 'text' => Fees::explain($f), 'missing' => $f['missing']];
                 $e['vs_eff'] = Fees::vs($cfg, $r['vs'], (int)$r['seq']);
+                $e['ready_miss'] = Ready::missing($ready ??= Ready::cfg($settings), $e);   // 2.9.89: co chybí ke startu
             }
             $out[] = $e;
         }

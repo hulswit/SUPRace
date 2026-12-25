@@ -180,16 +180,24 @@ final class HeatsApi
             ],
             'heatsSeed' => [
                 'auth' => 'race', 'write' => true,
-                'args' => $id + ['grp' => ['type' => 'string', 'max' => 40, 'opt' => true, 'null' => true], 'force' => ['type' => 'bool', 'opt' => true, 'def' => false]],
-                'ret' => '{ people: number; heats: number; message: string }',
+                'args' => $id + ['grp' => ['type' => 'string', 'max' => 40, 'opt' => true, 'null' => true], 'force' => ['type' => 'bool', 'opt' => true, 'def' => false],
+                    'all' => ['type' => 'bool', 'opt' => true, 'def' => false]],   // 2.9.89: i nepřipravené
+                'ret' => '{ people: number; heats: number; skipped: number; message: string }',
                 'run' => function (array $a) {
                     $ev = self::ev($a['race_id'], $a['event_id']);
                     \Sup\Fed\Seeding::refresh(self::race($a['race_id']));   // nasazení z rankingu zmrazeného k datu závodu
-                    $r = Heats::seed(self::race($a['race_id']), $ev, $a['grp'] ?? null, $a['force']);
+                    $r = Heats::seed(self::race($a['race_id']), $ev, $a['grp'] ?? null, $a['force'], $a['all']);
                     Schedule::dropManual($a['race_id'], $ev['code'], $a['grp'] ?? null);
                     Audit::log('heats.seed', $a['event_id'], ['grp' => $a['grp'] ?? null, 'force' => $a['force']] + $r, $a['race_id']);
-                    return $r + ['message' => I18n::t('heats.seeded', ['p' => $r['people'], 'h' => $r['heats']])];
+                    return $r + ['message' => I18n::t('heats.seeded', ['p' => $r['people'], 'h' => $r['heats']]) . ($r['skipped'] ? ' ' . I18n::t('heats.skipped', ['n' => $r['skipped']]) : '')];
                 },
+            ],
+            // 2.9.89: kdo se nenasadí (nepřipravení: číslo, zaplaceno, prezentace)
+            'heatsNotReady' => [
+                'auth' => 'race',
+                'args' => $id + ['grp' => ['type' => 'string', 'max' => 40, 'opt' => true, 'null' => true]],
+                'ret' => '{ id: string; bib: number | null; name: string; grp: string; miss: ("bib" | "paid" | "present")[] }[]',
+                'run' => fn(array $a) => Heats::notReady(self::race($a['race_id']), self::ev($a['race_id'], $a['event_id']), $a['grp'] ?? null),
             ],
             'heatsAdvance' => [
                 'auth' => 'race', 'write' => true,

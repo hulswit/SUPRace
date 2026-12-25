@@ -107,7 +107,10 @@ final class Kernel
             // 2.9.81: PIN čipové časomíry (most z dekodéru) smí jen funkce označené 'chip'
             $chipPin = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'chip';
             if ($chipPin && empty($def['chip'])) throw new ApiError('FORBIDDEN');
-            if ($sess['kind'] === 'pin' && empty($def['pin']) && !$manage && !$chipPin) throw new ApiError('FORBIDDEN');
+            // 2.9.89: PIN prezentace (stolek u registrace) smí jen funkce označené 'desk' – bez kontaktů, poznámek a nastavení
+            $deskPin = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'desk';
+            if ($deskPin && empty($def['desk'])) throw new ApiError('FORBIDDEN');
+            if ($sess['kind'] === 'pin' && empty($def['pin']) && !$manage && !$chipPin && !$deskPin) throw new ApiError('FORBIDDEN');
             if ($auth === 'admin' && !Auth::isAdmin()) throw new ApiError('FORBIDDEN');
             if (str_starts_with($auth, 'roles:') && !$manage && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
         }

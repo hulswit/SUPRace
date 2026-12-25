@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.88**:
+Verze **2.9.89**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -782,6 +782,32 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
 - Po každé změně hláška s tlačítkem **Vrátit**; všechny změny jsou v záznamu změn. Když číslo mezitím změnil někdo jiný (jiné zařízení),
   uložení to ohlásí a nic nepřepíše – tabulka se načte znovu.
 
+## Prezentace a připravenost ke startu (od 2.9.89)
+
+**Podmínky startu** (Závod → Nastavení → Registrace → *Podmínky startu*): závodník je připravený, když má **startovní číslo**,
+**zaplacené startovné** (startovné 0 Kč se počítá jako zaplacené) a je **prezentován**. Každou podmínku jde vypnout. U **nového závodu**
+jsou všechny tři zapnuté; dosavadní závody je mají vypnuté (zapnete je stejným nastavením).
+
+- **Sprint a technical:** *Nasadit do rozjížděk* nabídne, když někdo připravený není: *Nasadit jen připravené* (výchozí; seznam nepřipravených
+  a co jim chybí) nebo *Nasadit všechny*. Nepřipravení zůstanou mimo rozjížďky; po prezentaci je nasadíte znovu, nebo je přidáte ručně.
+- **Long distance a časomíra:** nepřipravení se jen **označí ⚠** (časomíra v telefonu, obsluha longu, startovní listina po disciplínách) – nikoho to neblokuje.
+- **Registrace → tabulka:** u prezentovaného **✓P**, u nepřipraveného **⚠** (najetím myší, co chybí); dlaždice *neprezentováno* a
+  *nepřipraveno ke startu*; klávesa **P** na zvýrazněném řádku přepne prezentaci; hromadně *Prezentovat* / *Zrušit prezentaci*; v detailu
+  přihlášky řádek Prezentace a tlačítko. Prezentace je **jednou za závod** (ne za disciplínu).
+- **Registrace → Prezentace (stolek):** velké vyhledávání (jméno, číslo, klub), Enter vybere, ↑ ↓ pohyb. Karta závodníka ukazuje tři stavy
+  (číslo / platba / prezentace), pole pro **číslo** (obsazené → Prohodit), tlačítka **Zaplatit hotově a prezentovat**, *Zaplaceno hotově*,
+  **Prezentovat** (klávesa P), *Zrušit prezentaci*, *Zrušit platbu*. Po prezentaci se karta zavře a kurzor je zpět ve vyhledávání.
+  Stolek se každých 20 s obnoví (víc stolků najednou). Všechno je v záznamu změn.
+- **PIN Prezentace:** PINy závodu → druh *Prezentace*. Přihlášení jako PIN správy (administrace → *PIN závodu*) – otevře se **jen stolek**
+  tohoto závodu: vyhledat, doplnit číslo, zaplatit hotově, prezentovat. Bez kontaktů, poznámek, plateb převodem a nastavení.
+
+## Podpisový arch GDPR (od 2.9.89)
+
+**Registrace → Podpisový arch GDPR** (jako ve verzi 0.21): listy **A – souhlas se zpracováním osobních údajů** a **B – souhlas se zveřejněním jména**
+(každý na samostatných listech), řazení po kategoriích / po klubech / abecedně / podle čísla, prázdné řádky navíc, každá kategorie či klub na novou
+stránku, případně jen závodníci bez souhlasu z přihlášky. Hlavička: závod, datum, místo, text souhlasu a údaje správce z Nastavení → GDPR.
+Sloupce: číslo, jméno (u dětí „zákonný zástupce“), **klub**, podpis, datum. Oproti 0.21 **bez e-mailů** – tištěné listiny neobsahují kontakty.
+
 ## Čipová časomíra (od 2.9.80; živě od 2.9.81)
 
 **Závod → Nastavení → Čipová časomíra** (u závodu s long distance). Připraveno pro RACE RESULT, formát průjezdů jde nastavit i pro jiné systémy.
@@ -1175,6 +1201,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.88 na 2.9.89:** **Prezentace a podmínky startu** (číslo, zaplaceno, prezentován) – u nového závodu zapnuté, dosavadní závody je mají vypnuté (Nastavení → Registrace → Podmínky startu); Registrace → **Prezentace** (stolek), ✓P / ⚠ v tabulce, klávesa P; nasazení do rozjížděk jen připravených; ⚠ v časomíře a u longu; nový druh **PIN Prezentace**; **podpisový arch GDPR** v Registraci. **Databáze se mění** (migrace 019 – sloupce prezentace u přihlášek; proběhne sama při *Zkontrolovat a ukončit*). Časomíru v telefonech obnovte; aplikaci v telefonu stahovat není potřeba.
 
 **Z verze 2.9.87 na 2.9.88:** **Výchozí nastavení nového závodu:** sprint formát B bez měření času, technical formát A bez měření času, long distance ve vlnách Open muži 1, Open ženy 2, ostatní 3 (platí i pro disciplínu přidanou do závodu později). Dosavadní závody se nemění. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

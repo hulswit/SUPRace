@@ -35,6 +35,8 @@ app/
   app/templates/zasady-gdpr.md šablona výchozích zásad GDPR (převzatá z 0.21)
   src/Domain/Chips.php  čipová časomíra (2.9.80): formát průjezdů (settings.chip, RACE RESULT / CSV / vlastní), parse, import souboru, apply do long distance, párování čipů;
                         Api/ChipApi.php, web/admin/chips.tsx, migrace 018_cipy.php (entries.chip, chip_reads);
+  src/Domain/Ready.php  připravenost ke startu (2.9.89): settings.ready {bib, paid, present}, chybějící podmínky; migrace 019_prezentace.php
+                        (entries.present_at, present_by); web/admin/desk.tsx prezentační stolek + PIN Prezentace; web/admin/gdpr.tsx podpisový arch GDPR;
                         2.9.81: živě – push (chipPush, PIN druhu chip), stav mostu DATA_DIR/cache/chiplive-<závod>.json;
                         2.9.83: kódy sad (bibOf / chipOfBib), sloupce párování, export párování (chipExport)
   src/Domain/Bibs.php   startovní čísla (2.9.65): režim závodu fed (stálá čísla osob perm_kids/open/sport, rezervace, jiné číslo pro závod)

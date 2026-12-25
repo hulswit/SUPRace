@@ -264,3 +264,6 @@ body[data-cmvrot] .overlay { align-items: center; }
 .ff-full .ff-info .btn.on { background: var(--ink); color: var(--bg); }
 .ff-full.ff-rot { inset: auto; top: 50%; left: 50%; width: 100vh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); }
 .ff-full.ff-rot .ff-sc { touch-action: pan-x; }
+
+/* 2.9.89: nepřipravený ke startu */
+.tm-nr { color: var(--warn, #b26a00); font-weight: 800; margin-left: 2px; }

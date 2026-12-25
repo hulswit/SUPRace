@@ -76,12 +76,73 @@ final class EntriesApi
             ],
             // 2.9.86: rychlá změna startovního čísla přímo v tabulce Registrace (jen číslo; prohození s držitelem; hlídání souběžné změny)
             'entryBib' => [
-                'auth' => 'race', 'write' => true,
+                'auth' => 'race', 'write' => true, 'desk' => true,
                 'args' => ['race_id' => 'ulid', 'id' => 'ulid', 'bib' => ['type' => 'int', 'min' => 1, 'max' => 9999, 'null' => true],
                     'expect' => ['type' => 'int', 'min' => 1, 'max' => 9999, 'opt' => true, 'null' => true],   // číslo, které uživatel viděl (null = bez čísla)
                     'swap' => ['type' => 'bool', 'opt' => true, 'def' => false]],
                 'ret' => '{ rows: ' . Types::ENTRY . '[]; perm_off: boolean; swapped: string | null }',
                 'run' => fn(array $a) => self::setBib($a),
+            ],
+            // 2.9.89: prezentace – závodník se dostavil (jednou za závod); i PIN prezentace
+            'entryPresent' => [
+                'auth' => 'race', 'write' => true, 'desk' => true,
+                'args' => ['race_id' => 'ulid', 'ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000], 'on' => 'bool'],
+                'ret' => self::DESK . '[]',
+                'run' => function (array $a) {
+                    $ids = array_values(array_unique($a['ids']));
+                    $n = 0;
+                    foreach ($ids as $id) {
+                        $w = 'id = ? AND race_id = ? AND ' . ($a['on'] ? "present_at IS NULL AND status <> 'cancelled'" : 'present_at IS NOT NULL');
+                        $c = Db::update('entries', $a['on'] ? ['present_at' => time(), 'present_by' => Auth::actor(), 'updated_at' => time()] : ['present_at' => null, 'present_by' => null, 'updated_at' => time()], $w, [$id, $a['race_id']]);
+                        $n += $c;
+                        if ($c && count($ids) <= 20) Audit::log($a['on'] ? 'entry.present' : 'entry.unpresent', $id, [], $a['race_id']);
+                    }
+                    if ($n && count($ids) > 20) Audit::log($a['on'] ? 'entry.present' : 'entry.unpresent', null, ['count' => $n], $a['race_id']);
+                    return self::deskRows($a['race_id'], $ids);
+                },
+            ],
+            // 2.9.89: stolek u registrace – seznam bez kontaktů a zaplacení hotově (i PIN prezentace)
+            'deskList' => [
+                'auth' => 'race', 'desk' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ race: { id: string; slug: string; name: string; status: string }; ready: { bib: boolean; paid: boolean; present: boolean }; bib_mode: "fed" | "own"; rows: ' . self::DESK . '[] }',
+                'run' => function (array $a) {
+                    $r = Db::one('SELECT id, slug, name, status, settings FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $s = json_decode((string)$r['settings'], true) ?: [];
+                    return ['race' => ['id' => $r['id'], 'slug' => $r['slug'], 'name' => $r['name'], 'status' => $r['status']], 'ready' => \Sup\Domain\Ready::cfg($s),
+                        'bib_mode' => Bibs::cfg($s)['mode'], 'rows' => self::deskRows($a['race_id'])];
+                },
+            ],
+            'deskPay' => [
+                'auth' => 'race', 'write' => true, 'desk' => true,
+                'args' => ['race_id' => 'ulid', 'id' => 'ulid', 'paid' => ['type' => 'bool', 'opt' => true, 'def' => true]],
+                'ret' => self::DESK . '[]',
+                'run' => function (array $a) {
+                    $set = $a['paid'] ? ['paid' => 1, 'paid_at' => date('Y-m-d'), 'paid_how' => 'cash'] : ['paid' => 0, 'paid_at' => '', 'paid_how' => ''];
+                    $n = Db::update('entries', $set + ['updated_at' => time()], 'id = ? AND race_id = ? AND paid = ?', [$a['id'], $a['race_id'], $a['paid'] ? 0 : 1]);
+                    if ($n) {
+                        Audit::log('entry.bulk', $a['id'], ['action' => $a['paid'] ? 'paid' : 'unpaid', 'count' => 1] + ($a['paid'] ? ['how' => 'cash'] : []), $a['race_id']);
+                        if ($a['paid']) { $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]); Notify::paid($race, $a['id']); Notify::clubPaid($race, [$a['id']]); }
+                    }
+                    return self::deskRows($a['race_id'], [$a['id']]);
+                },
+            ],
+            // 2.9.89: podmínky připravenosti ke startu (nasazení jen připravených)
+            'raceReadySave' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'bib' => 'bool', 'paid' => 'bool', 'present' => 'bool'],
+                'ret' => '{ bib: boolean; paid: boolean; present: boolean }',
+                'run' => function (array $a) {
+                    $row = Db::one('SELECT settings FROM races WHERE id = ?', [$a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    $s = json_decode((string)$row['settings'], true) ?: [];
+                    $old = \Sup\Domain\Ready::cfg($s);
+                    $s['ready'] = ['bib' => $a['bib'], 'paid' => $a['paid'], 'present' => $a['present']];
+                    Db::update('races', ['settings' => json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
+                    $ch = [];
+                    foreach (\Sup\Domain\Ready::KEYS as $k) if ($old[$k] !== $a[$k]) $ch['ready_' . $k] = [(int)$old[$k], (int)$a[$k]];
+                    if ($ch) Audit::log('race.ready', $a['race_id'], ['changes' => $ch], $a['race_id']);
+                    return \Sup\Domain\Ready::cfg($s);
+                },
             ],
             'entryCancel' => [
                 'auth' => 'race', 'write' => true,
@@ -252,7 +313,31 @@ final class EntriesApi
         $ids = array_values(array_filter([$e['id'], $other['id'] ?? null]));
         $rows = [];
         foreach ($ids as $id) $rows = [...$rows, ...Rows::entries($rid, $id)];
-        return ['rows' => Bibs::annotate($rid, $rows), 'perm_off' => $off, 'swapped' => $other['id'] ?? null];
+        $rows = Bibs::annotate($rid, $rows);
+        if (Auth::deskPin()) $rows = array_map([self::class, 'fedView'], $rows);   // 2.9.89: PIN prezentace bez kontaktů a plateb
+        return ['rows' => $rows, 'perm_off' => $off, 'swapped' => $other['id'] ?? null];
+    }
+
+    public const DESK = '{ id: string; bib: number | null; first: string; last: string; birth_year: number | null; club: string | null; cat: string; color: string; '
+        . 'status: "ok" | "check" | "cancelled"; fee: { amount: number | null; cur: "CZK" | "EUR"; missing: boolean }; paid: boolean; present_at: number | null; '
+        . 'miss: ("bib" | "paid" | "present")[]; perm_no: number | null }';
+
+    /** 2.9.89: řádky prezentace (stolek u registrace) – bez kontaktů, poznámek, VS a údajů plateb kromě zaplaceno / startovné. */
+    public static function deskRows(string $raceId, ?array $ids = null): array
+    {
+        $race = Db::one('SELECT * FROM races WHERE id = ?', [$raceId]);
+        $cfg = \Sup\Domain\Ready::cfg(json_decode((string)$race['settings'], true) ?: []);
+        $cats = array_column(Db::all('SELECT id, name FROM categories WHERE race_id = ?', [$raceId]), 'name', 'id');
+        $colors = array_column(Db::all('SELECT id, color FROM start_groups WHERE race_id = ?', [$raceId]), 'color', 'id');
+        $rows = [];
+        foreach ($ids === null ? Rows::entries($raceId) : array_merge(...array_map(fn($id) => Rows::entries($raceId, $id), $ids ?: [])) as $e) $rows[] = $e;
+        $out = [];
+        foreach (Bibs::annotate($raceId, $rows) as $e) $out[] = ['id' => $e['id'], 'bib' => $e['bib'], 'first' => $e['person']['first_name'], 'last' => $e['person']['last_name'],
+            'birth_year' => $e['person']['birth_year'] ?? null, 'club' => $e['person']['club'] ?? null, 'cat' => (string)($cats[$e['category_id'] ?? ''] ?? ''),
+            'color' => (string)($colors[$e['group_id'] ?? ''] ?? '#dddddd'), 'status' => $e['status'],
+            'fee' => ['amount' => $e['fee']['amount'], 'cur' => $e['fee']['cur'], 'missing' => $e['fee']['missing']], 'paid' => (bool)$e['paid'],
+            'present_at' => $e['present_at'] ?? null, 'miss' => \Sup\Domain\Ready::missing($cfg, $e), 'perm_no' => $e['perm_no'] ?? null];
+        return $out;
     }
 
     /** Skutečný způsob úhrady podle zvoleného způsobu platby (prázdný = výchozí závodu): převodem / hotově. */

@@ -80,6 +80,13 @@ final class Auth
     }
 
     /** Relace PINu správy (2.9.46); s $raceId jen pro tento závod. */
+    /** 2.9.89: relace PINu prezentace (stolek u registrace). */
+    public static function deskPin(): bool
+    {
+        $s = self::session();
+        return $s !== null && $s['kind'] === 'pin' && ($s['pin_kind'] ?? '') === 'desk';
+    }
+
     public static function managePin(?string $raceId = null): bool
     {
         $s = self::session();

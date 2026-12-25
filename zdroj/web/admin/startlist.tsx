@@ -4,6 +4,7 @@ import { inkOn } from '../shared/color';
 import { addTexts, lang, t } from '../shared/i18n';
 import { Button, Check, Sheet, toast, toastErr } from '../shared/ui';
 import { printJsx } from './printheats';
+import { missText } from './desk';
 import { evName, raceYear, type Race } from './races';
 import { subOf } from './entries';
 
@@ -146,7 +147,7 @@ function DiscPages({ race, list, discs, waves }: { race: Race; list: Entry[]; di
   const Table = ({ es, ld }: { es: Entry[]; ld: boolean }) => <table class="ph-t sl-t"><thead><tr><th>{t('sl.no')}</th><th>{t('sl.who')}</th><th>{t('sl.clubc')}</th><th>{t('sl.sub')}</th>
     {ld ? <><th>{t('sl.start')}</th><th>{t('sl.fin')}</th></> : <th>{t('sl.check_c')}</th>}</tr></thead>
     <tbody>{[...es].sort(byNo).map(e => { const c = cat(e.category_id); const sub = c ? subOf(c.code, e.person.birth_year, year) : '';
-      return <tr><td><No race={race} e={e} /></td><td><Name e={e} /></td><td>{e.person.club ?? ''}</td><td>{sub && c && sub !== c.code ? sub : ''}</td>
+      return <tr><td><No race={race} e={e} /></td><td><Name e={e} />{ld && (e.ready_miss ?? []).length ? <small class="sl-nr"> ⚠ {missText(e.ready_miss)}</small> : null}</td><td>{e.person.club ?? ''}</td><td>{sub && c && sub !== c.code ? sub : ''}</td>
         {ld ? <><td class="sl-box" /><td class="sl-fin" /></> : <td class="sl-box" />}</tr>; })}</tbody></table>;
   const Groups = ({ es, ld, d }: { es: Entry[]; ld: boolean; d: string }) => {
     const gs = [...new Map(es.map(e => { const g = group(e, d); return [g?.id ?? '', g] as const; })).entries()]

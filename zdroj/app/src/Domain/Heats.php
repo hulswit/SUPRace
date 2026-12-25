@@ -935,10 +935,12 @@ final class Heats
     }
 
     /** Nasazení skupiny (nebo všech): přepíše dosavadní rozjížďky; se zapsanými výsledky jen s $force. @return array{people: int, heats: int} */
-    public static function seed(array $race, array $ev, ?string $only, bool $force): array
+    public static function seed(array $race, array $ev, ?string $only, bool $force, bool $all = false): array
     {
         $P = self::project($race, $ev);
         $people = 0; $heats = 0;
+        $miss = $all ? [] : Ready::map($race['id']);   // 2.9.89: jen připravení (číslo, zaplaceno, prezentace) – „Nasadit i tak“ = $all
+        $skipped = 0;
         foreach ($P['groups'] as $g) {
             if ($only !== null && $g['key'] !== $only) continue;
             if ($g['touched'] && !$force) throw new ApiError('CONFLICT', I18n::t('heats.needs_force', ['g' => $g['name']]));
@@ -947,7 +949,9 @@ final class Heats
             self::storePlan($ev, $g['key'], null);
             $ev = Db::one('SELECT * FROM race_events WHERE id = ?', [$ev['id']]);
             $E = self::entrants($race, $ev);
-            $list = array_map(fn($r) => (object)$r, array_values(array_filter($E['rows'], fn($r) => $r['grp'] === $g['key'] && $r['ok'])));
+            $okRows = array_filter($E['rows'], fn($r) => $r['grp'] === $g['key'] && $r['ok']);
+            $list = array_map(fn($r) => (object)$r, array_values(array_filter($okRows, fn($r) => !isset($miss[$r['id']]))));
+            $skipped += count($okRows) - count($list);
             if (!$list) continue;
             $list = self::bySeed($list, $race['id'] . $ev['id']);
             $cfg = self::cfg($ev, $g['key'], $g['para_run']);
@@ -970,7 +974,19 @@ final class Heats
             $heats += self::saveStarts($race, $ev, $g['key'], $rows);
             $people += count($list);
         }
-        return ['people' => $people, 'heats' => $heats];
+        return ['people' => $people, 'heats' => $heats, 'skipped' => $skipped];
+    }
+
+    /** 2.9.89: nepřipravení závodníci disciplíny (před nasazením): id, číslo, jméno, skupina, co chybí. */
+    public static function notReady(array $race, array $ev, ?string $only): array
+    {
+        $miss = Ready::map($race['id']);
+        if (!$miss) return [];
+        $E = self::entrants($race, $ev);
+        $out = [];
+        foreach ($E['rows'] as $r) if ($r['ok'] && isset($miss[$r['id']]) && ($only === null || $r['grp'] === $only))
+            $out[] = ['id' => $r['id'], 'bib' => $r['bib'], 'name' => trim($r['last'] . ' ' . $r['first']), 'grp' => $E['groups'][$r['grp']]['name'] ?? '', 'miss' => $miss[$r['id']]];
+        return $out;
     }
 
     /** Další kolo skupiny podle plánu (formát A) nebo finále podle bodů (formát B). @return string zpráva */

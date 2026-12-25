@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.89 ✅ Prezentace a podmínky startu (číslo, zaplaceno, prezentován), prezentační stolek, PIN Prezentace, podpisový arch GDPR
 - 2.9.88 ✅ Výchozí nastavení nového závodu (sprint B a technical A bez času, vlny longu 1/2/3)
 - 2.9.87 ✅ Přidělit jen stálá čísla; stálé číslo i u online přihlášek
 - 2.9.86 ✅ Rychlá změna startovních čísel v tabulce Registrace (prohození, stálá čísla, Vrátit)
@@ -135,6 +136,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.89 (25. 12. 2026) – prezentace a podmínky startu, podpisový arch GDPR
+
+- Požadavek: do závodu nasadit jen závodníka s číslem, zaplaceným startovným a prezentovaného. Odpovědi: prezentace jednou za závod; prezentovat smí i PIN; long distance / časomíra jen označí; u nového závodu všechny podmínky zapnuté. Doplněno: podpisový arch GDPR jako v 0.21.
+- Migrace 019: `entries.present_at` (ORG_ONLY), `present_by` (nevypisuje se). `Domain/Ready.php`: `settings.ready` {bib, paid, present} (chybí = vypnuto), `missing()`, `map()`; `Rows::entries` → `ready_miss`.
+- API: `entryPresent` (ids, on; audit entry.present / entry.unpresent), `deskList`, `deskPay` (hotově), `raceReadySave` (audit race.ready); `heatsSeed` arg `all` (vrací `skipped`), `heatsNotReady`; `TimingApi::state` → `miss` u řádků longu. `raceCreate` zapne podmínky (`Races::newDefaults()`).
+- PIN druhu `desk` (Prezentace): jen funkce s `'desk' => true` (deskList, deskPay, entryPresent, entryBib – řádky bez kontaktů). Přihlášení jako PIN správy.
+- UI: `web/admin/desk.tsx` (DeskPage, ReadyCard, výběr při nasazení), Registrace (✓P / ⚠, dlaždice, P, hromadně, detail, záložka Prezentace, samostatný stolek pro PIN), `web/admin/gdpr.tsx` (podpisový arch bez e-mailů), ⚠ v časomíře a ve startovní listině longu.
+- Testy: `tests/php/zz_prezentace_test.php`, `tests/e2e/o-prezentace.spec.cjs`.
 
 ## 2.9.88 (25. 12. 2026) – výchozí nastavení nového závodu
 

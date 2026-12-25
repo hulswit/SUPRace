@@ -9,6 +9,7 @@ import type { Race } from './races';
 import { PageHead } from './shell';
 import { Racer, ResFlag } from './kit';
 import { Icon } from './icons';
+import { seedChoice } from './desk';
 import { PrintHeatsSheet, printHeats } from './printheats';
 import { sortDrag } from './sortdrag';
 import { FormatBoard } from './format';
@@ -133,9 +134,12 @@ function HeatsBoard({ race, hs, ev, sc, reload, toFormat, sub, fresh, live }: { 
   const [edit, setEdit] = useState<{ ev: HEv; s: Start } | null>(null);
   const [pr, setPr] = useState(false);
   const seedAll = async () => {
-    try { const r = await call('heatsSeed', { race_id: race.id, event_id: ev.id }); toast(r.message); reload(); }
+    const ch = await seedChoice(race, ev.id);   // 2.9.89: nepřipravení (číslo, zaplaceno, prezentace)
+    if (!ch) return;
+    const all = ch === 'all';
+    try { const r = await call('heatsSeed', { race_id: race.id, event_id: ev.id, all }); toast(r.message); reload(); }
     catch (e) {
-      if (e instanceof ApiError && e.code === 'CONFLICT' && await ask(e.message)) { try { const r = await call('heatsSeed', { race_id: race.id, event_id: ev.id, force: true }); toast(r.message); reload(); } catch (e2) { toastErr(e2); } }
+      if (e instanceof ApiError && e.code === 'CONFLICT' && await ask(e.message)) { try { const r = await call('heatsSeed', { race_id: race.id, event_id: ev.id, force: true, all }); toast(r.message); reload(); } catch (e2) { toastErr(e2); } }
       else toastErr(e);
     }
   };
@@ -241,9 +245,10 @@ function GroupView({ race, ev, g, curId, planned, reload, onEdit }: { race: Race
   starts.forEach(s => col(s.round, s.type === 'final').starts.push(s));
   planned.forEach(x => col(x.round, x.type === 'final').plan.push(x));
   cols.sort((a, b) => (a.final ? 1 : 0) - (b.final ? 1 : 0) || a.round - b.round);
-  const seed = async (force = false) => {
-    try { const r = await call('heatsSeed', { race_id: race.id, event_id: ev.id, grp: g.key, force }); toast(r.message); reload(); }
-    catch (e) { if (e instanceof ApiError && e.code === 'CONFLICT' && await ask(e.message)) seed(true); else toastErr(e); }
+  const seed = async (force = false, all?: boolean) => {
+    if (all === undefined) { const ch = await seedChoice(race, ev.id, g.key); if (!ch) return; all = ch === 'all'; }   // 2.9.89
+    try { const r = await call('heatsSeed', { race_id: race.id, event_id: ev.id, grp: g.key, force, all }); toast(r.message); reload(); }
+    catch (e) { if (e instanceof ApiError && e.code === 'CONFLICT' && await ask(e.message)) seed(true, all); else toastErr(e); }
   };
   const undo = async (force = false) => {
     if (!force && !await ask(t('hz.undo_q'))) return;

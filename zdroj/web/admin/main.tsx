@@ -20,12 +20,28 @@ import { ImportView } from './importv1';
 import { FedView } from './fed';
 import { AccountsView } from './accounts';
 import { Frame } from './shell';
+import { DeskPage } from './desk';
+import { call } from '../shared/api';
+import { t } from '../shared/i18n';
 
 const route = signal(location.hash.slice(1) || 'home');
 window.addEventListener('hashchange', () => { route.value = location.hash.slice(1) || 'home'; window.scrollTo(0, 0); });
 
+/** 2.9.89: PIN prezentace – jen prezentační stolek svého závodu (bez kontaktů a nastavení). */
+function DeskShell() {
+  const s = status.value!;
+  const race = s.me.race!;
+  const out = async () => { try { await call('logout'); } catch { /* odhlášení i tak */ } await reload(); };
+  return <div class="desk-shell">
+    <header class="desk-top"><b class="grow">{race.name} · {t('pz.title')}</b><small class="muted">{s.me.pin?.label}</small>
+      <button type="button" class="btn small" onClick={out} id="logout">{t('pz.logout')}</button></header>
+    <main class="desk-main"><p class="small muted" style={{ margin: '0 0 8px' }}>{t('pz.pin_note')}</p><DeskPage raceId={race.id} /></main>
+  </div>;
+}
+
 function Shell() {
   const s = status.value!;
+  if (!s.me.user && s.me.pin?.kind === 'desk' && s.me.race) return <DeskShell />;
   const u = s.me.user;
   const admin = u?.role === 'admin';
   const parts = route.value.split('/');
@@ -67,7 +83,7 @@ function App() {
       {err ? <div class="center"><div class="banner bad">{err}</div></div>
         : !s ? null
         : !s.installed ? <InstallView />
-        : !s.me.user && s.me.pin?.kind !== 'manage' ? <LoginView />
+        : !s.me.user && s.me.pin?.kind !== 'manage' && s.me.pin?.kind !== 'desk' ? <LoginView />
         : <Shell />}
       <Toaster />
     </>

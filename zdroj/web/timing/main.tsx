@@ -98,7 +98,8 @@ function start(rid: string) { started.value = true; localStorage.setItem('sup2-t
 /* ---------------- časomíra ---------------- */
 
 const label = (r: Row) => `${r.bib ?? '–'} ${r.last} ${r.first}`;
-function Bib({ r }: { r: Row }) { return <span class="tm-bib" style={{ background: r.color, color: inkOn(r.color) }}>{r.bib ?? '–'}</span>; }
+// 2.9.89: nepřipravený ke startu (bez čísla, nezaplaceno, neprezentován) – jen značka ⚠
+function Bib({ r }: { r: Row }) { return <><span class="tm-bib" style={{ background: r.color, color: inkOn(r.color) }}>{r.bib ?? '–'}</span>{r.miss?.length ? <span class="tm-nr" title={r.miss.map(m => t('tm.m_' + m)).join(', ')} aria-label={r.miss.map(m => t('tm.m_' + m)).join(', ')} data-nr>⚠</span> : null}</>; }
 
 type View = 'ld' | 'relay' | 'heats' | 'para' | 'cam';
 const viewSel = signal<View | ''>((localStorage.getItem('sup2-tm-view') as View) || '');

@@ -14,6 +14,8 @@ import { BulkSheet, ByNumbersSheet, EditSheet, RankingSheet } from './entrytools
 import { PaySheet, printPayments, printReceipts } from './payments';
 import { status } from './store';
 import { StartListSheet } from './startlist';
+import { DeskPage, missText } from './desk';
+import { GdprSheet } from './gdpr';
 
 /**
  * Registrace (2.7.0): dlaždice (přihlášení, ke kontrole, nezaplaceno, bez čísla, bez souhlasu) jako rychlé filtry, filtry a řazení,
@@ -25,6 +27,8 @@ addTexts({ 'pk.label': 'Najít v databázi závodníků', 'pk.ph': 'jméno, roč
   { 'pk.label': 'Find in the competitor database', 'pk.ph': 'name, year, club or member number', 'pk.hint': 'From 2 characters. Arrows and Enter pick, Esc closes. Anyone not in the database, enter below as new.',
   'pk.none': 'Nobody like that in the database.', 'pk.new': '＋ Enter a new competitor', 'pk.new2': '＋ None of them – enter a new competitor', 'pk.in': 'already entered #{n}', 'pk.in_t': 'Open their entry',
   'pk.member': 'member', 'pk.last': 'last {r}', 'pk.picked': 'from the competitor database – details filled in. Name, year and gender are corrected by an administrator in Competitors.', 'pk.undo': 'Cancel selection' });
+addTexts({ 'rg.nopres': 'neprezentováno', 'rg.notready': 'nepřipraveno ke startu', 'rg.pres_n': 'Prezentováno: {n}.', 'rg.unpres_n': 'Prezentace zrušena: {n}.', 'rg.gdpr': 'Podpisový arch GDPR' },
+  { 'rg.nopres': 'not checked in', 'rg.notready': 'not ready to start', 'rg.pres_n': 'Checked in: {n}.', 'rg.unpres_n': 'Check-in cancelled: {n}.', 'rg.gdpr': 'GDPR signature sheet' });
 addTexts({ 'en.bibs_perm': 'Přidělit stálá čísla', 'en.bibs_perm_hint': 'Majitelům stálých čísel jejich stálé číslo; ostatní zůstanou bez čísla (čísla se přidělí v registraci).', 'en.bibs_all': 'Přidělit čísla všem' },
   { 'en.bibs_perm': 'Assign permanent numbers', 'en.bibs_perm_hint': 'Owners of permanent numbers get theirs; others stay without a number (assigned at registration).', 'en.bibs_all': 'Assign numbers to all' });
 addTexts({ 'bq.saved': 'Číslo {n}: {a}.', 'bq.cleared': '{a} bez čísla.', 'bq.swapped': 'Prohozeno: {a} má {n}, {b} má {m}.', 'bq.perm_off': 'Jiné než stálé {p} – jen pro tento závod.',
@@ -39,7 +43,7 @@ addTexts({
   'rg.title': 'Registrace', 'rg.v_list': 'Přihlášky', 'rg.v_pay': 'Platby', 'rg.entered': 'přihlášených', 'rg.check': 'ke kontrole', 'rg.unpaid': 'nezaplaceno', 'rg.nobib': 'bez čísla',
   'rg.nocons': 'bez souhlasu se zveřejněním', 'rg.cancelled': 'odhlášených', 'rg.club_all': 'Všechny kluby', 'rg.sort': 'Řadit', 'rg.s_bib': 'Řadit: číslo', 'rg.s_name': 'Řadit: jméno',
   'rg.s_club': 'Řadit: klub', 'rg.s_new': 'Řadit: nejnovější', 'rg.group': 'Seskupit do kategorií', 'rg.g_all': 'Muži i ženy', 'rg.g_M': 'Muži', 'rg.g_F': 'Ženy', 'rg.sub': 'Podkat.',
-  'rg.nat': 'Stát', 'rg.nat_def': 'výchozí', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít · číslo: klepnutí na číslo, F2 nebo rovnou číslice (Enter uloží a jde na další)',
+  'rg.nat': 'Stát', 'rg.nat_def': 'výchozí', 'rg.startlist': 'Startovní listina', 'rg.export': 'Export', 'rg.add': '+ Nový závodník', 'rg.no_cat': 'Bez kategorie', 'rg.free': 'zdarma', 'rg.badbib': 'neplatné číslo', 'en.perm': 'Stálé číslo {n} z evidence závodníků.', 'pk.perm': 'st. č. {n}', 'en.perm_off': 'Jiné číslo pro tento závod (stálé zůstane volné)', 'rg.keys': 'klepnutí detail vpravo · dvojklik nebo Enter karta · ↑ ↓ pohyb · mezerník vybrat · / hledat · Esc zavřít · číslo: klepnutí na číslo, F2 nebo rovnou číslice (Enter uloží a jde na další) · P prezentace',
   'f.chip': 'Čip', 'ed.title': 'Detail závodníka', 'ed.close': 'Zavřít detail (Esc)', 'ed.noclub': 'bez klubu', 'ed.price': 'cena?', 'ed.member': 'člen', 'ed.age': '{n} let', 'ed.perm': 'Stálé číslo', 'ed.perm_off': 'jiné číslo pro tento závod',
   'ed.consents': 'Souhlasy', 'ed.c_pub': 'zveřejnění jména', 'ed.c_gdpr': 'zpracování údajů', 'ed.c_photo': 'fotka', 'ed.entered': 'Přihlášen', 'ed.edit': 'Upravit', 'ed.unpay': 'Zrušit platbu', 'ed.rcpt': 'Potvrzení',
   'ed.hint': 'Dvojklik na řádek nebo Enter otevře kartu přímo, šipky přepínají závodníky, Esc zavře panel.',
@@ -51,7 +55,7 @@ addTexts({
   'rg.title': 'Registration', 'rg.v_list': 'Entries', 'rg.v_pay': 'Payments', 'rg.entered': 'entered', 'rg.check': 'to check', 'rg.unpaid': 'unpaid', 'rg.nobib': 'no bib',
   'rg.nocons': 'no consent to publish', 'rg.cancelled': 'cancelled', 'rg.club_all': 'All clubs', 'rg.sort': 'Sort', 'rg.s_bib': 'Sort: bib', 'rg.s_name': 'Sort: name',
   'rg.s_club': 'Sort: club', 'rg.s_new': 'Sort: newest', 'rg.group': 'Group by category', 'rg.g_all': 'Men and women', 'rg.g_M': 'Men', 'rg.g_F': 'Women', 'rg.sub': 'Subcat.',
-  'rg.nat': 'Country', 'rg.nat_def': 'default', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close · bib: click the number, F2 or just type digits (Enter saves and moves on)',
+  'rg.nat': 'Country', 'rg.nat_def': 'default', 'rg.startlist': 'Start list', 'rg.export': 'Export', 'rg.add': '+ New competitor', 'rg.no_cat': 'No category', 'rg.free': 'free', 'rg.badbib': 'invalid number', 'en.perm': 'Permanent number {n} from the athlete register.', 'pk.perm': 'perm. {n}', 'en.perm_off': 'Different number for this race (the permanent one stays free)', 'rg.keys': 'click details on the right · double-click or Enter card · ↑ ↓ move · Space select · / search · Esc close · bib: click the number, F2 or just type digits (Enter saves and moves on) · P check-in',
   'f.chip': 'Chip', 'ed.title': 'Athlete details', 'ed.close': 'Close details (Esc)', 'ed.noclub': 'no club', 'ed.price': 'price?', 'ed.member': 'member', 'ed.age': '{n} years', 'ed.perm': 'Permanent number', 'ed.perm_off': 'different number for this race',
   'ed.consents': 'Consents', 'ed.c_pub': 'publishing name', 'ed.c_gdpr': 'data processing', 'ed.c_photo': 'photo', 'ed.entered': 'Entered', 'ed.edit': 'Edit', 'ed.unpay': 'Cancel payment', 'ed.rcpt': 'Receipt',
   'ed.hint': 'Double-click a row or press Enter to open the card, arrows switch athletes, Esc closes the panel.',
@@ -90,7 +94,7 @@ export function SubBadge({ sub }: { sub: string }) {
 }
 export const DiscChips = ({ codes }: { codes: string[] }) => <span class="dchips">{codes.map(c => <span class="dchip">{c === 'L' ? 'LD' : c}</span>)}</span>;
 
-function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay'; onAdd: () => void }) {
+function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay' | 'desk'; onAdd: () => void }) {
   const [msg, setMsg] = useState(false);
   if (race.fed_view) return <PageHead title={t('rg.title')} />;
   return (
@@ -98,15 +102,21 @@ function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay'; onAd
       {status.value?.me.user && <Button onClick={() => setMsg(true)} id="ms-open"><Icon name="mail" size={16} /> {t('ms.btn')}</Button>}
       {msg && <MessageSheet race={race} onClose={() => setMsg(false)} />}
       <div class="seg" role="group" id="rg-views">
-        <a href={`#race/${race.id}/entries`} class={view === 'list' ? 'on' : ''} aria-current={view === 'list' ? 'page' : undefined}>{t('rg.v_list')}</a>
+        <a href={`#race/${race.id}/entries`} class={view === 'list' ? 'on' : ''} aria-current={view === 'list' ? 'page' : undefined} id="rg-list">{t('rg.v_list')}</a>
         <a href={`#race/${race.id}/entries/pay`} class={view === 'pay' ? 'on' : ''} aria-current={view === 'pay' ? 'page' : undefined} id="rg-pay">{t('rg.v_pay')}</a>
+        <a href={`#race/${race.id}/entries/desk`} class={view === 'desk' ? 'on' : ''} aria-current={view === 'desk' ? 'page' : undefined} id="rg-desk">{t('pz.title')}</a>
       </div>
       <Button variant="primary" onClick={onAdd} id="en-add">{t('rg.add')}</Button>
     </PageHead>
   );
 }
 
-type Quick = '' | 'check' | 'unpaid' | 'nobib' | 'badbib' | 'nocons' | 'cancelled';
+type Quick = '' | 'check' | 'unpaid' | 'nobib' | 'badbib' | 'nocons' | 'cancelled' | 'nopres' | 'notready';
+
+/** 2.9.89: Registrace → Prezentace (stolek). */
+export function DeskTab({ race, reload }: { race: Race; reload: () => void }) {
+  return <div class="stack"><RegHead race={race} view="desk" onAdd={() => { location.hash = `#race/${race.id}/entries`; }} /><DeskPage raceId={race.id} onChanged={reload} /></div>;
+}
 
 export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: Entry[] | null; reload: () => void; patch?: (rows: Entry[]) => void }) {
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -122,6 +132,7 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [tool, setTool] = useState<'' | 'bulk' | 'rank' | 'edit' | 'nums'>('');
   const [sl, setSl] = useState(false);
+  const [gd, setGd] = useState(false);   // 2.9.89: podpisový arch GDPR (jako 0.21)
   useEffect(() => { call('clubsList').then(setClubs).catch(() => {}); }, []);
   const year = raceYear(race);
   const cats = useMemo(() => Object.fromEntries(race.categories.map(c => [c.id, c])), [race]);
@@ -132,7 +143,10 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
     check: act.filter(e => e.status === 'check').length, unpaid: act.filter(e => !e.paid && (e.fee.amount ?? 0) > 0).length, nobib: act.filter(e => e.bib === null).length,
     badbib: act.filter(e => !!e.bib_warn).length,   // 2.9.65
     nocons: act.filter(e => !e.consent_publish).length, cancelled: all.length - act.length,
+    nopres: act.filter(e => !e.present_at).length, notready: act.filter(e => (e.ready_miss ?? []).length > 0).length,   // 2.9.89
   };
+  const rcfg = ((race.settings as { ready?: { bib?: boolean; paid?: boolean; present?: boolean } }).ready) ?? {};
+  const readyOn = !!(rcfg.bib || rcfg.paid || rcfg.present);
   const clubNames = useMemo(() => [...new Set(all.map(e => e.person.club).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'cs')), [rows]);
   const list = useMemo(() => {
     const words = norm(q).split(/\s+/).filter(Boolean);
@@ -143,6 +157,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
       if (quick === 'nobib' && e.bib !== null) return false;
       if (quick === 'badbib' && !e.bib_warn) return false;
       if (quick === 'nocons' && e.consent_publish) return false;
+      if (quick === 'nopres' && e.present_at) return false;
+      if (quick === 'notready' && !(e.ready_miss ?? []).length) return false;
       if (cat && e.category_id !== cat) return false;
       if (ev && !e.events.includes(ev)) return false;
       if (gender && e.person.gender !== gender) return false;
@@ -209,6 +225,7 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
         case '/': ev.preventDefault(); document.getElementById('en-q')?.focus(); break;
         case 'Escape': if (c >= 0 || det) { ev.preventDefault(); curRef.current = -1; setCur(-1); setDet(false); } break;
         case 'F2': if (c >= 0 && flat[c]) { ev.preventDefault(); startBib(flat[c]); } break;
+        case 'p': case 'P': if (c >= 0 && flat[c] && !ro) { ev.preventDefault(); void presentIds([flat[c].id], !flat[c].present_at); } break;   // 2.9.89
         default: if (/^[0-9]$/.test(ev.key) && c >= 0 && flat[c]) { ev.preventDefault(); startBib(flat[c], ev.key); }   // 2.9.86: číslice = nové číslo
       }
     };
@@ -267,6 +284,17 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
     if (ev.key in dirs) { ev.preventDefault(); ev.stopPropagation(); void saveBib(e, dirs[ev.key]); }
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setDup(null); setBibEd(null); }
   };
+  // 2.9.89: prezentace z tabulky (klávesa P, hromadně, detail)
+  const presentIds = async (ids: string[], on: boolean) => {
+    try {
+      const rs = await call('entryPresent', { race_id: race.id, ids, on });
+      if (patch) patch(all.filter(e => ids.includes(e.id)).map(e => { const d = rs.find(x => x.id === e.id); return d ? { ...e, present_at: d.present_at, ready_miss: d.miss } : e; }));
+      else reload();
+      const one = ids.length === 1 ? all.find(e => e.id === ids[0]) : null;
+      toast(one ? t(on ? 'pz.done' : 'pz.undone', { a: who(one) }) : t(on ? 'rg.pres_n' : 'rg.unpres_n', { n: ids.length }),
+        { action: { label: t('bq.undo'), run: async () => { try { await call('entryPresent', { race_id: race.id, ids, on: !on }); reload(); } catch (er) { toastErr(er); } } } });
+    } catch (er) { toastErr(er); }
+  };
   const toggleAll = () => setSel(allSel ? new Set() : new Set(list.map(e => e.id)));
   const toggleOne = (id: string) => setSel(prev => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
   const sum = moneySum(list.filter(e => e.status !== 'cancelled'));
@@ -283,6 +311,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
         <Stat n={counts.nobib} label={t('rg.nobib')} on={quick === 'nobib'} onClick={() => tog('nobib')} kind={counts.nobib ? 'warn' : ''} id="q-nobib" />
         {counts.badbib > 0 && <Stat n={counts.badbib} label={t('rg.badbib')} on={quick === 'badbib'} onClick={() => tog('badbib')} kind="bad" id="q-badbib" />}
         <Stat n={counts.nocons} label={t('rg.nocons')} on={quick === 'nocons'} onClick={() => tog('nocons')} id="q-nocons" />
+        {!ro && <Stat n={counts.nopres} label={t('rg.nopres')} on={quick === 'nopres'} onClick={() => tog('nopres')} id="q-nopres" />}
+        {!ro && readyOn && <Stat n={counts.notready} label={t('rg.notready')} on={quick === 'notready'} onClick={() => tog('notready')} kind={counts.notready ? 'warn' : ''} id="q-notready" />}
         {counts.cancelled > 0 && <Stat n={counts.cancelled} label={t('rg.cancelled')} on={quick === 'cancelled'} onClick={() => tog('cancelled')} id="q-cancelled" />}
       </div>
       <div class={'reglay' + (det && cur >= 0 && flat[cur] ? ' open' : '')} id="en-lay">
@@ -307,6 +337,7 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
             <Button size="small" onClick={() => bibs('all')} id="en-bibs" title={t('en.bibs_hint')}>{fedBibs ? t('en.bibs_all') : t('en.bibs')}</Button>
           </>}
           <Button size="small" onClick={() => setSl(true)} id="en-startlist"><Icon name="print" size={16} /> {t('rg.startlist')}</Button>
+          {!ro && <Button size="small" onClick={() => setGd(true)} id="en-gdpr"><Icon name="print" size={16} /> {t('rg.gdpr')}</Button>}
         </div>
         {!ro && sel.size > 0 && (
           <div class="banner row bulkbar" id="en-bulk"><b>{t('en.selected', { n: sel.size })}</b>
@@ -317,6 +348,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
             <Button size="small" onClick={() => bulk('ok')}>{t('es.ok')}</Button>
             <Button size="small" onClick={() => bulk('cancel')}>{t('en.cancel')}</Button>
             <Button size="small" onClick={() => bulk('restore')}>{t('en.restore')}</Button>
+            <Button size="small" onClick={() => { void presentIds([...sel], true); setSel(new Set()); }} id="en-bpres">{t('pz.present')}</Button>
+            <Button size="small" onClick={() => { void presentIds([...sel], false); setSel(new Set()); }}>{t('pz.unpresent')}</Button>
             <span class="grow" /><Button size="small" variant="link" onClick={() => setSel(new Set())}>{t('cancel')}</Button>
           </div>
         )}
@@ -359,8 +392,10 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
                         <td class="num mono hide-s hide-det">{e.person.birth_year}</td>
                         <td><DiscChips codes={e.events} /></td>
                         <td class="small hide-s hide-det nowrap"><><Flag code={natOf(e.person.nation)} /> <span class={e.person.nation ? '' : 'muted'}>{natOf(e.person.nation)}</span></></td>
-                        <td><EntryStatus status={e.status} />
-                          {!e.consent_publish && <span class="muted small" title={t('rg.nocons')}> ⊘</span>}</td>
+                        <td class="nowrap"><EntryStatus status={e.status} />
+                          {!e.consent_publish && <span class="muted small" title={t('rg.nocons')}> ⊘</span>}
+                          {e.present_at ? <span class="presok" title={t('pz.c_present')} data-pres> ✓P</span> : null}
+                          {(e.ready_miss ?? []).length ? <span class="notready" title={t('pz.notready', { m: missText(e.ready_miss) })} data-notready> ⚠</span> : null}</td>
                         {!ro && <td class="num nowrap mono hide-det" title={e.fee.text}>{e.fee.missing ? <Badge kind="warn">?</Badge> : (e.fee.amount ?? 0) === 0 ? <span class="muted">{t('rg.free')}</span>
                           : <>{money(e.fee.amount ?? 0, e.fee.cur)} {e.paid ? <span class="paidok" aria-label={t('pay.paid')}>✓</span> : <span class="paidno" aria-hidden="true">•</span>}</>}</td>}
                       </tr>);
@@ -374,6 +409,7 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
       {det && cur >= 0 && flat[cur] && <EntryDetail race={race} e={flat[cur]} rows={all} ro={ro} onEdit={() => setEdit(flat[cur])} onClose={() => { setDet(false); setCur(-1); }} reload={reload} />}
       </div>
       {!ro && edit && <EntrySheet race={race} entry={edit === 'new' ? null : edit} clubs={clubs} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />}
+      {gd && rows && <GdprSheet race={race} rows={rows} onClose={() => setGd(false)} />}
       {sl && rows && <StartListSheet race={race} rows={rows} filtered={list} noPay={ro} onClose={() => setSl(false)} />}
       {tool === 'bulk' && <BulkSheet race={race} onClose={() => setTool('')} reload={reload} />}
       {tool === 'rank' && rows && <RankingSheet race={race} rows={rows} cat0={cat} onClose={() => setTool('')} reload={reload} />}
@@ -429,6 +465,8 @@ function EntryDetail({ race, e, rows, ro, onEdit, onClose, reload }: { race: Rac
         {row(t('f.phone'), p.phone ? <a href={'tel:' + p.phone} class="mono">{p.phone}</a> : '')}
         {row(t('ed.consents'), <span class="det-c">{yes(e.consent_publish, t('ed.c_pub'))}{yes(p.consent_gdpr, t('ed.c_gdpr'))}{yes(e.consent_photo, t('ed.c_photo'))}</span>)}
         {row(t('ed.entered'), <>{fmtTs(e.created_at)} <span class="muted">#{e.seq}</span></>)}
+        {row(t('pz.c_present'), e.present_at ? fmtTs(e.present_at) : <span class="muted">–</span>)}
+        {(e.ready_miss ?? []).length ? row('⚠', <span class="warn-text">{t('pz.notready', { m: missText(e.ready_miss) })}</span>) : null}
         {e.team_name && row(t('f.team_name'), e.team_name)}
         {row(t('f.note'), e.note ?? '')}
       </div>
@@ -437,6 +475,7 @@ function EntryDetail({ race, e, rows, ro, onEdit, onClose, reload }: { race: Rac
         {!off && fee > 0 && <Button busy={busy} id="ed-paid" onClick={() => run(() => call('entriesBulk', { race_id: race.id, ids: [e.id], action: e.paid ? 'unpaid' : 'paid' }), e.paid ? t('pay.undone') : t('pay.done'))}>{e.paid ? t('ed.unpay') : '✓ ' + t('pay.mark')}</Button>}
         {!off && fee > 0 && !e.paid && <Button onClick={() => setQr(true)} id="ed-qr">{t('pay.qr_entry')}</Button>}
         {e.paid && fee > 0 && <Button onClick={() => printReceipts(race, [e.id], rows, recipient)} id="ed-rcpt">🖨 {t('ed.rcpt')}</Button>}
+        {!off && <Button busy={busy} id="ed-pres" onClick={() => run(() => call('entryPresent', { race_id: race.id, ids: [e.id], on: !e.present_at }), t(e.present_at ? 'pz.undone' : 'pz.done', { a: `${p.last_name} ${p.first_name}` }))}>{e.present_at ? t('pz.unpresent') : '✓ ' + t('pz.present')}</Button>}
         <Button busy={busy} id="ed-rm" onClick={() => run(() => call('entryCancel', { race_id: race.id, id: e.id, cancel: !off }), t(off ? 'en.restored' : 'en.cancelled'))}>{off ? t('en.restore') : t('en.cancel')}</Button>
       </div>}
       <p class="muted small" style={{ margin: 0 }}>{t('ed.hint')}</p>

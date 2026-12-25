@@ -94,7 +94,8 @@ final class RacesApi
                     $id = Ulid::new(); $now = time();
                     Db::insert('races', ['id' => $id, 'slug' => Races::slug($a['name'], $a['date_from']), 'name' => $a['name'], 'name_en' => ($a['name_en'] ?? '') ?: null,
                         'place' => ($a['place'] ?? '') ?: null, 'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null,
-                        'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, $a['wizard'] ? ['wizard' => ['seen' => false]] : []), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
+                        'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, ($a['wizard'] ? ['wizard' => ['seen' => false]] : [])
+                            + (Races::newDefaults() ? ['ready' => ['bib' => true, 'paid' => true, 'present' => true]] : [])), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
                     Races::setup($id, $a['events'], [], true);   // 2.9.88: výchozí nastavení disciplín
                     $me = Auth::user();
                     $users = isset($a['users']) ? array_values(array_unique($a['users'])) : [$me['id']];

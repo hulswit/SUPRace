@@ -20,7 +20,7 @@ final class TimingApi
     public const TYPES = ['start', 'start_edit', 'start_cancel', 'finish', 'assign', 'free_delete', 'time', 'status', 'penalty', 'swap', 'close', 'reopen', 'void', 'hstart', 'hcancel', 'tap', 'hstatus', 'result', 'confirm'];
     private const NEED_ENTRANT = ['assign', 'time', 'status', 'penalty', 'tap', 'hstatus'];
     private const HEAT_TYPES = ['hstart', 'hcancel', 'tap', 'hstatus', 'result'];
-    private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; part: "main" | "para"; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number; conf: "" | "ok" | "wait" }';
+    private const ROW = '{ id: string; bib: number | null; first: string; last: string; club: string | null; cat: string; cat_name: string; set: string | null; color: string; wave: number; part: "main" | "para"; cancelled: boolean; factor: number; start: number | null; fin: number | null; status: "" | "DNF" | "DNS" | "DSQ"; auto: boolean; pen: number; reason: string; state: "wait" | "course" | "done"; net: number | null; result: number | null; rank: number | null; gap: number | null; gpos: number; conf: "" | "ok" | "wait"; miss?: ("bib" | "paid" | "present")[] }';
     public const EV = '{ id: string; code: string; name: string; name_en: string | null; kind: "wave" | "relay"; closed: boolean; parts: { main: boolean; para: boolean }; waves: { wave: number; part: "main" | "para"; start: number | null; cats: string[]; count: number; course: number }[]; rows: ' . self::ROW . '[]; free: { id: string; at: number; hint: number | null; choose: string[]; part: "" | "main" | "para" }[]; para_wave: "" | "own" | "sport"; cat_waves: Record<string, number> }';
 
     public static function fns(): array
@@ -32,7 +32,7 @@ final class TimingApi
                 'ret' => '{ slug: string; name: string }[]',
                 // 2.9.46: manage = jen závody s platným PINem správy (přihlášení do administrace)
                 'run' => fn(array $a) => Db::all('SELECT DISTINCT r.slug, r.name FROM races r JOIN pins p ON p.race_id = r.id WHERE p.valid_from <= ? AND p.valid_to >= ?'
-                    . ($a['manage'] ? " AND p.kind = 'manage'" : " AND p.kind <> 'chip'") . ' ORDER BY r.date_from, r.name', [time(), time()]),
+                    . ($a['manage'] ? " AND p.kind IN ('manage', 'desk')" : " AND p.kind IN ('timing', 'manage')") . ' ORDER BY r.date_from, r.name', [time(), time()]),
             ],
             'loginPin' => [
                 'auth' => 'public', 'write' => true, 'maint' => true, 'rate' => [10, 600, 'ip+slug'],
@@ -45,7 +45,8 @@ final class TimingApi
                     $pin = null;
                     // 2.9.46: do administrace jen PIN správy; v časomíře platí oba druhy
                     // 2.9.81: PIN čipové časomíry jen pro most z dekodéru (chip), do časomíry ani administrace ne
-                    $kw = $a['chip'] ? " AND kind = 'chip'" : ($a['manage'] ? " AND kind = 'manage'" : " AND kind <> 'chip'");
+                    // 2.9.89: do administrace i PIN prezentace (jen stránka Prezentace); v časomíře PIN čipů ani prezentace ne
+                    $kw = $a['chip'] ? " AND kind = 'chip'" : ($a['manage'] ? " AND kind IN ('manage', 'desk')" : " AND kind IN ('timing', 'manage')");
                     foreach ($race ? Db::all('SELECT * FROM pins WHERE race_id = ? AND valid_from <= ? AND valid_to >= ?' . $kw, [$race['id'], $now, $now]) : [] as $p)
                         if (password_verify(trim($a['pin']), $p['pin_hash'])) { $pin = $p; break; }
                     if (!$pin) throw ApiError::of('VALIDATION', 'pin.bad');
@@ -59,11 +60,11 @@ final class TimingApi
             'pinsList' => [
                 'auth' => 'race',
                 'args' => ['race_id' => 'ulid'],
-                'ret' => '{ id: string; kind: "timing" | "manage" | "chip"; label: string; valid_from: number; valid_to: number; last_used_at: number | null; can_show: boolean; mine: boolean }[]',
+                'ret' => '{ id: string; kind: "timing" | "manage" | "chip" | "desk"; label: string; valid_from: number; valid_to: number; last_used_at: number | null; can_show: boolean; mine: boolean }[]',
                 'run' => function (array $a) {
                     $s = Auth::session();
                     $pinS = ($s['kind'] ?? '') === 'pin';
-                    return array_map(fn($p) => ['id' => $p['id'], 'kind' => in_array($p['kind'], ['manage', 'chip'], true) ? $p['kind'] : 'timing', 'label' => $p['label'], 'valid_from' => (int)$p['valid_from'],
+                    return array_map(fn($p) => ['id' => $p['id'], 'kind' => in_array($p['kind'], ['manage', 'chip', 'desk'], true) ? $p['kind'] : 'timing', 'label' => $p['label'], 'valid_from' => (int)$p['valid_from'],
                         'valid_to' => (int)$p['valid_to'], 'last_used_at' => $p['last_used_at'] === null ? null : (int)$p['last_used_at'],
                         // PIN zobrazí pořadatel; PIN správy jen PINy časomíry
                         'can_show' => $p['pin_enc'] !== '' && (!$pinS || $p['kind'] === 'timing'), 'mine' => $pinS && $s['pin_id'] === $p['id']],
@@ -73,7 +74,7 @@ final class TimingApi
             'pinCreate' => [
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'label' => ['type' => 'string', 'min' => 1, 'max' => 80], 'valid_from' => ['type' => 'int', 'min' => 0], 'valid_to' => ['type' => 'int', 'min' => 0],
-                    'kind' => ['type' => 'enum', 'values' => ['timing', 'manage', 'chip'], 'opt' => true, 'def' => 'timing'], 'pin' => ['type' => 'string', 'max' => 12, 'opt' => true, 'def' => '']],
+                    'kind' => ['type' => 'enum', 'values' => ['timing', 'manage', 'chip', 'desk'], 'opt' => true, 'def' => 'timing'], 'pin' => ['type' => 'string', 'max' => 12, 'opt' => true, 'def' => '']],
                 'ret' => '{ id: string; pin: string }',
                 'run' => function (array $a) {
                     $s = Auth::session();
@@ -214,7 +215,8 @@ final class TimingApi
             $p = Ld::project($race, $ev, $settings);
             // 2.8.17: potvrzení výsledků z časomíry (jen long distance, ne štafeta)
             $cf = $ev['kind'] === 'wave' && \Sup\Domain\Confirm::on($race, $settings) ? \Sup\Domain\Confirm::ld($ev, $p['outcome'], \Sup\Domain\Confirm::strict($settings))['state'] : [];
-            foreach ($p['rows'] as &$r) $r['conf'] = $cf[$r['id']] ?? '';
+            $miss ??= \Sup\Domain\Ready::map($raceId);   // 2.9.89: nepřipravení ke startu – časomíra je jen označí
+            foreach ($p['rows'] as &$r) { $r['conf'] = $cf[$r['id']] ?? ''; $r['miss'] = $miss[$r['id']] ?? []; }
             unset($r, $p['outcome']);
             $evs[] = ['id' => $ev['id'], 'code' => $ev['code'], 'name' => $ev['name'], 'name_en' => $ev['name_en'], 'kind' => $ev['kind']] + $p;
         }

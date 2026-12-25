@@ -18,7 +18,7 @@ use Sup\Ops\Offline;
 /** Stav aplikace, instalace, přihlášení, organizace, údržba. */
 final class SystemApi
 {
-    public const ME = '{ kind: "user" | "pin" | null; csrf: string; user: { id: string; email: string; name: string; role: "admin" | "organizer" | "judge" | "coach"; lang: "cs" | "en" } | null; race: { id: string; slug: string; name: string } | null; pin: { kind: "timing" | "manage" | "chip"; label: string } | null }';
+    public const ME = '{ kind: "user" | "pin" | null; csrf: string; user: { id: string; email: string; name: string; role: "admin" | "organizer" | "judge" | "coach"; lang: "cs" | "en" } | null; race: { id: string; slug: string; name: string } | null; pin: { kind: "timing" | "manage" | "chip" | "desk"; label: string } | null }';
     private const ORG = '{ name: string; color: string; ink: string; accent: string; langs: ("cs" | "en")[]; logo: string; nat: string }';
 
     public static function fns(): array
@@ -196,7 +196,7 @@ final class SystemApi
             'user' => isset($s['user']) ? ['id' => $s['user']['id'], 'email' => $s['user']['email'], 'name' => $s['user']['name'], 'role' => $s['user']['role'], 'lang' => $s['user']['lang']] : null,
             'race' => ($s['kind'] ?? '') === 'pin' ? Db::one('SELECT id, slug, name FROM races WHERE id = ?', [$s['race_id']]) : null,
             // 2.9.46: druh PINu (manage = správa závodu v administraci)
-            'pin' => ($s['kind'] ?? '') === 'pin' ? ['kind' => in_array($s['pin_kind'] ?? '', ['manage', 'chip'], true) ? $s['pin_kind'] : 'timing', 'label' => (string)($s['pin_label'] ?? '')] : null,
+            'pin' => ($s['kind'] ?? '') === 'pin' ? ['kind' => in_array($s['pin_kind'] ?? '', ['manage', 'chip', 'desk'], true) ? $s['pin_kind'] : 'timing', 'label' => (string)($s['pin_label'] ?? '')] : null,
         ];
     }
 
