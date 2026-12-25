@@ -38,7 +38,7 @@ test('kamera v cíli: ruční záznam z časomíry, odeslání, přehrávač v a
   await page.click('[data-nav=ld]');
   raceId = (await page.evaluate(() => location.hash)).split('/')[1];
   expect(raceId).toMatch(/^[0-9A-Z]{26}$/);
-  await expect(page.locator('[data-nav=videos]')).toHaveCount(0);   // bez videí položka v menu není
+  await expect(page.locator('[data-nav=videos]')).toBeVisible();   // 2.9.93: položka Videa je v menu vždy
 
   // časomíra: 📹 Kamera
   await page.goto('casomira.php?race=' + raceId);

@@ -34,7 +34,7 @@ import { status } from './store';
  * Štafeta, Soutěž klubů, Výsledky, Nastavení (vnitřní menu: Závod, Přihlášky a startovné, Výsledky, Soutěž klubů, Zařízení, Pořadatelé).
  */
 addTexts({
-  'rt.overview': 'Přehled', 'rt.entries': 'Registrace', 'rt.sprint': 'Sprint', 'rt.technical': 'Technical', 'rt.ld': 'Long distance', 'rt.para': 'Para', 'rt.schedule': 'Harmonogram', 'rt.videos': 'Videa z cíle',
+  'rt.overview': 'Přehled', 'rt.entries': 'Registrace', 'rt.sprint': 'Sprint', 'rt.technical': 'Technical', 'rt.ld': 'Long distance', 'rt.para': 'Para', 'rt.schedule': 'Harmonogram', 'rt.videos': 'Videa',
   'rt.relay': 'Štafeta', 'rt.cup': 'Soutěž klubů', 'rt.results': 'Výsledky', 'rt.settings': 'Nastavení',
   'ro.entered': 'Přihlášeno', 'ro.from_web': '{n} z webu', 'ro.check': 'Ke kontrole', 'ro.check_s': 'možné duplicity, chyby', 'ro.nobib': 'Bez čísla', 'ro.nobib_s': 'přidělte v Registraci',
   'ro.paid': 'Zaplaceno', 'ro.of': 'z {s}', 'ro.race': 'Závod', 'ro.date': 'Datum', 'ro.place': 'Místo', 'ro.events': 'Disciplíny', 'ro.reg': 'Online přihlášky',
@@ -53,7 +53,7 @@ addTexts({
   'fv.self': 'Stát se pořadatelem', 'fv.self_q': 'Přiřadit vás jako pořadatele závodu {n}? Uvidíte celý závod včetně kontaktů a plateb a budete ho moci upravovat.',
   'fv.self_done': 'Jste pořadatelem závodu.', 'fv.access_hint': 'Závod upravují jen přiřazení pořadatelé (a PIN časomíry). Pořadatelem může být i správce federace – pak uvidí celý závod.',
 }, {
-  'rt.overview': 'Overview', 'rt.entries': 'Registration', 'rt.sprint': 'Sprint', 'rt.technical': 'Technical', 'rt.ld': 'Long distance', 'rt.para': 'Para', 'rt.schedule': 'Schedule', 'rt.videos': 'Finish videos',
+  'rt.overview': 'Overview', 'rt.entries': 'Registration', 'rt.sprint': 'Sprint', 'rt.technical': 'Technical', 'rt.ld': 'Long distance', 'rt.para': 'Para', 'rt.schedule': 'Schedule', 'rt.videos': 'Videos',
   'rt.relay': 'Relay', 'rt.cup': 'Club cup', 'rt.results': 'Results', 'rt.settings': 'Settings',
   'ro.entered': 'Entered', 'ro.from_web': '{n} from the web', 'ro.check': 'To check', 'ro.check_s': 'possible duplicates, errors', 'ro.nobib': 'No bib', 'ro.nobib_s': 'assign in Registration',
   'ro.paid': 'Paid', 'ro.of': 'of {s}', 'ro.race': 'Race', 'ro.date': 'Date', 'ro.place': 'Place', 'ro.events': 'Events', 'ro.reg': 'Online entries',
@@ -79,7 +79,7 @@ type Ov = Ret<'raceOverview'>;
 /** Staré odkazy (2.6) → nové záložky. */
 const ALIAS: Record<string, [string, string?]> = { heats: ['sprint'], reg: ['settings', 'reg'], devices: ['settings', 'devices'], pay: ['entries', 'pay'] };
 
-function railItems(race: Race, rows: Entry[] | null, ov: Ov | null, tab = ''): RailItem[] {
+function railItems(race: Race, rows: Entry[] | null, ov: Ov | null): RailItem[] {
   const codes = race.events.map(e => e.code);
   const has = (...c: string[]) => c.some(x => codes.includes(x));
   const n = rows ? rows.filter(e => e.status !== 'cancelled').length : race.events.reduce((a, e) => Math.max(a, e.entries), 0);
@@ -89,7 +89,7 @@ function railItems(race: Race, rows: Entry[] | null, ov: Ov | null, tab = ''): R
   const items: [string, string, boolean, number?, boolean?][] = [
     ['overview', 'overview', true], ['entries', 'entries', true, n, check > 0], ['sprint', 'sprint', has('S', 'PS')], ['technical', 'technical', has('T', 'PT')],
     ['ld', 'ld', has('L', 'PL')], ['para', 'para', !!ov?.para || race.categories.some(c => c.para) && !!rows?.some(e => e.status !== 'cancelled' && race.categories.find(c => c.id === e.category_id)?.para)],
-    ['schedule', 'schedule', has('S', 'T', 'PS', 'PT')], ['relay', 'relay', has('R')], ['cup', 'cup', !!ov?.cup], ['videos', 'videos', !!(ov?.cam.n || ov?.cam.part) || tab === 'videos', ov?.cam.n],
+    ['schedule', 'schedule', has('S', 'T', 'PS', 'PT')], ['relay', 'relay', has('R')], ['cup', 'cup', !!ov?.cup], ['videos', 'videos', true, ov?.cam.n || undefined],   // 2.9.93: Videa vždy (i před prvním videem – nahrání z kamery)
     ['results', 'results', true, ov?.wait || undefined, !!ov?.wait], ['settings', 'settings', true],
   ];
   return items.filter(x => x[2]).map(([k, icon, , count, warn]) => ({ key: k, href: base + k, icon, label: t('rt.' + k), count: count ?? null, warn }));
@@ -114,7 +114,7 @@ export function RacePage({ id, tab, sub }: { id: string; tab: string; sub?: stri
     (race.settings as { wizard?: { seen?: boolean } }).wizard!.seen = true;
     if (!(tab === 'settings' && sub === 'wizard')) location.replace('#race/' + race.id + '/settings/wizard');
   }, [race?.id, race?.fed_view]);   // 2.9.55: i hned po „Stát se pořadatelem“ (dřív se průvodce otevřel až někdy později)
-  const items = useMemo(() => race && !race.external ? railItems(race, rows, ov, tab) : [], [race, rows, ov, tab, lang.value]);
+  const items = useMemo(() => race && !race.external ? railItems(race, rows, ov) : [], [race, rows, ov, lang.value]);
   const cur = items.some(i => i.key === tab) ? tab : items[0]?.key ?? 'overview';
   useEffect(() => {
     if (!race) return;

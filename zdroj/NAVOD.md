@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.92**:
+Verze **2.9.93**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -641,7 +641,7 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   kvalita, přední / zadní kamera, zvuk při průjezdu (🔊, *Vyzkoušet*).
 - **Odeslání:** video se nejdřív uloží v telefonu a pak odešle po částech. Bez signálu počká a odešle se samo (seznam *Videa z tohoto telefonu*:
   ⬆ procenta, ✓ na serveru). Telefon může mezitím přepnout na jiný pohled časomíry – kamera běží dál.
-- **Administrace:** jakmile má závod video, přibude v menu závodu **Videa z cíle** (s počtem). Seznam videí s filtrem *Vše / K dojezdu / Bez dojezdu*
+- **Administrace:** v menu závodu je položka **Videa** (od 2.9.93 vždy, i před prvním videem – lze rovnou nahrát video z kamery; do 2.9.92 *Videa z cíle* jen se záznamy), s počtem videí. Seznam videí s filtrem *Vše / K dojezdu / Bez dojezdu*
   a přehrávač: ◀ snímek / snímek ▶, ±1 s, rychlost, posuvník se značkami průjezdů, tlačítka průjezdů, **čas snímku** (serverový) a přes video
   **čas a cílová čára** (přepínač). Video se při otevření načte celé do prohlížeče (poslední 3 zůstávají v paměti), pak jde posouvat kamkoli.
   **⬇ Stáhnout** stáhne čisté video, **⬇ S časem a čarou** ho v prohlížeči přepočítá s vypáleným časem a čarou (trvá jako video).
@@ -695,7 +695,7 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   Značka *odhad* = kamera průjezd nenašla, značka je podle klepnutí – posuňte ji na špičku prkna. U **těsného dojezdu** (klepnutí do 1 s po sobě)
   rozhodne pohled do pásu – u značky vyberte správného závodníka. Pak *Navrhnout pořadí* a schválit jako obvykle.
 - **📷 Video z externí kamery** (od 2.9.18, jako 0.21.66): když telefon s časomírou u cíle nebyl, nahrajte video z jiného telefonu nebo akční kamery
-  (GoPro, DJI Osmo…). **Long distance → 📷 Video z kamery** (nebo **Videa z cíle**) → **⬆ Nahrát video z kamery**, vyberte soubor MP4 / MOV / WebM
+  (GoPro, DJI Osmo…). **Long distance → 📷 Video z kamery** (nebo **Videa**) → **⬆ Nahrát video z kamery**, vyberte soubor MP4 / MOV / WebM
   (nejvýš 10 minut a 300 MB – delší video zkraťte v aplikaci kamery na úsek s dojezdy). Video musí být v kodeku **H.264**: HEVC (H.265) prohlížeč
   většinou nepřehraje – iPhone: *Nastavení → Fotoaparát → Formáty → Nejkompatibilnější*, GoPro / DJI: kodek H.264. Nahrává se po částech
   a při výpadku spojení stačí soubor vybrat znovu. Z okna rozjížďky (🎬 / 📷) se nahrané video rovnou spáruje s rozjížďkou.
@@ -720,13 +720,13 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   natáčení stojí, natáčení začne asi o 1 s později). Když se aplikace zasekne úplně, zavřete ji – při dalším otevření kamery zkusí další způsob.
   **Telefony, které aplikacím nedovolí plné zpomalené snímání** (LG G8: jen 30–60 snímků/s místo 120–240, i když ho nabízejí): aplikace po
   natočení (i po testu telefonu) upozorní „⚠ Telefon snímá jen … snímků/s“ a na úvodní obrazovce u volby kamery ukáže naposledy naměřené
-  snímky/s. Pro takový telefon použijte zpomalené video z jeho Fotoaparátu a nahrajte ho v administraci (📹 Videa z cíle → ⬆ Nahrát video).
+  snímky/s. Pro takový telefon použijte zpomalené video z jeho Fotoaparátu a nahrajte ho v administraci (📹 Videa → ⬆ Nahrát video).
   Od 2.9.34: **zoom** tlačítky 1× 1,5× 2× … nad ⏺ nebo dvěma prsty v obraze (při natáčení ne; čáru zakreslete až po zoomu).
   **⏱ Automaticky:** zapnout, nastavit *začít … s po startu* (např. 40 s u sprintu – dojezd prvních) a *natáčet … s* (nejvýš 39 s při 480
   snímcích/s, 60 s při 240). Když časomíra zapíše start rozjížďky, aplikace ji sama vybere, odpočítává a natáčení spustí i zastaví; ⏺ / ⏹ jde dál
   i ručně. **Průjezdy:** telefon v pásu najde průjezdy čárou (červené čáry v náhledu pásu, počet v popisu) a pošle je s pásem – v administraci
   jsou značky foto finiše hned připravené (a s klepnutími časoměřiče se spárují s čísly), stačí je zkontrolovat a doplnit závodníky. Telefon pás složí (asi 1,6× déle, než trval záznam) a pošle;
-  v administraci je pak u rozjížďky v **📷 Foto finiš** (a v 📹 Videa z cíle jako *📱 foto finiš z aplikace*) – značky, návrh pořadí, Použít jako jindy.
+  v administraci je pak u rozjížďky v **📷 Foto finiš** (a v 📹 Videa jako *📱 foto finiš z aplikace*) – značky, návrh pořadí, Použít jako jindy.
   Časy sloupců jsou serverové (aplikace srovná hodiny proti serveru). Bez rozjížďky (nebo bez přihlášení) se pás spáruje v administraci,
   resp. odešle po přihlášení (**Odeslat znovu**). Video zůstává v telefonu (posledních 20 záznamů). **⬆ Nahrát video** (od 2.9.73, aplikace 0.14) – tlačítko se objeví po odeslání pásu a nahraje
   video k tomuto záznamu po částech (po výpadku stačí klepnout znovu, naváže); na mobilních datech se aplikace nejdřív zeptá (video má desítky MB).
@@ -757,7 +757,7 @@ sám nahraje krátké video s předzáznamem a dozáznamem. Čas každého sním
   souboru, pás foto finiše zůstává). Cílová čára přes video se od 2.9.75 zobrazí vždy v poloze, ve které ji telefon zakreslil – po otočení
   videa do správné polohy sedí (aplikace 0.16 posílá i polohu čáry).
 - **📱 Aplikace pro Android – test telefonu** (od 2.9.25, v aplikaci 🔧 Test telefonu): cíl je foto finiš přímo v telefonu (natočit, poskládat a hned poslat do
-  aplikace, bez nošení videa k počítači). Nejdřív je potřeba zjistit, které telefony to umějí. **📹 Videa z cíle → 📱 Aplikace pro Android** ukáže
+  aplikace, bez nošení videa k počítači). Nejdřív je potřeba zjistit, které telefony to umějí. **📹 Videa → 📱 Aplikace pro Android** ukáže
   QR kód stránky **aplikace.php** – v telefonu s Androidem aplikaci **SUP Fotofiniš** stáhněte a nainstalujte (není z Obchodu Play; povolit instalaci
   z prohlížeče, Play Protect → *Přesto nainstalovat*), pak na stránce **Propojit aplikaci s tímto webem**. Aplikace vypíše kamery (zadní / přední,
   ohnisko, zpomalené snímání, nejkratší expozice), **⏱ Ověřit hodiny proti serveru** (rozdíl a přesnost) a **▶ Vyzkoušet** – 4 s zpomaleného
@@ -1214,6 +1214,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.92 na 2.9.93:** Položka menu závodu **Videa z cíle** se jmenuje **Videa** a je vidět vždy (i v závodě bez videí – nahrání videa z kamery, aplikace pro Android). **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.91 na 2.9.92:** Výchozí **doba uchování** („5 let“) a **místo zásad GDPR** („na vývěsce u registrace a na webu pořadatele“) v Přihláškách a startovném. Závody s již vyplněnými údaji se nemění. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

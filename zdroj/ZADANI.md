@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.93 ✅ Položka menu Videa (dřív Videa z cíle) vždy viditelná
 - 2.9.92 ✅ Výchozí doba uchování a místo zásad GDPR u závodu
 - 2.9.91 ✅ Možné duplicity závodníků a návrhy na sloučení klubů (jako 0.21)
 - 2.9.90 ✅ Ranking: filtr „jen zařazené“ v seznamu závodů
@@ -139,6 +140,10 @@ Přehled verzí:
 
 
 
+
+## 2.9.93 (25. 12. 2026) – položka Videa
+
+- Menu závodu: „Videa z cíle“ přejmenováno na „Videa“ (EN „Videos“), položka je vždy viditelná (dřív jen se záznamy); počet videí u ní zůstává.
 
 ## 2.9.92 (25. 12. 2026) – výchozí údaje GDPR
 
