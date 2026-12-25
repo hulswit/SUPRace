@@ -38,6 +38,9 @@ final class Races
      * 2.9.88: výchozí nastavení nově založené disciplíny (nový závod / přidaná disciplína v administraci; převod z 0.21 ne):
      * sprint formát B bez měření času, technical formát A bez měření času; long distance vlny viz LD_WAVES.
      */
+    /** 2.9.92: výchozí údaje správce osobních údajů nového závodu (Přihlášky a startovné → GDPR). */
+    public const GDPR_DEFAULTS = ['term' => '5 let', 'policy' => 'na vývěsce u registrace a na webu pořadatele'];
+
     public const NEW_FORMATS = ['S' => ['format' => 'B', 'timed' => false], 'T' => ['format' => 'A', 'timed' => false]];
     /** Testy starších funkcí zakládají závody se starými výchozími hodnotami (měřené rozjížďky, long v jedné vlně): SUP_OLD_DEFAULTS=1. */
     public static function newDefaults(): bool { return getenv('SUP_OLD_DEFAULTS') !== '1'; }

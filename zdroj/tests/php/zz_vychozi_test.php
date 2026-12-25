@@ -16,6 +16,8 @@ return [
             $ev = fn(string $c) => Db::one('SELECT * FROM race_events WHERE race_id = ? AND code = ?', [$r['id'], $c]);
             $s = Heats::base($ev('S')); $t = Heats::base($ev('T'));
             T::eq(['B', false, 'A', false], [$s['format'], $s['timed'], $t['format'], $t['timed']]);
+            $g = json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$r['id']]), true)['gdpr'] ?? [];
+            T::eq(['5 let', 'na vývěsce u registrace a na webu pořadatele'], [$g['term'] ?? null, $g['policy'] ?? null], 'výchozí GDPR (2.9.92)');
             $cat = array_column(Db::all('SELECT id, name FROM categories WHERE race_id = ?', [$r['id']]), 'id', 'name');
             $w = Ld::waves($ev('L'));
             T::eq([1, 2, 3, 3, 3, 3], [$w[$cat['Open – Muži']], $w[$cat['Open – Ženy']], $w[$cat['Děti – Dívky']], $w[$cat['Sport – Muži']], $w[$cat['ParaSup – Ženy']], $w[$cat['Prone – Muži']]]);

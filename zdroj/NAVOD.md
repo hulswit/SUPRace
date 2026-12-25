@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.91**:
+Verze **2.9.92**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -382,6 +382,7 @@ Pravidla jsou převzatá z 0.21 beze změny.
   - **Souhlas se zveřejněním jména:** může být povinný.
   - **Zásady:** text zásad zpracování osobních údajů se ve formuláři rozbalí (řádky začínající # jako nadpisy).
   - **Správce údajů:** organizace, kontakt, doba uchování, místo, kde jsou zásady k dispozici, a od 2.9.56 IČO, sídlo, telefon a zápis v rejstříku.
+    Od 2.9.92 je předvyplněno *Doba uchování* = „5 let“ a *Kde jsou zásady k dispozici* = „na vývěsce u registrace a na webu pořadatele“ (u závodu, kde zatím nic vyplněno nebylo; po uložení lze přepsat).
   - **Výchozí zásady** (od 2.9.56, jako 0.21): u závodu bez zásad a s vypnutými online přihláškami se text předvyplní šablonou; jinak ji vloží
     tlačítko **Vložit výchozí zásady**. Místa v [*** ***] se doplní z údajů správce (tlačítkem **Doplnit údaje správce do textu** a znovu při uložení);
     nevyplněné IČO, telefon a zápis v rejstříku se z věty vypustí. Co se závodu netýká (velikost trička, čip, krizový kontakt), smažte.
@@ -1213,6 +1214,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.91 na 2.9.92:** Výchozí **doba uchování** („5 let“) a **místo zásad GDPR** („na vývěsce u registrace a na webu pořadatele“) v Přihláškách a startovném. Závody s již vyplněnými údaji se nemění. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.90 na 2.9.91:** **Možné duplicity závodníků** (Závodníci → Možné duplicity) a **návrhy na sloučení klubů** (nahoře v Klubech, i sloučení vybraných) jako v 0.21. Označení „nejde o duplicitu / o stejný klub“ z 0.21 převezmete tlačítkem Provoz → Převod dat → **Doplnit účty a trenéry** (soubor 0.21 musí být nahraný). **Databáze se mění** (migrace 020 – tabulky těchto označení; proběhne sama při *Zkontrolovat a ukončit*). Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

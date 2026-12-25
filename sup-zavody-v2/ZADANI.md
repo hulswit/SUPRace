@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.92 ✅ Výchozí doba uchování a místo zásad GDPR u závodu
 - 2.9.91 ✅ Možné duplicity závodníků a návrhy na sloučení klubů (jako 0.21)
 - 2.9.90 ✅ Ranking: filtr „jen zařazené“ v seznamu závodů
 - 2.9.89 ✅ Prezentace a podmínky startu (číslo, zaplaceno, prezentován), prezentační stolek, PIN Prezentace, podpisový arch GDPR
@@ -138,6 +139,11 @@ Přehled verzí:
 
 
 
+
+## 2.9.92 (25. 12. 2026) – výchozí údaje GDPR
+
+- Přihlášky a startovné → Správce údajů: *Doba uchování* výchozí „5 let“, *Kde jsou zásady k dispozici* výchozí „na vývěsce u registrace a na webu pořadatele“.
+- Nový závod je dostane rovnou do nastavení (`Races::GDPR_DEFAULTS`), u starších závodů s prázdnými poli je formulář předvyplní; vyplněné hodnoty se nemění.
 
 ## 2.9.91 (25. 12. 2026) – možné duplicity závodníků, návrhy na sloučení klubů
 

@@ -70,7 +70,7 @@ export function RegSettings({ race, onSaved, part, saveLabel }: { race: Race; on
   const days = Math.max(1, Math.round((new Date((race.date_to || race.date_from) + 'T12:00').getTime() - new Date(race.date_from + 'T12:00').getTime()) / 864e5) + 1);
   const evs = race.events.filter(e => e.code !== 'R');
   const [reg, setReg] = useState({ online: !!s.reg_online, until: s.reg_until ?? '', consent: !!s.consent_required, privacy: s.privacy_text ?? '',
-    org: s.gdpr?.org ?? '', email: s.gdpr?.email ?? '', term: s.gdpr?.term ?? '', policy: s.gdpr?.policy ?? '',
+    org: s.gdpr?.org ?? '', email: s.gdpr?.email ?? '', term: s.gdpr?.term ?? '5 let', policy: s.gdpr?.policy ?? 'na vývěsce u registrace a na webu pořadatele',   // 2.9.92: výchozí hodnoty
     ico: s.gdpr?.ico ?? '', addr: s.gdpr?.addr ?? '', phone: s.gdpr?.phone ?? '', rej: s.gdpr?.reg ?? '' });
   // 2.9.56: výchozí zásady zpracování osobních údajů jako 0.21 – prázdný text se předvyplní šablonou (dokud nejsou online přihlášky zapnuté)
   const [prefilled, setPrefilled] = useState(false);
