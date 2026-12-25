@@ -35,17 +35,40 @@ final class Races
     }
 
     /**
+     * 2.9.88: výchozí nastavení nově založené disciplíny (nový závod / přidaná disciplína v administraci; převod z 0.21 ne):
+     * sprint formát B bez měření času, technical formát A bez měření času; long distance vlny viz LD_WAVES.
+     */
+    public const NEW_FORMATS = ['S' => ['format' => 'B', 'timed' => false], 'T' => ['format' => 'A', 'timed' => false]];
+    /** Testy starších funkcí zakládají závody se starými výchozími hodnotami (měřené rozjížďky, long v jedné vlně): SUP_OLD_DEFAULTS=1. */
+    public static function newDefaults(): bool { return getenv('SUP_OLD_DEFAULTS') !== '1'; }
+
+    /** 2.9.88: výchozí vlny long distance – Open muži 1, Open ženy 2, všichni ostatní 3. */
+    public static function ldWaves(string $raceId): array
+    {
+        $w = [];
+        foreach (Db::all('SELECT id, code, gender FROM categories WHERE race_id = ?', [$raceId]) as $c)
+            $w[$c['id']] = $c['code'] === 'Open' && $c['gender'] === 'M' ? 1 : ($c['code'] === 'Open' && $c['gender'] === 'F' ? 2 : 3);
+        return $w;
+    }
+
+    /**
      * Doplní disciplíny podle kódů (chybějící založí, nadbytečné bez přihlášek a startů smaže) a při prvním volání
      * kategorie a sady čísel podle šablony. @param list<string> $codes
+     * $defaults (2.9.88) = nově založené disciplíny dostanou výchozí nastavení (NEW_FORMATS, vlny long distance).
      */
-    public static function setup(string $raceId, array $codes, array $formats = []): void
+    public static function setup(string $raceId, array $codes, array $formats = [], bool $defaults = false): void
     {
         $have = array_column(Db::all('SELECT id, code FROM race_events WHERE race_id = ?', [$raceId]), 'id', 'code');
+        $newL = null;
         foreach ($codes as $code) {
             if (isset($have[$code]) || !isset(Template::EVENTS[$code])) continue;
             [$kind, $name, $en, $sort] = Template::EVENTS[$code];
-            Db::insert('race_events', ['id' => Ulid::new(), 'race_id' => $raceId, 'code' => $code, 'kind' => $kind, 'name' => $name, 'name_en' => $en,
-                'sort' => $sort, 'format' => json_encode($formats[$code] ?? new \stdClass(), JSON_UNESCAPED_UNICODE)]);
+            $defaults = $defaults && self::newDefaults();
+            $f = $formats[$code] ?? ($defaults ? (self::NEW_FORMATS[$code] ?? null) : null);
+            $id = Ulid::new();
+            Db::insert('race_events', ['id' => $id, 'race_id' => $raceId, 'code' => $code, 'kind' => $kind, 'name' => $name, 'name_en' => $en,
+                'sort' => $sort, 'format' => json_encode($f ?? new \stdClass(), JSON_UNESCAPED_UNICODE)]);
+            if ($code === 'L' && $defaults && !isset($formats['L'])) $newL = $id;
         }
         foreach ($have as $code => $id) {
             if (in_array($code, $codes, true)) continue;
@@ -53,6 +76,7 @@ final class Races
             if (!$used) Db::exec('DELETE FROM race_events WHERE id = ?', [$id]);
         }
         if (!Db::val('SELECT 1 FROM categories WHERE race_id = ?', [$raceId])) self::templateCategories($raceId);
+        if ($newL) Db::update('race_events', ['format' => json_encode(['waves' => self::ldWaves($raceId)], JSON_UNESCAPED_UNICODE)], 'id = ?', [$newL]);
     }
 
     private static function templateCategories(string $raceId): void

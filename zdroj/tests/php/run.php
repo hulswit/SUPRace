@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 $tmp = sys_get_temp_dir() . '/sup2-test-' . getmypid();
 putenv('SUP_DATA_DIR=' . $tmp);
+putenv('SUP_OLD_DEFAULTS=1');   // 2.9.88: starší testy se starými výchozími hodnotami nového závodu (zz_vychozi_test je zapne)
 require dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 final class T

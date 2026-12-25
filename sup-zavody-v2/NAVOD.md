@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.87**:
+Verze **2.9.88**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -219,6 +219,9 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
 - **Závody:**
   - **Seznam:** nadcházející / proběhlé / vše, po měsících. Správce vidí všechny závody (zaškrtnutím i závody mimo aplikaci), pořadatel jen přiřazené.
   - **Nový závod:** název, data, stav, místo, země, disciplíny (S, T, L, PS, PT, PL, štafeta), web a popis.
+    **Výchozí nastavení (od 2.9.88)** nového závodu i disciplíny přidané později: **sprint formát B bez měření času**, **technical formát A
+    bez měření času**, **long distance ve vlnách: Open muži 1. vlna, Open ženy 2. vlna, všichni ostatní 3. vlna**. Vše jde v závodě změnit;
+    dosavadní závody a závody převedené z 0.21 se nemění.
     **Rok závodu (pro věk)** (od 2.9.62 jako v 0.21): věk = rok závodu − rok narození – podle něj se určuje kategorie Děti (do 15 let), podkategorie
     (Junior, Master 40+…), startovné a děti ve štafetě. Výchozí je rok začátku závodu a sleduje datum; jiný rok zadejte jen výjimečně
     (např. prosincový závod, který patří do další sezóny).
@@ -1172,6 +1175,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.87 na 2.9.88:** **Výchozí nastavení nového závodu:** sprint formát B bez měření času, technical formát A bez měření času, long distance ve vlnách Open muži 1, Open ženy 2, ostatní 3 (platí i pro disciplínu přidanou do závodu později). Dosavadní závody se nemění. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.86 na 2.9.87:** **Přidělit stálá čísla** v Registraci – jen majitelům stálých čísel, ostatní zůstanou bez čísla (dosavadní tlačítko je **Přidělit čísla všem**); majitel stálého čísla ho dostane hned i u **online přihlášky**, z odkazu klubu a při hromadném přidání. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

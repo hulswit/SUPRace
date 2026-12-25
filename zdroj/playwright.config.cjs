@@ -11,7 +11,7 @@ module.exports = defineConfig({
     launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
   },
   webServer: {
-    command: `rm -rf .e2e-data && mkdir .e2e-data && SUP_DATA_DIR=$PWD/.e2e-data php -S 127.0.0.1:${PORT} -t public public/router.php`,
+    command: `rm -rf .e2e-data && mkdir .e2e-data && SUP_DATA_DIR=$PWD/.e2e-data SUP_OLD_DEFAULTS=1 php -S 127.0.0.1:${PORT} -t public public/router.php`,
     url: `http://127.0.0.1:${PORT}/api.php`,
     reuseExistingServer: false,
     timeout: 20000,

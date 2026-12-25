@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.88 ✅ Výchozí nastavení nového závodu (sprint B a technical A bez času, vlny longu 1/2/3)
 - 2.9.87 ✅ Přidělit jen stálá čísla; stálé číslo i u online přihlášek
 - 2.9.86 ✅ Rychlá změna startovních čísel v tabulce Registrace (prohození, stálá čísla, Vrátit)
 - 2.9.85 ✅ Android aplikace 0.21 – ikona ve stylu ikon PWA
@@ -134,6 +135,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.88 (25. 12. 2026) – výchozí nastavení nového závodu
+
+- Požadavek: u nového závodu výchozí sprint formát B bez měření času, technical formát A bez měření času; long distance vlny Open muži 1, Open ženy 2, všichni ostatní 3.
+- `Races::setup(..., $defaults)` – z `raceCreate` a `raceUpdate` (nově přidaná disciplína): format S {format B, timed false}, T {format A, timed false} (`Races::NEW_FORMATS`), L {waves} z `Races::ldWaves` (po založení kategorií; para kategorie dál řídí `Ld::effWaves`). Převod z 0.21 (formáty z importu) beze změny, `Heats::DEFAULTS` beze změny – stávající závody se nemění.
+- Testy starších funkcí běží se starými výchozími hodnotami (`SUP_OLD_DEFAULTS=1` v tests/php/run.php a v playwright.config.cjs); nové výchozí hodnoty ověřuje `zz_vychozi_test.php`.
 
 ## 2.9.87 (24. 12. 2026) – jen stálá čísla, ostatní bez čísla
 

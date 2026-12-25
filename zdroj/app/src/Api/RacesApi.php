@@ -95,7 +95,7 @@ final class RacesApi
                     Db::insert('races', ['id' => $id, 'slug' => Races::slug($a['name'], $a['date_from']), 'name' => $a['name'], 'name_en' => ($a['name_en'] ?? '') ?: null,
                         'place' => ($a['place'] ?? '') ?: null, 'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null,
                         'status' => $a['status'], 'settings' => json_encode(self::settingsFrom($a, $a['wizard'] ? ['wizard' => ['seen' => false]] : []), JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
-                    Races::setup($id, $a['events']);
+                    Races::setup($id, $a['events'], [], true);   // 2.9.88: výchozí nastavení disciplín
                     $me = Auth::user();
                     $users = isset($a['users']) ? array_values(array_unique($a['users'])) : [$me['id']];
                     $users = array_values(array_filter($users, fn($u) => (bool)Db::val("SELECT 1 FROM users WHERE id = ? AND active = 1 AND role <> 'coach'", [$u])));
@@ -116,7 +116,7 @@ final class RacesApi
                     Db::update('races', ['name' => $a['name'], 'name_en' => ($a['name_en'] ?? '') ?: null, 'place' => ($a['place'] ?? '') ?: null,
                         'country' => strtoupper($a['country']) ?: 'CZE', 'date_from' => $a['date_from'], 'date_to' => ($a['date_to'] ?? '') ?: null, 'status' => $a['status'],
                         'settings' => json_encode(self::settingsFrom($a, $settings), JSON_UNESCAPED_UNICODE), 'updated_at' => time()], 'id = ?', [$a['race_id']]);
-                    Races::setup($a['race_id'], $a['events']);
+                    Races::setup($a['race_id'], $a['events'], [], true);
                     $kept = array_column(Db::all('SELECT code FROM race_events WHERE race_id = ?', [$a['race_id']]), 'code');
                     $new = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]);
                     $ch = \Sup\Core\AuditText::diff($old + ['events' => $oldEv], $new + ['events' => $kept], ['name', 'name_en', 'place', 'country', 'date_from', 'date_to', 'status', 'events']);
