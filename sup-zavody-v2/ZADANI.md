@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.90 ✅ Ranking: filtr „jen zařazené“ v seznamu závodů
 - 2.9.89 ✅ Prezentace a podmínky startu (číslo, zaplaceno, prezentován), prezentační stolek, PIN Prezentace, podpisový arch GDPR
 - 2.9.88 ✅ Výchozí nastavení nového závodu (sprint B a technical A bez času, vlny longu 1/2/3)
 - 2.9.87 ✅ Přidělit jen stálá čísla; stálé číslo i u online přihlášek
@@ -136,6 +137,11 @@ Přehled verzí:
 
 
 
+
+## 2.9.90 (25. 12. 2026) – ranking: jen zařazené závody
+
+- Požadavek: v administraci federace / ranking filtr na zobrazení jen závodů zařazených do rankingu.
+- `web/admin/fed.tsx` RankingView: zaškrtávátko *jen zařazené* (`r.on`), kombinuje se s *jen v období*; pamatuje se v localStorage `sup2-rank-on`. Test v `i-federace.spec.cjs`.
 
 ## 2.9.89 (25. 12. 2026) – prezentace a podmínky startu, podpisový arch GDPR
 

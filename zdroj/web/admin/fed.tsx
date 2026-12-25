@@ -477,6 +477,9 @@ function RankingView() {
   const [d, setD] = useState<RS | null>(null);
   const [showRaces, setShowRaces] = useState(false);
   const [onlyIn, setOnlyIn] = useState(true);
+  // 2.9.90: jen závody zařazené do rankingu (pamatuje se v prohlížeči)
+  const [onlyOn, setOnlyOnS] = useState(() => { try { return localStorage.getItem('sup2-rank-on') === '1'; } catch { return false; } });
+  const setOnlyOn = (v: boolean) => { setOnlyOnS(v); try { localStorage.setItem('sup2-rank-on', v ? '1' : ''); } catch { /* bez úložiště */ } };
   const [settings, setSettings] = useState(false);
   const [ser, setSer] = useState('');
   const load = () => call('rankingState', { date, nat }).then(setD).catch(toastErr);
@@ -485,7 +488,7 @@ function RankingView() {
   const setRace = async (it: { id: string; on: boolean; open?: number | null; sport?: number | null; mode?: 'fixed' | 'field'; series?: string | null }) => {
     try { await call('rankingRaces', { items: [it] }); toast(t('fd.saved')); load(); } catch (e) { toastErr(e); }
   };
-  const races = d.races.filter(r => (!onlyIn || r.in || !r.on && r.date_from >= d.from));
+  const races = d.races.filter(r => (!onlyIn || r.in || !r.on && r.date_from >= d.from) && (!onlyOn || r.on));
   const exp = async () => { try { const x = await call('rankingExport', { date, nat }); download(x.name, x.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); } catch (e) { toastErr(e); } };
   return (
     <div class="stack" id="fed-ranking">
@@ -504,6 +507,7 @@ function RankingView() {
         {showRaces && <>
           <div class="row">
             <Check label={t('fd.r_only_in')} checked={onlyIn} onChange={setOnlyIn} />
+            <Check label={t('fd.r_only_on')} checked={onlyOn} onChange={setOnlyOn} name="rank_only_on" />
             <span class="grow" />
             <Select label={t('fd.series')} name="ser" value={ser} onInput={setSer} options={[['', t('fd.pick')], ...d.series.map(s => [s.id, `${s.name} ${s.year} (${s.ranked}/${s.races})`] as [string, string])]} />
             <Button disabled={!ser} onClick={async () => { try { await call('rankingSeries', { series_id: ser, on: true }); load(); } catch (e) { toastErr(e); } }}>{t('fd.r_add_series')}</Button>

@@ -62,6 +62,13 @@ test('seriál, závod mimo aplikaci s importem, pořadí, ranking', async ({ pag
   await page.locator('#fed-ranking select[name=ser]').selectOption({ label: `E2E pohár ${Y} (0/1)` });
   await page.getByRole('button', { name: 'Zařadit celý seriál' }).click();
   await expect(page.locator('#fed-ranking')).toContainText('Vítěz Petr');
+  // 2.9.90: filtr „jen zařazené“ – v tabulce zůstanou jen závody v rankingu
+  await page.locator('#fed-ranking [name=rank_only_on]').check();
+  const rr = page.locator('#rank-races tbody tr');
+  await expect(rr.first()).toBeVisible();
+  const n = await rr.count();
+  for (let i = 0; i < n; i++) await expect(rr.nth(i).locator('input[type=checkbox]').first()).toBeChecked();
+  await page.locator('#fed-ranking [name=rank_only_on]').uncheck();
   // rozcestník
   await page.goto('./administrace#fed/home');
   await expect(page.locator('#fed-home')).toContainText('E2E pohár');

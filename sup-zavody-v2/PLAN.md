@@ -119,6 +119,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Jen stálá čísla** ✅ | Přidělit stálá čísla, stálé číslo u online přihlášek | 2.9.87 |
 | **Výchozí nastavení nového závodu** ✅ | sprint B a technical A bez času, vlny longu 1/2/3 | 2.9.88 |
 | **Prezentace a podmínky startu** ✅ | číslo, zaplaceno, prezentován; stolek, PIN Prezentace, podpisový arch GDPR | 2.9.89 |
+| **Ranking – jen zařazené závody** ✅ | filtr v seznamu závodů rankingu | 2.9.90 |
 | **Rychlá čísla – další** | nápověda volných čísel v sadě, Přečíslovat výběr od N | později |
 | **Vzdálené ovládání kamer** | start/stop natáčení Android aplikace a kamery v časomíře z administrace / jiné časomíry (navrženo 24. 12. 2026) | později |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |

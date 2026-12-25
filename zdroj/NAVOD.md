@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.89**:
+Verze **2.9.90**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -1139,7 +1139,7 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   stav disciplín po přepočtu, pořadí celkově, v podkategoriích a po disciplínách (klepnutím na závodníka detail se škrtnutými výsledky),
   **Možná stejní závodníci → Spojit**, *⟳ Přepočítat*, export Excel / CSV, *Veřejně ↗*. Body se přepočítají samy po změně výsledků.
 - **Ranking:** období a počet nejlepších výsledků (*⚙ Nastavení*, i parametry kvality pole pro závody bez seriálu), *K datu*, výběr státu,
-  **Závody v rankingu** (zaškrtnutí, hodnota pevně / podle kvality pole, vlastní hodnota, seriál hodnoty, *Zařadit / Vyřadit celý seriál*),
+  **Závody v rankingu** (zaškrtnutí, hodnota pevně / podle kvality pole, vlastní hodnota, seriál hodnoty, *Zařadit / Vyřadit celý seriál*; filtry *jen v období* a od 2.9.90 *jen zařazené* – jen závody zařazené do rankingu, volba se pamatuje v prohlížeči),
   tabulky Muži, Ženy, Chlapci, Dívky, Sport, Prone, export Excel. Kdo nemá body, řadí se podle počátečního rankingu.
   **Nasazení přihlášek** se doplňuje samo z rankingu (do dne závodu dnešní, potom zmrazený k datu závodu) – při uložení přihlášky,
   při změně rankingu a před nasazením rozjížděk. Ručně zadané nebo vymazané nasazení má přednost.
@@ -1201,6 +1201,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.89 na 2.9.90:** Federace → Ranking → Závody v rankingu: filtr **jen zařazené** (zobrazí jen závody zařazené do rankingu). **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.88 na 2.9.89:** **Prezentace a podmínky startu** (číslo, zaplaceno, prezentován) – u nového závodu zapnuté, dosavadní závody je mají vypnuté (Nastavení → Registrace → Podmínky startu); Registrace → **Prezentace** (stolek), ✓P / ⚠ v tabulce, klávesa P; nasazení do rozjížděk jen připravených; ⚠ v časomíře a u longu; nový druh **PIN Prezentace**; **podpisový arch GDPR** v Registraci. **Databáze se mění** (migrace 019 – sloupce prezentace u přihlášek; proběhne sama při *Zkontrolovat a ukončit*). Časomíru v telefonech obnovte; aplikaci v telefonu stahovat není potřeba.
 
