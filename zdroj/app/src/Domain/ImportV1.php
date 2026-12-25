@@ -76,7 +76,7 @@ final class ImportV1
     /** Smaže závody, osoby, kluby a mapu (uživatelé zůstanou) – pro opakovaný převod. */
     public static function wipeTarget(): void
     {
-        foreach (['club_links', 'club_coaches', 'racer_accounts', 'person_changes', 'v1_map', 'consents', 'memberships', 'series', 'point_systems', 'fed_links', 'rank_requests', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
+        foreach (['person_not_dup', 'club_not_same', 'club_links', 'club_coaches', 'racer_accounts', 'person_changes', 'v1_map', 'consents', 'memberships', 'series', 'point_systems', 'fed_links', 'rank_requests', 'races', 'persons', 'club_aliases', 'clubs'] as $t) Db::exec("DELETE FROM $t");
     }
 
     public function run(): array
@@ -96,6 +96,7 @@ final class ImportV1
             $this->consents();
             $this->fed();
             $this->accounts();
+            $this->notDup();
             $this->stat('cup_nominations', ClubCup::adoptLegacy(Db::pdo()));
             $this->saveMap();
             Audit::log('import.v1', null, $this->stats);
@@ -628,10 +629,29 @@ final class ImportV1
             foreach (Db::all("SELECT kind, old_id, new_id FROM v1_map WHERE kind IN ('person', 'race')") as $m) $this->map[$m['kind']][$m['old_id']] = $m['new_id'];
             $this->accounts();
             $this->perms();
+            $this->notDup();
             $this->saveMap();
             Audit::log('import.v1_accounts', null, $this->stats);
             return $this->stats + ['accounts' => 0];
         });
+    }
+
+    /** 2.9.91: dvojice „nejde o duplicitu“ (osoby podle mapy) a „nejde o stejný klub“ (normalizované názvy) z 0.21. */
+    private function notDup(): void
+    {
+        if ($this->has('person_not_dup')) foreach ($this->rows('SELECT a, b, created_by, created_at FROM person_not_dup') as $r) {
+            $a = $this->map['person'][$r['a']] ?? null; $b = $this->map['person'][$r['b']] ?? null;
+            if (!$a || !$b || $a === $b) continue;
+            [$x, $y] = Dupes::pair($a, $b);
+            Db::exec('INSERT OR IGNORE INTO person_not_dup (a, b, created_by, created_at) VALUES (?, ?, ?, ?)', [$x, $y, 'v1 ' . (string)$r['created_by'], (int)$r['created_at']]);
+            $this->stat('not_dup');
+        }
+        if ($this->has('club_not_same')) foreach ($this->rows('SELECT a, b, created_by, created_at FROM club_not_same') as $r) {
+            [$x, $y] = Dupes::pair(Clubs::norm((string)$r['a']), Clubs::norm((string)$r['b']));
+            if ($x === '' || $x === $y) continue;
+            Db::exec('INSERT OR IGNORE INTO club_not_same (a, b, created_by, created_at) VALUES (?, ?, ?, ?)', [$x, $y, 'v1 ' . (string)$r['created_by'], (int)$r['created_at']]);
+            $this->stat('club_not_same');
+        }
     }
 
     /** 2.9.65: stálá startovní čísla osob a volba „jiné číslo pro tento závod“ do už převedených dat (doplní jen prázdné). */

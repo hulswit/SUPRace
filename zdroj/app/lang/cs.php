@@ -33,6 +33,7 @@ return [
     'entry.category' => 'Kategorie nepatří k závodu.',
     'entry.events' => 'Vyberte aspoň jednu disciplínu závodu.',
     'entry.person' => 'Vyplňte jméno, příjmení a pohlaví.',
+    'club.name_bad' => 'Zadejte název klubu.',
     'club.merge_self' => 'Klub nelze sloučit sám se sebou.',
     'club.alias_taken' => 'Alias {a} už patří jinému klubu.',
     'import.empty' => 'Soubor je prázdný.',

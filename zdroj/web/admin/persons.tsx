@@ -11,12 +11,17 @@ addTexts({ 'pe.perm': 'Stálá startovní čísla', 'pe.perm_kids': 'Děti', 'pe
   'pe.perm_hint': 'Assigned automatically in races using federation numbers; never given to anyone else. Kids and Open apply in the set of the athlete’s gender.' });
 import { Badge, Button, Check, Field, fieldErrors, Select, Sheet, TextArea, toast, toastErr } from '../shared/ui';
 import { fmtDate, go } from './races';
+import { ClubSuggest, DupesPanel } from './dupes';
 
 type PersonRow = Ret<'personsList'>['rows'][number];
 type PersonFull = Ret<'personGet'>;
 const fmtTs = (s: number) => new Date(s * 1000).toLocaleString(lang.value === 'en' ? 'en-GB' : 'cs-CZ');
 
-export function PersonsView() {
+export function PersonsView({ sub, race }: { sub?: string; race?: string } = {}) {
+  const tab = sub === 'dupes' ? 'dupes' : 'list';
+  const [dn, setDn] = useState<number | null>(null);
+  const [rev, setRev] = useState(0);   // 2.9.91: počet možných duplicit u záložky
+  useEffect(() => { call('personDupes', { limit: 1 }).then(r => setDn(r.total)).catch(() => {}); }, []);
   const [q, setQ] = useState('');
   const [data, setData] = useState<Ret<'personsList'> | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -27,6 +32,10 @@ export function PersonsView() {
   return (
     <div class="stack">
       <PageHead title={t('n.persons')} />
+      <div class="seg" role="tablist" id="pz-tabs">
+        <a role="tab" href="#persons" class={tab === 'list' ? 'on' : ''} aria-selected={tab === 'list'}>{t('du.tab_all')}</a>
+        <a role="tab" href="#persons/dupes" class={tab === 'dupes' ? 'on' : ''} aria-selected={tab === 'dupes'} id="pz-dupes">{t('du.tab')}{dn ? <> <span class="badge warn">{dn}</span></> : null}</a></div>
+      {tab === 'dupes' ? <DupesPanel key={rev} race={race} onOpen={setOpen} onCount={setDn} /> : <>
       <div class="toolbar"><label class="field grow"><span class="sr-only">{t('persons.search')}</span>
         <input type="search" placeholder={t('persons.search')} value={q} onInput={e => onQ((e.target as HTMLInputElement).value)} id="p-q" /></label></div>
       {data && <p class="muted small">{t('persons.total', { n: data.rows.length, t: data.total })}</p>}
@@ -40,7 +49,8 @@ export function PersonsView() {
             </tr>))}</tbody>
         </table></div>
       )}
-      {open && <PersonSheet id={open} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); load(); }} />}
+      </>}
+      {open && <PersonSheet id={open} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); load(); setRev(rev + 1); }} />}
     </div>
   );
 }
@@ -146,22 +156,45 @@ export function ClubsView() {
   const [rows, setRows] = useState<Club[]>([]);
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<Club | 'new' | null>(null);
-  const load = () => call('clubsList').then(setRows).catch(toastErr);
+  const [sel, setSel] = useState<Set<string>>(new Set());   // 2.9.91: hromadné sloučení vybraných klubů
+  const [mg, setMg] = useState(false);
+  const load = () => call('clubsList').then(r => { setRows(r); setSel(new Set()); }).catch(toastErr);
   useEffect(() => { load(); }, []);
   const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const list = rows.filter(c => !q || n(c.name + ' ' + c.aliases.join(' ')).includes(n(q)));
   return (
     <div class="stack">
       <PageHead title={t('n.clubs')}><Button variant="primary" onClick={() => setEdit('new')} id="club-add">{t('clubs.new')}</Button></PageHead>
-      <div class="toolbar"><label class="field grow"><input type="search" placeholder={t('persons.search')} value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} id="c-q" /></label></div>
+      <ClubSuggest onChanged={load} />
+      <div class="toolbar"><label class="field grow"><input type="search" placeholder={t('persons.search')} value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} id="c-q" /></label>
+        <Button disabled={sel.size < 2} onClick={() => setMg(true)} id="club-msel">{t('cs.sel', { n: sel.size })}</Button></div>
       <div class="card tablewrap"><table class="table" id="clubs">
-        <thead><tr><th>{t('f.club')}</th><th>{t('f.country')}</th><th>{t('club.persons')}</th><th>{t('f.aliases')}</th></tr></thead>
+        <thead><tr><th /><th>{t('f.club')}</th><th>{t('f.country')}</th><th>{t('club.persons')}</th><th>{t('f.aliases')}</th></tr></thead>
         <tbody>{list.map(c => (
-          <tr key={c.id} class="click" onClick={() => setEdit(c)}><td><b>{c.name}</b>{c.short && <span class="muted small"> · {c.short}</span>}</td><td class="small nowrap">{c.country && <><Flag code={c.country} /> {c.country}</>}</td><td>{c.persons}</td><td class="small muted">{c.aliases.join(', ')}</td></tr>
+          <tr key={c.id} class="click" onClick={() => setEdit(c)}><td onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={c.name} checked={sel.has(c.id)}
+            onChange={() => { const x = new Set(sel); if (x.has(c.id)) x.delete(c.id); else x.add(c.id); setSel(x); }} /></td><td><b>{c.name}</b>{c.short && <span class="muted small"> · {c.short}</span>}</td><td class="small nowrap">{c.country && <><Flag code={c.country} /> {c.country}</>}</td><td>{c.persons}</td><td class="small muted">{c.aliases.join(', ')}</td></tr>
         ))}</tbody>
       </table></div>
+      {mg && <MergeClubsSheet clubs={rows.filter(c => sel.has(c.id))} onClose={() => setMg(false)} onDone={() => { setMg(false); load(); }} />}
       {edit && <ClubSheet club={edit === 'new' ? null : edit} all={rows} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
     </div>
+  );
+}
+
+/** 2.9.91: sloučení vybraných klubů do jednoho (výsledný klub a název). */
+function MergeClubsSheet({ clubs, onClose, onDone }: { clubs: Club[]; onClose: () => void; onDone: () => void }) {
+  const top = [...clubs].sort((a, b) => b.persons - a.persons)[0];
+  const [into, setInto] = useState(top.id);
+  const [name, setName] = useState(top.name);
+  const go2 = async () => {
+    try { const r = await call('clubMergeGroup', { into, ids: clubs.map(c => c.id), name }); toast(t('cs.done', { n: r.persons })); onDone(); } catch (e) { toastErr(e); }
+  };
+  return (
+    <Sheet title={t('cs.sel', { n: clubs.length })} onClose={onClose} actions={<><Button onClick={onClose}>{t('cancel')}</Button><Button variant="primary" onClick={go2} id="club-msel-go">{t('cs.merge')}</Button></>}>
+      <div class="stack"><p class="small muted" style={{ margin: 0 }}>{t('cs.sel_q')}</p>
+        {clubs.map(c => <label class="check"><input type="radio" name="msel" checked={into === c.id} onChange={() => { setInto(c.id); setName(c.name); }} /> <b>{c.name}</b> <span class="small muted">{c.persons}</span></label>)}
+        <Field label={t('cs.target')} name="target" value={name} onInput={setName} /></div>
+    </Sheet>
   );
 }
 

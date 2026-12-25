@@ -59,7 +59,7 @@ function Shell() {
       {inRace ? <RacePage id={parts[1]} tab={parts[2] || 'overview'} sub={parts[3]} />
         : r === 'races' && u?.role !== 'coach' ? <RacesView />
         : r === 'fed' && admin ? <FedView sub={parts[1] || 'home'} id={parts[2]} />
-        : r === 'persons' && admin ? <PersonsView />
+        : r === 'persons' && admin ? <PersonsView sub={parts[1]} race={parts[2]} />
         : r === 'accounts' && admin ? <AccountsView />
         : r === 'clubs' && admin ? <ClubsView />
         : r === 'import' && admin ? <ImportView />

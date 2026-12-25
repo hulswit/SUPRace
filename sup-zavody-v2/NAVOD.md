@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.90**:
+Verze **2.9.91**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -1186,10 +1186,22 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   - **Karta osoby:** přihlášky ve všech závodech, členství a historie souhlasů.
   - **Sloučit s jinou osobou:** přihlášky a souhlasy se přesunou, chybějící údaje se doplní a duplicitní osoba se smaže.
     Když jsou obě osoby přihlášené do stejného závodu, sloučení nejde.
+  - **Možné duplicity** (od 2.9.91 jako v 0.21; záložka Závodníci → Možné duplicity, u záložky počet): dvojice, které jsou nejspíš stejný
+    člověk – stejné jméno a ročník, stejné jméno a ročník ±1, stejné jméno bez ročníku, prohozené jméno a příjmení, podobné křestní jméno
+    (i domácká podoba – Honza / Jan) nebo podobné příjmení při stejném ročníku. Dvojice dvou osob s různým členským číslem se nenabízejí.
+    U dvojice počet startů, členství a účet závodníka; **Ponechat tento** sloučí druhý záznam do tohoto, **Nejde o duplicitu** dvojici
+    skryje natrvalo, **Otevřít** kartu osoby. Adresa `administrace#persons/dupes/<id závodu>` ukáže jen dvojice se závodníky závodu.
 - **Kluby:**
   - **Údaje:** název, zkratka, země a aliasy (jiné názvy, podle kterých se klub najde).
   - **Sloučení do jiného klubu:** osoby se přesunou a název slučovaného klubu se stane aliasem.
     Hodí se pro dvojice z převodu, např. „Aloha bar“ a „AWH Aloha bar“.
+  - **Návrhy ke sloučení** (od 2.9.91 jako v 0.21, nahoře v Klubech): skupiny klubů, které jsou nejspíš stejný klub – jiná diakritika,
+    „z.s.“, „TJ“, „SK“, „SUP“, „klub“, pořadí slov, překlep. Vyberte klub, který zůstane (předvybraný je ten s nejvíc osobami a přihláškami),
+    případně upravte **výsledný název** a **Sloučit** – ostatní kluby se do něj převedou (osoby, trenéři, odkazy pro kluby) a jejich názvy
+    (i původní název, když ho měníte) se uloží jako aliasy, takže se na něj převedou i nové přihlášky a importy. **Nejde o stejný klub**
+    skupinu skryje natrvalo.
+  - **Sloučit vybrané** (od 2.9.91): zaškrtněte v seznamu dva a víc klubů – stejné okno s volbou klubu, který zůstane, a jeho názvu.
+  - Označení „nejde o duplicitu“ a „nejde o stejný klub“ z 0.21 převezme převod dat i *Doplnit účty a trenéry*.
 
 ## Aktualizace na novou verzi
 
@@ -1201,6 +1213,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.90 na 2.9.91:** **Možné duplicity závodníků** (Závodníci → Možné duplicity) a **návrhy na sloučení klubů** (nahoře v Klubech, i sloučení vybraných) jako v 0.21. Označení „nejde o duplicitu / o stejný klub“ z 0.21 převezmete tlačítkem Provoz → Převod dat → **Doplnit účty a trenéry** (soubor 0.21 musí být nahraný). **Databáze se mění** (migrace 020 – tabulky těchto označení; proběhne sama při *Zkontrolovat a ukončit*). Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.89 na 2.9.90:** Federace → Ranking → Závody v rankingu: filtr **jen zařazené** (zobrazí jen závody zařazené do rankingu). **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

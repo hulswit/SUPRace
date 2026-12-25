@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.91 ✅ Možné duplicity závodníků a návrhy na sloučení klubů (jako 0.21)
 - 2.9.90 ✅ Ranking: filtr „jen zařazené“ v seznamu závodů
 - 2.9.89 ✅ Prezentace a podmínky startu (číslo, zaplaceno, prezentován), prezentační stolek, PIN Prezentace, podpisový arch GDPR
 - 2.9.88 ✅ Výchozí nastavení nového závodu (sprint B a technical A bez času, vlny longu 1/2/3)
@@ -137,6 +138,15 @@ Přehled verzí:
 
 
 
+
+## 2.9.91 (25. 12. 2026) – možné duplicity závodníků, návrhy na sloučení klubů
+
+- Požadavek: chyběla záložka Závodníci → Možné duplicity a návrhy na sloučení klubů z 0.21.
+- `Domain/Dupes.php`: pravidla z 0.21 (Race\Persons::dupes – stejné jméno a ročník / ±1 / bez ročníku, prohozené, podobné křestní jméno vč. domáckých podob, podobné příjmení; různá členská čísla vynechat; Race\Clubs::suggest – klíč bez diakritiky a obecných slov, slova seřazená, Levenshtein ≤ 1 / 2).
+- Migrace 020: `person_not_dup` (ULID dvojice), `club_not_same` (normalizované názvy). Převod z 0.21 (`ImportV1::notDup`) v importRun i importAccounts.
+- API (jen správce): `personDupes` (race_id?, limit; bez kontaktů), `personNotDup`, `clubSuggest`, `clubNotSame`, `clubMergeGroup` (into, ids, name – přejmenování, starý název jako alias); `clubMerge` sdílí `mergeClub`; `personMerge` maže označení slučované osoby. Audit person.not_dup, club.not_same.
+- UI: `web/admin/dupes.tsx` (DupesPanel, ClubSuggest), záložky v Závodníci (`#persons/dupes[/<race>]`), sloučení vybraných klubů v Klubech.
+- Testy: `tests/php/zz_duplicity_test.php`, `tests/e2e/p-duplicity.spec.cjs`.
 
 ## 2.9.90 (25. 12. 2026) – ranking: jen zařazené závody
 

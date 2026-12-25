@@ -33,6 +33,7 @@ return [
     'entry.category' => 'The category does not belong to the race.',
     'entry.events' => 'Select at least one event of the race.',
     'entry.person' => 'Fill in first name, last name and gender.',
+    'club.name_bad' => 'Enter the club name.',
     'club.merge_self' => 'A club cannot be merged into itself.',
     'club.alias_taken' => 'Alias {a} already belongs to another club.',
     'import.empty' => 'The file is empty.',

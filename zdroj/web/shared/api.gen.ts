@@ -47,6 +47,11 @@ export interface Api {
   clubsList: { args: {}; ret: { id: string; name: string; short: string | null; country: string; persons: number; aliases: string[] }[]; write: false };
   clubSave: { args: { id?: string; name: string; short?: string; country?: string; aliases?: string[] }; ret: string; write: true };
   clubMerge: { args: { from: string; into: string }; ret: null; write: true };
+  personDupes: { args: { race_id?: string; limit?: number }; ret: { pairs: { a: { id: string; first_name: string; last_name: string; birth_year: number | null; gender: string; club: string | null; member: boolean; member_no: string | null; n: number; account: boolean }; b: { id: string; first_name: string; last_name: string; birth_year: number | null; gender: string; club: string | null; member: boolean; member_no: string | null; n: number; account: boolean }; why: "same" | "year1" | "noyear" | "swap" | "first" | "last" }[]; total: number; race: string }; write: false };
+  personNotDup: { args: { a: string; b: string }; ret: null; write: true };
+  clubSuggest: { args: {}; ret: { items: { id: string; name: string; persons: number; entries: number; aliases: string[] }[] }[]; write: false };
+  clubNotSame: { args: { ids: string[] }; ret: null; write: true };
+  clubMergeGroup: { args: { into: string; ids: string[]; name?: string }; ret: { persons: number }; write: true };
   importStatus: { args: {}; ret: { file: boolean; size: number; uploaded_at: number | null; preview: { users: number; clubs: number; persons: number; persons_merged: number; races: number; races_ext: number; entries: number; teams: number; consents: number; memberships: number; accounts: number; version: number } | null; target_empty: boolean }; write: false };
   importUpload: { args: { index: number; total: number; data: string }; ret: { done: boolean; error: string | null }; write: true };
   importRun: { args: { replace?: boolean }; ret: Record<string, number>; write: true };
