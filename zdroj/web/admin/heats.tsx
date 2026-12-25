@@ -100,7 +100,7 @@ export function HeatsTab({ race, base, sub }: { race: Race; base: 'S' | 'T'; sub
   if (!hs) return <PageHead title={title} />;
   if (!hs.length) return <><PageHead title={title} /><div class="banner warn">{t('hz.none')}</div></>;
   const ev = hs.find(h => h.code === code) ?? hs[0];
-  const m = mode || (hs.some(h => h.starts.length) ? 'heats' : 'format');
+  const m = mode || 'heats';   // 2.9.94: výchozí vždy Rozjížďky (dřív Formát, dokud nic nebylo nasazené)
   return (
     <div class="stack" id="heats">
       <PageHead title={title}>

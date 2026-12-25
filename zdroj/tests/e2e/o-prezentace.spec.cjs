@@ -24,27 +24,20 @@ test('prezentace: stolek, tabulka, GDPR arch', async ({ page }) => {
   await boxes.nth(2).check();
   await page.click('#ready-save');
   await expect(page.locator('.toast').last()).toBeVisible();
-  // stolek
-  await page.goto('./administrace#race/' + rid + '/entries/desk');
-  await expect(page.locator('#desk')).toBeVisible();
-  await expect(page.locator('#dk-list .dk-row').first()).toBeVisible();
-  await page.locator('#dk-list .dk-row').first().click();
-  const name = (await page.locator('#dk-name').innerText()).trim();
-  await expect(page.locator('#dk-ready')).toContainText('neprezentován');
-  await page.click('#dk-act');
-  await expect(page.locator('.toast').last()).toContainText('rezentován');
-  // po prezentaci se karta zavře a fokus je zpět ve vyhledávání; v seznamu ✓
-  await expect(page.locator('#dk-list .dk-row', { hasText: name.split(' ')[0] }).first().locator('.dk-ok')).toBeVisible();
-  // tabulka: ✓P u prezentovaného; P na řádku zruší prezentaci
-  await page.click('#rg-list');
+  // 2.9.94: záložka Prezentace (stolek) v Registraci není – prezentace v tabulce klávesou P
+  await page.goto('./administrace#race/' + rid + '/entries');
+  await expect(page.locator('#rg-list')).toBeVisible();
+  await expect(page.locator('#rg-desk')).toHaveCount(0);
   await page.uncheck('[name=grouped]');
-  const row = page.locator('#entries tr[data-k]', { hasText: name.split(' ')[0] }).first();
-  await expect(row.locator('[data-pres]')).toBeVisible();
   await expect(page.locator('#q-nopres')).toBeVisible();
   await expect(page.locator('#q-notready')).toBeVisible();
+  const row = page.locator('#entries tr[data-k]').first();
   await row.locator('td').nth(2).click();
   await page.keyboard.press('Escape');
   await row.click();
+  await page.keyboard.press('p');
+  await expect(row.locator('[data-pres]')).toBeVisible();
+  await expect(page.locator('.toast').last()).toContainText('rezentován');
   await page.keyboard.press('p');
   await expect(row.locator('[data-notready]')).toBeVisible();
   await expect(row.locator('[data-pres]')).toHaveCount(0);

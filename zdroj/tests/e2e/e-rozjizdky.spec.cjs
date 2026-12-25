@@ -42,6 +42,8 @@ test('administrace: nasazení, výsledky rozjížděk, další kolo, pořadí', 
   pin = (await api(page, 'pinCreate', { race_id: raceId, label: 'Cíl', valid_from: Math.floor(Date.now() / 1000) - 60, valid_to: Math.floor(Date.now() / 1000) + 7200 })).pin;
 
   await page.goto('./administrace#race/' + raceId + '/heats');
+  await expect(page.locator('[data-m=heats].on')).toBeVisible();   // 2.9.94: výchozí záložka Rozjížďky
+  await page.click('[data-m=format]');
   await expect(page.locator('#hz-format')).toBeVisible();
   await page.fill('#hz-format [name=size]', '6');
   await page.click('#hz-format-save');
@@ -315,6 +317,7 @@ test('formát jako 0.21: pravidla pro všechny, karty kategorií, schéma kol, z
   for (let i = 1; i <= 20; i++) await api(page, 'entrySave', { race_id: race.id, person: { first_name: 'F' + i, last_name: 'Formátový', gender: 'M' }, category_id: cat['Open – Muži'], events: ['S'], bib: 100 + i, seed: i });
   for (let i = 1; i <= 6; i++) await api(page, 'entrySave', { race_id: race.id, person: { first_name: 'Ž' + i, last_name: 'Formátová', gender: 'F' }, category_id: cat['Open – Ženy'], events: ['S'], bib: 200 + i, seed: i });
   await page.goto(`./administrace#race/${race.id}/heats`);
+  await page.click('[data-m=format]');   // 2.9.94: výchozí jsou Rozjížďky
   const men = page.locator('[data-fgroup="Open – Muži"]');
   await expect(men.locator('.planviz')).toBeVisible();
   // pravidlo pro všechny: Start max. 6

@@ -123,6 +123,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Duplicity závodníků a sloučení klubů** ✅ | možné duplicity, návrhy ke sloučení klubů, sloučení vybraných (jako 0.21) | 2.9.91 |
 | **Výchozí údaje GDPR** ✅ | doba uchování 5 let, zásady na vývěsce a webu pořadatele | 2.9.92 |
 | **Položka Videa vždy** ✅ | přejmenování z Videa z cíle, viditelná i bez videí | 2.9.93 |
+| **Výchozí záložka Rozjížďky** ✅ | Sprint a Technical se otevřou na Rozjížďkách; bez záložky Prezentace v Registraci | 2.9.94 |
 | **Rychlá čísla – další** | nápověda volných čísel v sadě, Přečíslovat výběr od N | později |
 | **Vzdálené ovládání kamer** | start/stop natáčení Android aplikace a kamery v časomíře z administrace / jiné časomíry (navrženo 24. 12. 2026) | později |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |

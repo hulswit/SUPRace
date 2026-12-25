@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.93**:
+Verze **2.9.94**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -479,7 +479,7 @@ přepne na Cíl a zvolená záložka se pamatuje.
 ## Rozjížďky (od 2.3.0)
 
 **Závod → Sprint** a **Závod → Technical** (každá se svou prone verzí – přepínač pod nadpisem, když závod má obě).
-Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; dokud nic není nasazené, otevře se Formát).
+Vpravo nahoře přepínač **Rozjížďky | Formát** (jako v 0.21; od 2.9.94 se vždy otevře Rozjížďky, do té doby se před nasazením otevíral Formát).
 
 **Rozjížďky:**
 - **Po kategoriích:** každá kategorie má sloupce kol (1. kolo, 2. kolo… Finále) s rozjížďkami; kola, která ještě nejsou nasazená,
@@ -795,7 +795,7 @@ jsou všechny tři zapnuté; dosavadní závody je mají vypnuté (zapnete je st
 - **Registrace → tabulka:** u prezentovaného **✓P**, u nepřipraveného **⚠** (najetím myší, co chybí); dlaždice *neprezentováno* a
   *nepřipraveno ke startu*; klávesa **P** na zvýrazněném řádku přepne prezentaci; hromadně *Prezentovat* / *Zrušit prezentaci*; v detailu
   přihlášky řádek Prezentace a tlačítko. Prezentace je **jednou za závod** (ne za disciplínu).
-- **Registrace → Prezentace (stolek):** velké vyhledávání (jméno, číslo, klub), Enter vybere, ↑ ↓ pohyb. Karta závodníka ukazuje tři stavy
+- **Prezentační stolek** (od 2.9.94 už ne jako záložka v Registraci – pořadatel prezentuje v tabulce; stolek otevře jen **PIN Prezentace**): velké vyhledávání (jméno, číslo, klub), Enter vybere, ↑ ↓ pohyb. Karta závodníka ukazuje tři stavy
   (číslo / platba / prezentace), pole pro **číslo** (obsazené → Prohodit), tlačítka **Zaplatit hotově a prezentovat**, *Zaplaceno hotově*,
   **Prezentovat** (klávesa P), *Zrušit prezentaci*, *Zrušit platbu*. Po prezentaci se karta zavře a kurzor je zpět ve vyhledávání.
   Stolek se každých 20 s obnoví (víc stolků najednou). Všechno je v záznamu změn.
@@ -1214,6 +1214,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.93 na 2.9.94:** Sprint a Technical v administraci se otevřou vždy na záložce **Rozjížďky** (dřív na Formátu, dokud nic nebylo nasazené). V Registraci není záložka **Prezentace** – prezentuje se v tabulce (klávesa P, hromadně, detail přihlášky); stolek zůstává pro PIN Prezentace. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.92 na 2.9.93:** Položka menu závodu **Videa z cíle** se jmenuje **Videa** a je vidět vždy (i v závodě bez videí – nahrání videa z kamery, aplikace pro Android). **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

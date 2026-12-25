@@ -14,7 +14,7 @@ import { BulkSheet, ByNumbersSheet, EditSheet, RankingSheet } from './entrytools
 import { PaySheet, printPayments, printReceipts } from './payments';
 import { status } from './store';
 import { StartListSheet } from './startlist';
-import { DeskPage, missText } from './desk';
+import { missText } from './desk';
 import { GdprSheet } from './gdpr';
 
 /**
@@ -94,7 +94,7 @@ export function SubBadge({ sub }: { sub: string }) {
 }
 export const DiscChips = ({ codes }: { codes: string[] }) => <span class="dchips">{codes.map(c => <span class="dchip">{c === 'L' ? 'LD' : c}</span>)}</span>;
 
-function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay' | 'desk'; onAdd: () => void }) {
+function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay'; onAdd: () => void }) {
   const [msg, setMsg] = useState(false);
   if (race.fed_view) return <PageHead title={t('rg.title')} />;
   return (
@@ -104,7 +104,6 @@ function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay' | 'de
       <div class="seg" role="group" id="rg-views">
         <a href={`#race/${race.id}/entries`} class={view === 'list' ? 'on' : ''} aria-current={view === 'list' ? 'page' : undefined} id="rg-list">{t('rg.v_list')}</a>
         <a href={`#race/${race.id}/entries/pay`} class={view === 'pay' ? 'on' : ''} aria-current={view === 'pay' ? 'page' : undefined} id="rg-pay">{t('rg.v_pay')}</a>
-        <a href={`#race/${race.id}/entries/desk`} class={view === 'desk' ? 'on' : ''} aria-current={view === 'desk' ? 'page' : undefined} id="rg-desk">{t('pz.title')}</a>
       </div>
       <Button variant="primary" onClick={onAdd} id="en-add">{t('rg.add')}</Button>
     </PageHead>
@@ -113,10 +112,7 @@ function RegHead({ race, view, onAdd }: { race: Race; view: 'list' | 'pay' | 'de
 
 type Quick = '' | 'check' | 'unpaid' | 'nobib' | 'badbib' | 'nocons' | 'cancelled' | 'nopres' | 'notready';
 
-/** 2.9.89: Registrace → Prezentace (stolek). */
-export function DeskTab({ race, reload }: { race: Race; reload: () => void }) {
-  return <div class="stack"><RegHead race={race} view="desk" onAdd={() => { location.hash = `#race/${race.id}/entries`; }} /><DeskPage raceId={race.id} onChanged={reload} /></div>;
-}
+// 2.9.94: záložka Registrace → Prezentace (stolek, 2.9.89) zrušena – prezentuje se v tabulce (P, hromadně); stolek zůstává jen pro PIN Prezentace
 
 export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: Entry[] | null; reload: () => void; patch?: (rows: Entry[]) => void }) {
   const [clubs, setClubs] = useState<Club[]>([]);

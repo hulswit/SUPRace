@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.94 ✅ Sprint a Technical: výchozí záložka Rozjížďky; zrušena záložka Prezentace v Registraci
 - 2.9.93 ✅ Položka menu Videa (dřív Videa z cíle) vždy viditelná
 - 2.9.92 ✅ Výchozí doba uchování a místo zásad GDPR u závodu
 - 2.9.91 ✅ Možné duplicity závodníků a návrhy na sloučení klubů (jako 0.21)
@@ -140,6 +141,11 @@ Přehled verzí:
 
 
 
+
+## 2.9.94 (25. 12. 2026) – výchozí záložka Rozjížďky
+
+- Sprint a Technical v administraci: přepínač Rozjížďky | Formát se otevře vždy na Rozjížďkách (dřív na Formátu, dokud nebylo nic nasazené).
+- Registrace: zrušena záložka Prezentace (stolek) – zbytečná, prezentuje se v tabulce (P, hromadně, detail). Stolek (desk.tsx) zůstává pro PIN Prezentace; stará adresa `#race/…/entries/desk` otevře seznam.
 
 ## 2.9.93 (25. 12. 2026) – položka Videa
 
