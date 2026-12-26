@@ -73,6 +73,7 @@ final class Auth
     public static function canRace(string $raceId): bool
     {
         if (self::managePin($raceId)) return true;   // 2.9.46: PIN správy závodu = pořadatel tohoto závodu
+        if (self::deskPin($raceId)) return true;     // 2.9.95: PIN Registrace (funkce omezuje Kernel::DESK_FNS)
         $u = self::user();
         if (!$u) return false;
         if (Db::val('SELECT 1 FROM user_races WHERE user_id = ? AND race_id = ?', [$u['id'], $raceId])) return true;
@@ -81,10 +82,10 @@ final class Auth
 
     /** Relace PINu správy (2.9.46); s $raceId jen pro tento závod. */
     /** 2.9.89: relace PINu prezentace (stolek u registrace). */
-    public static function deskPin(): bool
+    public static function deskPin(?string $raceId = null): bool
     {
         $s = self::session();
-        return $s !== null && $s['kind'] === 'pin' && ($s['pin_kind'] ?? '') === 'desk';
+        return $s !== null && $s['kind'] === 'pin' && ($s['pin_kind'] ?? '') === 'desk' && ($raceId === null || $s['race_id'] === $raceId);
     }
 
     public static function managePin(?string $raceId = null): bool

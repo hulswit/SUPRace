@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.94**:
+Verze **2.9.95**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -795,12 +795,10 @@ jsou všechny tři zapnuté; dosavadní závody je mají vypnuté (zapnete je st
 - **Registrace → tabulka:** u prezentovaného **✓P**, u nepřipraveného **⚠** (najetím myší, co chybí); dlaždice *neprezentováno* a
   *nepřipraveno ke startu*; klávesa **P** na zvýrazněném řádku přepne prezentaci; hromadně *Prezentovat* / *Zrušit prezentaci*; v detailu
   přihlášky řádek Prezentace a tlačítko. Prezentace je **jednou za závod** (ne za disciplínu).
-- **Prezentační stolek** (od 2.9.94 už ne jako záložka v Registraci – pořadatel prezentuje v tabulce; stolek otevře jen **PIN Prezentace**): velké vyhledávání (jméno, číslo, klub), Enter vybere, ↑ ↓ pohyb. Karta závodníka ukazuje tři stavy
-  (číslo / platba / prezentace), pole pro **číslo** (obsazené → Prohodit), tlačítka **Zaplatit hotově a prezentovat**, *Zaplaceno hotově*,
-  **Prezentovat** (klávesa P), *Zrušit prezentaci*, *Zrušit platbu*. Po prezentaci se karta zavře a kurzor je zpět ve vyhledávání.
-  Stolek se každých 20 s obnoví (víc stolků najednou). Všechno je v záznamu změn.
-- **PIN Prezentace:** PINy závodu → druh *Prezentace*. Přihlášení jako PIN správy (administrace → *PIN závodu*) – otevře se **jen stolek**
-  tohoto závodu: vyhledat, doplnit číslo, zaplatit hotově, prezentovat. Bez kontaktů, poznámek, plateb převodem a nastavení.
+- **PIN Registrace** (do 2.9.94 *PIN Prezentace*): PINy závodu → druh *Registrace*. Přihlášení jako PIN správy (administrace → *PIN závodu*) –
+  otevře se **celá záložka Registrace** tohoto závodu (od 2.9.95): přihlášky včetně kontaktů, úprava a přidání závodníka, platby (QR, e-mail, společná
+  platba), startovní čísla, prezentace, hromadné přihlášky, nasazení (ranking), startovní listina, podpisový arch GDPR. Jiné záložky (rozjížďky,
+  výsledky, nastavení, PINy) ani zpráva účastníkům nejsou. Prezentační stolek z 2.9.89 se už nepoužívá – prezentuje se v tabulce.
 
 ## Podpisový arch GDPR (od 2.9.89)
 
@@ -1214,6 +1212,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.94 na 2.9.95:** **PIN Prezentace** se jmenuje **PIN Registrace** a otevře **celou záložku Registrace** svého závodu (přihlášky i s kontakty, platby, čísla, prezentace, hromadné přihlášky, tisk) – dřív jen prezentační stolek. Platí i pro už vytvořené PINy tohoto druhu. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.93 na 2.9.94:** Sprint a Technical v administraci se otevřou vždy na záložce **Rozjížďky** (dřív na Formátu, dokud nic nebylo nasazené). V Registraci není záložka **Prezentace** – prezentuje se v tabulce (klávesa P, hromadně, detail přihlášky); stolek zůstává pro PIN Prezentace. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

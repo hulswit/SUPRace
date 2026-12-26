@@ -76,6 +76,9 @@ addTexts({
 export type Entry = Ret<'entriesList'>[number];
 type Ov = Ret<'raceOverview'>;
 
+/** 2.9.95: přihlášení PINem Registrace (jen záložka Registrace). */
+const deskPin = () => status.value?.me.pin?.kind === 'desk' && !status.value.me.user;
+
 /** Staré odkazy (2.6) → nové záložky. */
 const ALIAS: Record<string, [string, string?]> = { heats: ['sprint'], reg: ['settings', 'reg'], devices: ['settings', 'devices'], pay: ['entries', 'pay'] };
 
@@ -85,6 +88,7 @@ function railItems(race: Race, rows: Entry[] | null, ov: Ov | null): RailItem[] 
   const n = rows ? rows.filter(e => e.status !== 'cancelled').length : race.events.reduce((a, e) => Math.max(a, e.entries), 0);
   const check = rows ? rows.filter(e => e.status === 'check').length : 0;
   const base = '#race/' + race.id + '/';
+  if (status.value?.me.pin?.kind === 'desk' && !status.value.me.user) return [{ key: 'entries', href: base + 'entries', icon: 'entries', label: t('rt.entries'), count: n }];   // 2.9.95: PIN Registrace
   if (race.fed_view) return (['entries', 'results', 'settings'] as const).map(k => ({ key: k, href: base + k, icon: k, label: t('rt.' + k), count: k === 'entries' ? n : null }));
   const items: [string, string, boolean, number?, boolean?][] = [
     ['overview', 'overview', true], ['entries', 'entries', true, n, check > 0], ['sprint', 'sprint', has('S', 'PS')], ['technical', 'technical', has('T', 'PT')],
@@ -104,12 +108,12 @@ export function RacePage({ id, tab, sub }: { id: string; tab: string; sub?: stri
   const loadOv = () => call('raceOverview', { race_id: id }).then(setOv).catch(() => {});
   useEffect(() => {
     setRace(null); setRows(null); setOv(null);
-    load().then(r => { if (r && !r.external) { loadRows(); if (!r.fed_view) loadOv(); } });
+    load().then(r => { if (r && !r.external) { loadRows(); if (!r.fed_view && !deskPin()) loadOv(); } });
   }, [id]);
   if (ALIAS[tab]) { const [a, b] = ALIAS[tab]; location.replace('#race/' + id + '/' + a + (b ? '/' + b : '')); }
   // 2.9.53: průvodce nastavením se otevře sám při prvním vstupu pořadatele do nového závodu (jako 0.21.15)
   useEffect(() => {
-    if (!race || race.fed_view || race.external || (race.settings as { wizard?: { seen?: boolean } }).wizard?.seen !== false) return;
+    if (!race || race.fed_view || race.external || deskPin() || (race.settings as { wizard?: { seen?: boolean } }).wizard?.seen !== false) return;
     call('raceWizardSeen', { race_id: race.id }).catch(() => {});
     (race.settings as { wizard?: { seen?: boolean } }).wizard!.seen = true;
     if (!(tab === 'settings' && sub === 'wizard')) location.replace('#race/' + race.id + '/settings/wizard');
@@ -124,7 +128,7 @@ export function RacePage({ id, tab, sub }: { id: string; tab: string; sub?: stri
   useEffect(() => () => { raceHead.value = null; openEntry.value = null; }, []);
   if (!race) return null;
   if (race.external) return <ExtPage id={race.id} />;
-  const changed = () => { loadRows(); load().then(r => { if (r && !r.fed_view) loadOv(); }); };
+  const changed = () => { loadRows(); load().then(r => { if (r && !r.fed_view && !deskPin()) loadOv(); }); };
   const fv = race.fed_view;
   return (
     <div class="stack" data-race-tab={cur}>

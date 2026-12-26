@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.95 ✅ PIN Registrace (dřív Prezentace) – celá záložka Registrace
 - 2.9.94 ✅ Sprint a Technical: výchozí záložka Rozjížďky; zrušena záložka Prezentace v Registraci
 - 2.9.93 ✅ Položka menu Videa (dřív Videa z cíle) vždy viditelná
 - 2.9.92 ✅ Výchozí doba uchování a místo zásad GDPR u závodu
@@ -141,6 +142,12 @@ Přehled verzí:
 
 
 
+
+## 2.9.95 (26. 12. 2026) – PIN Registrace
+
+- Druh PINu `desk` přejmenován z „Prezentace“ na „Registrace“ (v databázi beze změny).
+- Přístup: celá záložka Registrace svého závodu (Přihlášky, Platby) – `Kernel::DESK_FNS` (raceGet, entriesList, entrySave, entryCancel, entriesBulk, entriesEdit, entryBib, entryPresent, bibsAssign, paySharedSet, payInfo, payMail, bulkPreview, bulkSave, bulkTemplate, clubCreate, clubRoster, rankingOp, rankingSet, timingState, personSearch, clubsList) a funkce označené `desk`. Přihlášky jako pořadatel (i kontakty a platby). Ne: ostatní záložky, nastavení, PINy, přehled, zpráva účastníkům, cizí závod.
+- Administrace: PIN Registrace má v liště jen Registraci, jiné adresy přesměrují na `#race/<id>/entries`; prezentační stolek (DeskShell) zrušen.
 
 ## 2.9.94 (25. 12. 2026) – výchozí záložka Rozjížďky
 

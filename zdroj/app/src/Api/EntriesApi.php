@@ -314,7 +314,6 @@ final class EntriesApi
         $rows = [];
         foreach ($ids as $id) $rows = [...$rows, ...Rows::entries($rid, $id)];
         $rows = Bibs::annotate($rid, $rows);
-        if (Auth::deskPin()) $rows = array_map([self::class, 'fedView'], $rows);   // 2.9.89: PIN prezentace bez kontaktů a plateb
         return ['rows' => $rows, 'perm_off' => $off, 'swapped' => $other['id'] ?? null];
     }
 

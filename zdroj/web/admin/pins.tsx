@@ -103,7 +103,7 @@ addTexts({
   'pin.manage_hint': 'Administrace jen tohoto závodu se vším jako pořadatel (registrace s kontakty, platby, rozjížďky, výsledky, nastavení, PINy časomíry). Dávejte jen pořadatelům.',
   'pin.k_chip': 'Čipová časomíra', 'pin.default_chip': 'Most čipů', 'pin.chip_hint': 'Jen pro most u dekodéru čipové časomíry – smí posílat průjezdy do tohoto závodu, nic jiného (ani do časomíry v telefonu).',
   'pin.chip_use': 'Zadejte ho mostu čipové časomíry při spuštění (Nastavení → Čipová časomíra).',
-  'pin.k_desk': 'Prezentace', 'pin.default_desk': 'Prezentace', 'pin.desk_hint': 'Prezentační stolek tohoto závodu: vyhledat závodníka, doplnit číslo, zaplatit hotově a prezentovat. Bez kontaktů, poznámek a nastavení. Přihlášení jako PIN správy (administrace → „PIN závodu“).',
+  'pin.k_desk': 'Registrace', 'pin.default_desk': 'Registrace', 'pin.desk_hint': 'Celá záložka Registrace tohoto závodu: přihlášky (i kontakty), platby, startovní čísla, prezentace, hromadné přihlášky, startovní listina. Žádné jiné záložky ani nastavení. Přihlášení jako PIN správy (administrace → „PIN závodu“).',
 }, {
   'pin.title': 'Race PINs', 'pin.hint2': 'Give the timing PIN to people at the start and finish – it signs in only to the timing of this race. The race management PIN opens the administration of this race only, with everything an organiser has (no account). You can show a PIN again at any time 👁.',
   'pin.add': 'New PIN', 'pin.label': 'Label', 'pin.kind': 'Type', 'pin.k_timing': 'Timing', 'pin.k_manage': 'Race management', 'pin.valid': 'Valid', 'pin.used': 'Last used',
@@ -116,5 +116,5 @@ addTexts({
   'pin.manage_hint': 'Administration of this race only with everything an organiser has (entries with contacts, payments, heats, results, settings, timing PINs). Give it to organisers only.',
   'pin.k_chip': 'Chip timing', 'pin.default_chip': 'Chip bridge', 'pin.chip_hint': 'Only for the bridge at the chip timing decoder – it may send passings to this race and nothing else (not even phone timing).',
   'pin.chip_use': 'Enter it into the chip timing bridge when starting it (Settings → Chip timing).',
-  'pin.k_desk': 'Check-in', 'pin.default_desk': 'Check-in', 'pin.desk_hint': 'Check-in desk of this race: find an athlete, add the number, take cash and check in. No contacts, notes or settings. Sign in like the management PIN (administration → “Race PIN”).',
+  'pin.k_desk': 'Registration', 'pin.default_desk': 'Registration', 'pin.desk_hint': 'The whole Registration tab of this race: entries (incl. contacts), payments, start numbers, check-in, bulk entries, start list. No other tabs or settings. Sign in like the management PIN (administration → “Race PIN”).',
 });

@@ -55,9 +55,10 @@ return [
         $e = zt_entry($r, ['first_name' => 'Old', 'last_name' => 'Race']);
         T::eq([], Kernel::call('entriesList', ['race_id' => $r['id']])[0]['ready_miss']);
     },
-    'PIN prezentace: stolek bez kontaktů, jen prezentace, číslo a platba hotově' => function () {
+    'PIN Registrace (dřív prezentace, 2.9.95): celá Registrace svého závodu, nic dalšího' => function () {
         T::fresh();
         $r = zp_race();
+        $r2 = zp_race();
         $rid = $r['id'];
         $e = zt_entry($r, ['first_name' => 'Pavel', 'last_name' => 'Stolek', 'email' => 'pavel@example.cz', 'phone' => '777111222'], ['note' => 'tajná poznámka']);
         $t = ['race_id' => $rid, 'valid_from' => time() - 60, 'valid_to' => time() + 3600];
@@ -72,13 +73,23 @@ return [
         T::ok(!str_contains($json, 'pavel@example.cz') && !str_contains($json, '777111222') && !str_contains($json, 'tajná'), 'bez kontaktů a poznámek');
         T::eq(['bib', 'paid', 'present'], $d['rows'][0]['miss']);
         $x = Kernel::call('entryBib', ['race_id' => $rid, 'id' => $e['id'], 'bib' => 12, 'expect' => null]);
-        T::eq([12, null, null], [$x['rows'][0]['bib'], $x['rows'][0]['person']['email'], $x['rows'][0]['note']]);
+        T::eq(12, $x['rows'][0]['bib']);
         Kernel::call('deskPay', ['race_id' => $rid, 'id' => $e['id']]);
         $p = Kernel::call('entryPresent', ['race_id' => $rid, 'ids' => [$e['id']], 'on' => true]);
         T::eq([], $p[0]['miss'], 'připraven ke startu');
         T::eq('cash', Db::val('SELECT paid_how FROM entries WHERE id = ?', [$e['id']]));
-        foreach (['entriesList', 'raceGet', 'timingState', 'pinsList'] as $fn) T::err('FORBIDDEN', fn() => Kernel::call($fn, ['race_id' => $rid]), $fn);
+        // 2.9.95: celá Registrace – seznam přihlášek jako pořadatel (i kontakty), úprava přihlášky, hromadné akce, kluby, hledání osob
+        $l = Kernel::call('entriesList', ['race_id' => $rid]);
+        T::eq('pavel@example.cz', $l[0]['person']['email']);
+        T::eq($rid, Kernel::call('raceGet', ['race_id' => $rid])['id']);
+        Kernel::call('entriesBulk', ['race_id' => $rid, 'ids' => [$e['id']], 'action' => 'check']);
+        T::ok(is_array(Kernel::call('clubsList', [])), 'kluby');
+        T::ok(is_array(Kernel::call('personSearch', ['q' => 'Stolek', 'race_id' => $rid])), 'hledání osob');
+        // jinam ne: PINy, nastavení, přehled, rozjížďky, výsledky, zpráva účastníkům
+        foreach (['pinsList', 'raceOverview', 'heatsState', 'resultsView'] as $fn) T::err('FORBIDDEN', fn() => Kernel::call($fn, ['race_id' => $rid]), $fn);
         T::err('FORBIDDEN', fn() => Kernel::call('raceReadySave', ['race_id' => $rid, 'bib' => false, 'paid' => false, 'present' => false]));
+        // cizí závod ne
+        T::err('FORBIDDEN', fn() => Kernel::call('entriesList', ['race_id' => $r2['id']]));
         // PIN správy PIN prezentace nevytvoří (jen PINy časomíry)
         cz_pin($r['slug'], '5555', ['manage' => true]);
         T::err('FORBIDDEN', fn() => Kernel::call('pinCreate', $t + ['label' => 'Stolek 2', 'kind' => 'desk']));

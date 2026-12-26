@@ -24,6 +24,10 @@ final class Kernel
     private const MANAGE_FNS = ['personSearch', 'clubsList', 'auditList'];
     /** …a funkce závodu, které PIN správy nesmí: zprávu účastníkům posílá jen přihlášený pořadatel. */
     private const MANAGE_DENY = ['raceMessageSend', 'raceDelete'];
+    /** 2.9.95: PIN Registrace (dřív Prezentace) – celá záložka Registrace svého závodu (přihlášky, platby, čísla, hromadné přihlášky, nasazení, tisk). */
+    private const DESK_FNS = ['raceGet', 'entriesList', 'entrySave', 'entryCancel', 'entriesBulk', 'entriesEdit', 'entryBib', 'entryPresent', 'bibsAssign',
+        'paySharedSet', 'payInfo', 'payMail', 'bulkPreview', 'bulkSave', 'bulkTemplate', 'clubCreate', 'clubRoster', 'rankingOp', 'rankingSet', 'timingState',
+        'personSearch', 'clubsList'];
 
     public const MODULES = [SystemApi::class, UsersApi::class, RacesApi::class, EntriesApi::class, PersonsApi::class, ImportApi::class, RegApi::class, TimingApi::class, HeatsApi::class, RelayApi::class, OfflineApi::class, PublicApi::class, ResultsApi::class, FedApi::class, CupApi::class, ParaApi::class, EntryToolsApi::class, OpsApi::class, PayApi::class, RacerApi::class, ClubApi::class, NotifyApi::class, RankReqApi::class, CamApi::class, ChipApi::class];
 
@@ -102,17 +106,18 @@ final class Kernel
             // 2.9.46: PIN správy závodu smí jako pořadatel funkce závodu (auth race) a pár pomocných (hledání osob, kluby, záznam změn)
             $manage = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'manage' && !in_array($fn, self::MANAGE_DENY, true)
                 && ($auth === 'race' || in_array($fn, self::MANAGE_FNS, true));
-            if ($auth === 'user' && !$user && !$manage) throw new ApiError('FORBIDDEN');
+            $deskPin0 = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'desk' && in_array($fn, self::DESK_FNS, true);   // 2.9.95: PIN Registrace – clubsList
+            if ($auth === 'user' && !$user && !$manage && !$deskPin0) throw new ApiError('FORBIDDEN');
             // relace PINu časomíry smí jen funkce označené 'pin' – žádné kontakty, nastavení ani správa
             // 2.9.81: PIN čipové časomíry (most z dekodéru) smí jen funkce označené 'chip'
             $chipPin = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'chip';
             if ($chipPin && empty($def['chip'])) throw new ApiError('FORBIDDEN');
-            // 2.9.89: PIN prezentace (stolek u registrace) smí jen funkce označené 'desk' – bez kontaktů, poznámek a nastavení
+            // 2.9.89: PIN prezentace; od 2.9.95 PIN Registrace – jen funkce záložky Registrace svého závodu (DESK_FNS, 'desk'), žádné nastavení ani jiné záložky
             $deskPin = $sess['kind'] === 'pin' && ($sess['pin_kind'] ?? '') === 'desk';
-            if ($deskPin && empty($def['desk'])) throw new ApiError('FORBIDDEN');
+            if ($deskPin && empty($def['desk']) && !in_array($fn, self::DESK_FNS, true)) throw new ApiError('FORBIDDEN');
             if ($sess['kind'] === 'pin' && empty($def['pin']) && !$manage && !$chipPin && !$deskPin) throw new ApiError('FORBIDDEN');
             if ($auth === 'admin' && !Auth::isAdmin()) throw new ApiError('FORBIDDEN');
-            if (str_starts_with($auth, 'roles:') && !$manage && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
+            if (str_starts_with($auth, 'roles:') && !$manage && !$deskPin && !Auth::hasRole(...explode(',', substr($auth, 6)))) throw new ApiError('FORBIDDEN');
         }
         $args = Schema::check($def['args'], $rawArgs ?? []);
         if ($sess) {
