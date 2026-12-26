@@ -84,6 +84,7 @@ final class Fields
             'perm_off' => self::ORG_ONLY,
             'present_at' => self::ORG_ONLY,   // 2.9.89: prezentace (kdy)
             'present_by' => [],               // kdo prezentoval – jen v databázi a záznamu změn
+            'check_why' => self::ORG_ONLY,   // 2.9.96: důvod kontroly – nesoulad s databází závodníků
             'chip' => self::ORG_ONLY,   // 2.9.80: číslo čipu (čipová časomíra) – jen pořadatel a notebook   // 2.9.65: jiné číslo než stálé pro tento závod
             'cup_club_id' => ['organizer' => true, 'coach' => true, 'export' => true, 'offline' => true],
             'created_at' => self::ORG_ONLY,

@@ -6,6 +6,7 @@ namespace Sup\Api;
 use Sup\Core\Audit;
 use Sup\Core\Auth;
 use Sup\Core\Db;
+use Sup\Core\Config;
 use Sup\Core\I18n;
 use Sup\Core\Ulid;
 
@@ -61,6 +62,39 @@ final class UsersApi
                     return self::row(Db::one('SELECT id, email, name, role, lang, active, last_login FROM users WHERE id = ?', [$id]));
                 },
             ],
+            // 2.9.96: pozvánka e-mailem – uživatel si heslo nastaví sám (odkaz platí 7 dní, jednorázový)
+            'userInvite' => [
+                'auth' => 'admin', 'write' => true,
+                'args' => ['id' => ['type' => 'ulid', 'opt' => true], 'email' => ['type' => 'email', 'opt' => true], 'name' => ['type' => 'string', 'max' => 120, 'opt' => true],
+                    'role' => ['type' => 'enum', 'values' => Auth::ROLES, 'opt' => true], 'lang' => ['type' => 'enum', 'values' => I18n::LANGS, 'opt' => true, 'def' => 'cs'],
+                    'races' => ['type' => 'array', 'of' => 'ulid', 'max' => 200, 'opt' => true, 'def' => []]],
+                'ret' => '{ user: ' . self::USER . '; link: string; sent: boolean }',
+                'run' => fn(array $a) => self::invite($a),
+            ],
+            'inviteCheck' => [
+                'auth' => 'public', 'rate' => [20, 600],
+                'args' => ['token' => ['type' => 'string', 'min' => 20, 'max' => 100]],
+                'ret' => '{ email: string; name: string }',
+                'run' => function (array $a) {
+                    $u = self::byToken($a['token']);
+                    return ['email' => (string)$u['email'], 'name' => (string)$u['name']];
+                },
+            ],
+            'inviteAccept' => [
+                'auth' => 'public', 'write' => true, 'rate' => [10, 600],
+                'args' => ['token' => ['type' => 'string', 'min' => 20, 'max' => 100], 'password' => ['type' => 'string', 'max' => 200]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    $u = self::byToken($a['token']);
+                    SystemApi::checkPassword($a['password'], 'password');
+                    Db::exec('UPDATE users SET pw_hash = ?, active = 1 WHERE id = ?', [Auth::hashPassword($a['password']), $u['id']]);
+                    Db::exec('DELETE FROM user_tokens WHERE user_id = ?', [$u['id']]);
+                    Auth::killUser($u['id']);
+                    Audit::log('user.invite_accept', $u['id'], [], null);
+                    Auth::login($u['id']);
+                    return null;
+                },
+            ],
             'passwordChange' => [
                 'auth' => 'user', 'write' => true, 'rate' => [8, 600],
                 'args' => ['old' => ['type' => 'string', 'min' => 1, 'max' => 200], 'new' => ['type' => 'string', 'max' => 200]],
@@ -94,5 +128,46 @@ final class UsersApi
     {
         $r['active'] = (bool)$r['active'];
         return $r;
+    }
+
+    /** 2.9.96: založí (nebo najde) uživatele a pošle mu odkaz pro nastavení hesla. */
+    private static function invite(array $a): array
+    {
+        if (isset($a['id'])) {
+            $u = Db::one('SELECT * FROM users WHERE id = ?', [$a['id']]) ?? throw new ApiError('NOT_FOUND');
+        } else {
+            $email = (string)($a['email'] ?? ''); $name = trim((string)($a['name'] ?? ''));
+            if ($email === '') throw new ApiError('VALIDATION', I18n::t('err.VALIDATION'), ['email' => I18n::t('err.VALIDATION')]);
+            if (mb_strlen($name) < 2) throw new ApiError('VALIDATION', I18n::t('err.VALIDATION'), ['name' => I18n::t('err.VALIDATION')]);
+            if (Db::val('SELECT 1 FROM users WHERE email = ?', [$email])) throw new ApiError('VALIDATION', I18n::t('user.exists'), ['email' => I18n::t('user.exists')]);
+            $id = Ulid::new();
+            Db::insert('users', ['id' => $id, 'email' => $email, 'name' => $name, 'pw_hash' => '', 'role' => $a['role'] ?? 'organizer', 'lang' => $a['lang'], 'active' => 1, 'created_at' => time()]);
+            foreach (array_unique($a['races']) as $rid) if (Db::val('SELECT 1 FROM races WHERE id = ?', [$rid])) Db::insert('user_races', ['user_id' => $id, 'race_id' => $rid]);
+            Audit::log('user.new', $id, ['email' => $email, 'role' => $a['role'] ?? 'organizer', 'invite' => 1]);
+            $u = Db::one('SELECT * FROM users WHERE id = ?', [$id]);
+        }
+        $tok = bin2hex(random_bytes(24));
+        $now = time();
+        Db::exec('DELETE FROM user_tokens WHERE user_id = ? OR expires_at < ?', [$u['id'], $now]);
+        Db::insert('user_tokens', ['id' => hash('sha256', $tok), 'user_id' => $u['id'], 'kind' => 'invite', 'created_at' => $now, 'expires_at' => $now + 7 * 86400]);
+        $link = OpsApi::baseUrl() . 'administrace#pozvanka/' . $tok;
+        $org = (string)(Config::get('org', [])['name'] ?? 'SUP');
+        $sent = false;
+        if (\Sup\Core\Mailer::ready()) {
+            $en = $u['lang'] === 'en';
+            \Sup\Core\Mailer::send((string)$u['email'], I18n::t($en ? 'invite.subj_en' : 'invite.subj', ['org' => $org]),
+                I18n::t($en ? 'invite.text_en' : 'invite.text', ['org' => $org, 'name' => $u['name'], 'link' => $link, 'by' => (string)(Auth::user()['name'] ?? '')]));
+            $sent = true;
+        }
+        Audit::log('user.invite', $u['id'], ['email' => $u['email'], 'sent' => (int)$sent]);
+        return ['user' => self::row(Db::one('SELECT id, email, name, role, lang, active, last_login FROM users WHERE id = ?', [$u['id']])), 'link' => $link, 'sent' => $sent];
+    }
+
+    private static function byToken(string $tok): array
+    {
+        $t = Db::one('SELECT * FROM user_tokens WHERE id = ? AND expires_at > ?', [hash('sha256', $tok), time()]);
+        $u = $t ? Db::one('SELECT * FROM users WHERE id = ?', [$t['user_id']]) : null;
+        if (!$u) throw new ApiError('NOT_FOUND', I18n::t('invite.bad'));
+        return $u;
     }
 }

@@ -1,6 +1,6 @@
 import { homeNat } from '../shared/home';
 import { PageHead } from './shell';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { call, type Ret } from '../shared/api';
 import { Flag } from '../shared/flag';
 import { addTexts, lang, t } from '../shared/i18n';
@@ -12,6 +12,7 @@ addTexts({ 'pe.perm': 'Stálá startovní čísla', 'pe.perm_kids': 'Děti', 'pe
 import { Badge, Button, Check, Field, fieldErrors, Select, Sheet, TextArea, toast, toastErr } from '../shared/ui';
 import { fmtDate, go } from './races';
 import { ClubSuggest, DupesPanel } from './dupes';
+import { PersonList } from './personlist';
 
 type PersonRow = Ret<'personsList'>['rows'][number];
 type PersonFull = Ret<'personGet'>;
@@ -22,35 +23,15 @@ export function PersonsView({ sub, race }: { sub?: string; race?: string } = {})
   const [dn, setDn] = useState<number | null>(null);
   const [rev, setRev] = useState(0);   // 2.9.91: počet možných duplicit u záložky
   useEffect(() => { call('personDupes', { limit: 1 }).then(r => setDn(r.total)).catch(() => {}); }, []);
-  const [q, setQ] = useState('');
-  const [data, setData] = useState<Ret<'personsList'> | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const load = (qq = q) => call('personsList', { q: qq, limit: 300 }).then(setData).catch(toastErr);
-  useEffect(() => { load(''); }, []);
-  const onQ = (v: string) => { setQ(v); clearTimeout(timer.current); timer.current = window.setTimeout(() => load(v), 250); };
   return (
     <div class="stack">
       <PageHead title={t('n.persons')} />
       <div class="seg" role="tablist" id="pz-tabs">
         <a role="tab" href="#persons" class={tab === 'list' ? 'on' : ''} aria-selected={tab === 'list'}>{t('du.tab_all')}</a>
         <a role="tab" href="#persons/dupes" class={tab === 'dupes' ? 'on' : ''} aria-selected={tab === 'dupes'} id="pz-dupes">{t('du.tab')}{dn ? <> <span class="badge warn">{dn}</span></> : null}</a></div>
-      {tab === 'dupes' ? <DupesPanel key={rev} race={race} onOpen={setOpen} onCount={setDn} /> : <>
-      <div class="toolbar"><label class="field grow"><span class="sr-only">{t('persons.search')}</span>
-        <input type="search" placeholder={t('persons.search')} value={q} onInput={e => onQ((e.target as HTMLInputElement).value)} id="p-q" /></label></div>
-      {data && <p class="muted small">{t('persons.total', { n: data.rows.length, t: data.total })}</p>}
-      {data && data.rows.length > 0 && (
-        <div class="card tablewrap"><table class="table" id="persons">
-          <thead><tr><th>{t('en.name')}</th><th>{t('en.year')}</th><th>{t('f.nation')}</th><th>{t('en.club')}</th><th>{t('f.member_no')}</th><th class="hide-s">{t('pe.perm_col')}</th><th>{t('person.history')}</th></tr></thead>
-          <tbody>{data.rows.map((p: PersonRow) => (
-            <tr key={p.id} class="click" onClick={() => setOpen(p.id)}>
-              <td><b>{p.last_name}</b> {p.first_name}{p.member && <> <Badge kind="info">{t('f.member')}</Badge></>}</td>
-              <td class="small">{p.birth_year}</td><td class="small nowrap">{p.nation && <><Flag code={p.nation} /> {p.nation}</>}</td><td class="small">{p.club}</td><td class="small">{p.member_no}</td><td class="small hide-s nowrap">{p.perm}</td><td>{p.entries || ''}</td>
-            </tr>))}</tbody>
-        </table></div>
-      )}
-      </>}
-      {open && <PersonSheet id={open} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); load(); setRev(rev + 1); }} />}
+      {tab === 'dupes' ? <DupesPanel key={rev} race={race} onOpen={setOpen} onCount={setDn} /> : <PersonList fq={sub === 'f' ? race : undefined} onOpen={setOpen} rev={rev} />}
+      {open && <PersonSheet id={open} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); setRev(rev + 1); }} />}
     </div>
   );
 }

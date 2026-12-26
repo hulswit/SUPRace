@@ -165,7 +165,7 @@ final class EntriesApi
                 'run' => function (array $a) {
                     $set = match ($a['action']) {
                         'paid' => ['paid' => 1, 'paid_at' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $a['at']) ? $a['at'] : date('Y-m-d')], 'unpaid' => ['paid' => 0, 'paid_at' => '', 'paid_how' => ''],
-                        'cancel' => ['status' => 'cancelled'], 'restore', 'ok' => ['status' => 'ok'], 'check' => ['status' => 'check'],
+                        'cancel' => ['status' => 'cancelled'], 'restore' => ['status' => 'ok'], 'ok' => ['status' => 'ok', 'check_why' => null], 'check' => ['status' => 'check'],   // 2.9.96: V pořádku = údaje ověřeny
                     };
                     $n = 0; $paidIds = [];
                     $race = Db::one('SELECT * FROM races WHERE id = ?', [$a['race_id']]);
@@ -368,6 +368,8 @@ final class EntriesApi
         $snap = fn(?string $p) => $p ? (Db::one('SELECT p.first_name, p.last_name, p.gender, p.birth_year, p.nation, p.email, p.phone, p.member_no, p.para_class, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id WHERE p.id = ?', [$p]) ?? []) : [];
         $before = $old ? $snap($old['person_id']) + ['category' => (string)Db::val('SELECT name FROM categories WHERE id = ?', [$old['category_id']]), 'events' => $oldEv]
             + array_intersect_key($old, array_flip(['bib', 'status', 'paid', 'pay_method', 'paid_how', 'vs', 'note', 'team_name', 'discount', 'currency', 'seed', 'consent_publish', 'consent_photo', 'perm_off', 'chip'])) : [];
+        // 2.9.96: nový závodník zadaný ručně (ne vybraný z databáze) – kontrola proti databázi závodníků
+        $chk = !$old && !isset($a['person_id']) ? \Sup\Domain\EntryCheck::issues(Persons::match($a['person']['first_name'], $a['person']['last_name'], $a['person']['birth_year'] ?? null), $a['person']) : [];
         $pid = Persons::save($pid, $a['person'], 'admin', $rid);
 
         if (Db::val('SELECT 1 FROM entries WHERE race_id = ? AND person_id = ? AND id IS NOT ?', [$rid, $pid, $old['id'] ?? null]))
@@ -392,6 +394,7 @@ final class EntriesApi
             'paid' => (int)$a['paid'], 'pay_method' => $a['pay_method'], 'vs' => $a['vs'] ?: null, 'note' => $a['note'] ?: null, 'team_name' => $a['team_name'], 'discount' => Fees::normDiscount($a['discount']), 'seed' => $a['seed'] ?? null,
             'consent_publish' => (int)$a['consent_publish'], 'consent_photo' => (int)$a['consent_photo'], 'perm_off' => (int)$a['perm_off'], 'updated_at' => $now];
         if ($chipSet) $row['chip'] = $chip;
+        if ($a['status'] !== 'check') $row['check_why'] = null;   // 2.9.96: ověřeno pořadatelem
         if ($a['currency'] !== '') {   // 2.9.53: měna startovného (€ jen při zapnuté druhé měně; stávající € zůstane)
             $fs = Fees::settings(json_decode((string)Db::val('SELECT settings FROM races WHERE id = ?', [$rid]), true) ?: []);
             if ($a['currency'] === 'EUR' && !Fees::eurOn($fs) && ($old['currency'] ?? '') !== 'EUR') { $m = I18n::t('fee.no_eur'); throw new ApiError('VALIDATION', $m, ['currency' => $m]); }
@@ -423,6 +426,7 @@ final class EntriesApi
         \Sup\Fed\Seeding::refresh(Db::one('SELECT * FROM races WHERE id = ?', [$rid]));
         // 2.9.6: upozornění závodníkovi (pořadatel přihlásil, změnil, odhlásil; platba přijata)
         $race = Db::one('SELECT * FROM races WHERE id = ?', [$rid]);
+        if ($chk) \Sup\Domain\EntryCheck::apply($id, $chk);
         if (!$old) Notify::entry($race, $id, 'new', 'org');
         elseif ($old['status'] !== 'cancelled' && $a['status'] === 'cancelled') Notify::entry($race, $id, 'off', 'org');
         elseif ($old['status'] === 'cancelled' && $a['status'] !== 'cancelled') Notify::entry($race, $id, 'back', 'org');

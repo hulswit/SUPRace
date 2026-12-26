@@ -6,6 +6,7 @@ import { DataCard } from './datacard';
 import { download } from './results';
 import { PageHead, Stat } from './shell';
 import { reload } from './store';
+import { TransferCard } from './transfer';
 
 /**
  * Provoz (2.8.2, jako 0.21): dlaždice, aktualizace verze (údržba se zálohou, kontrolou a automatickým koncem), umístění dat, stav serveru,
@@ -130,6 +131,7 @@ export function OpsView() {
         <p class="muted">{t('ops.import_hint')}</p>
         <div><a class="btn" href="#import">{t('ops.open')}</a></div>
       </section>
+      <TransferCard />
       <ExportCard />
       <LogCard d={d} reload={load} />
     </div>

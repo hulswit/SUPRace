@@ -11,6 +11,7 @@ use Sup\Core\I18n;
 use Sup\Core\Maintenance;
 use Sup\Ops\Backup;
 use Sup\Ops\Cron;
+use Sup\Ops\Transfer;
 use Sup\Ops\Xlsx;
 
 /**
@@ -150,6 +151,57 @@ final class OpsApi
                     Audit::log('backup.create', $b['name'], ['size' => $b['size']]);
                     return $b;
                 },
+            ],
+            // 2.9.96: přenos závodníků do jiné instalace (jako 0.21)
+            'transferState' => [
+                'auth' => 'admin',
+                'ret' => '{ files: { name: string; size: number; at: number; uploaded: boolean }[]; blocked: string }',
+                'run' => fn() => ['files' => Transfer::files(), 'blocked' => Transfer::blocked()],
+            ],
+            'transferExport' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false,
+                'ret' => '{ name: string; counts: Record<string, number> }',
+                'run' => fn() => Transfer::export(),
+            ],
+            'transferUpload' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false,
+                'args' => ['index' => ['type' => 'int', 'min' => 0, 'max' => 400], 'total' => ['type' => 'int', 'min' => 1, 'max' => 400],
+                    'data' => ['type' => 'string', 'min' => 1, 'max' => 2_100_000]],
+                'ret' => '{ done: boolean; name: string }',
+                'run' => function (array $a) {
+                    if (!is_dir(Transfer::dir())) mkdir(Transfer::dir(), 0770, true);
+                    $part = Transfer::dir() . '/prenos-upload.part';
+                    $bin = base64_decode($a['data'], true);
+                    if ($bin === false) throw new ApiError('VALIDATION');
+                    if ($a['index'] === 0) @unlink($part);
+                    elseif (!is_file($part)) throw new ApiError('VALIDATION', I18n::t('import.chunk'));
+                    file_put_contents($part, $bin, FILE_APPEND);
+                    if ($a['index'] < $a['total'] - 1) return ['done' => false, 'name' => ''];
+                    try { $name = Transfer::saveUpload($part); } catch (\Throwable $e) { @unlink($part); throw $e; }
+                    Audit::log('transfer.upload', $name, ['size' => (int)filesize(Transfer::path($name))]);
+                    return ['done' => true, 'name' => $name];
+                },
+            ],
+            'transferPreview' => [
+                'auth' => 'admin',
+                'args' => ['name' => ['type' => 'string', 'max' => 80]],
+                'ret' => '{ counts: Record<string, number>; version: string; created_at: number; blocked: string }',
+                'run' => fn(array $a) => Transfer::preview($a['name']),
+            ],
+            'transferImport' => [
+                'auth' => 'admin', 'write' => true, 'tx' => false,
+                'args' => ['name' => ['type' => 'string', 'max' => 80], 'confirm' => ['type' => 'string', 'max' => 20]],
+                'ret' => '{ counts: Record<string, number>; ranking_same: boolean }',
+                'run' => function (array $a) {
+                    if (mb_strtoupper(trim($a['confirm'])) !== 'PŘENÉST') throw new ApiError('VALIDATION', 'Pro potvrzení napište PŘENÉST.', ['confirm' => 'Napište PŘENÉST.']);
+                    return Transfer::import($a['name']);
+                },
+            ],
+            'transferDelete' => [
+                'auth' => 'admin', 'write' => true,
+                'args' => ['name' => ['type' => 'string', 'max' => 80]],
+                'ret' => 'null',
+                'run' => function (array $a) { Transfer::delete($a['name']); return null; },
             ],
             'backupDelete' => [
                 'auth' => 'admin', 'write' => true, 'maint' => true,

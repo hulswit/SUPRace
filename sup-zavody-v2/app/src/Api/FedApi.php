@@ -10,6 +10,7 @@ use Sup\Core\Db;
 use Sup\Core\I18n;
 use Sup\Core\Ulid;
 use Sup\Domain\Races;
+use Sup\Domain\Clubs;
 use Sup\Fed\Calendar;
 use Sup\Fed\ExtImport;
 use Sup\Fed\FieldQuality;
@@ -359,6 +360,35 @@ final class FedApi
                     $pts = fn(int $place, int $value) => $row && $row[0] > 0 ? (int)round(($row[$place - 1] ?? 0) / $row[0] * $value) : 0;
                     return $p + ['sample' => array_map(fn($v) => ['value' => $v, 'pts' => array_map(fn($pl) => $pts($pl, $v), [1, 2, 3, 4, 5, 10, 20])], [2000, 500])];
                 },
+            ],
+            // 2.9.96: bodovací systém do Excelu (Místo, Body) – jde rovnou nahrát zpět; šablona pro nový systém
+            'pointSystemExport' => [
+                'auth' => 'admin',
+                'args' => ['id' => 'ulid', 'format' => ['type' => 'enum', 'values' => ['xlsx', 'csv'], 'opt' => true, 'def' => 'xlsx']],
+                'ret' => '{ name: string; data: string }',
+                'run' => function (array $a) {
+                    $s = PointSystems::find($a['id']);
+                    $v = PointSystems::view($s, PointSystems::usage());
+                    $rows = [['Místo', 'Body']];
+                    foreach ($v['row'] as $i => $pts) $rows[] = [$i + 1, $pts];
+                    $slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', Clubs::norm((string)$s['name'])), '-') ?: 'bodovani';
+                    Audit::log('points.export', $a['id'], ['name' => $s['name']]);
+                    return $a['format'] === 'csv' ? ['name' => "bodovani-$slug.csv", 'data' => base64_encode(Xlsx::csv($rows))]
+                        : ['name' => "bodovani-$slug.xlsx", 'data' => base64_encode(Xlsx::build(['Body' => $rows, 'Popis' => [['Název', $s['name']], ['Popis', (string)($s['descr'] ?? '')],
+                            ['Za posledním místem', ($s['tail'] ?? 'zero') === 'last' ? 'body posledního místa' : '0 bodů'], ['Míst', count($v['row'])]]]))];
+                },
+            ],
+            'pointSystemTemplate' => [
+                'auth' => 'admin',
+                'ret' => '{ name: string; data: string }',
+                'run' => fn() => ['name' => 'bodovaci-system-sablona.xlsx', 'data' => base64_encode(Xlsx::build([
+                    'Body' => [['Místo', 'Body'], [1, 100], [2, 80], [3, 65], [4, 55], [5, 50], [6, 45], [7, 40], [8, 36], [9, 32], [10, 29]],
+                    'Návod' => [['Jak vyplnit bodovací systém'], [],
+                        ['Místo', 'Pořadí 1, 2, 3… bez mezer (nepovinné – bez sloupce se bere pořadí řádků).'],
+                        ['Body', 'Body nebo procenta za místo (stačí poměr – přepočítají se na body vítěze závodu). Hodnoty od 1. místa nesmí stoupat.'],
+                        ['Nahrání', 'Federace → Bodování → Nový bodovací systém (nebo Upravit) → Nahrát soubor .xlsx / .csv, nebo buňky Místo a Body vložte z Excelu.'],
+                        ['Za posledním místem', 'V aplikaci zvolíte, zda místa za koncem řady dostanou 0 bodů, nebo body posledního místa.']],
+                ]))],
             ],
             'pointSystemSave' => [
                 'auth' => 'admin', 'write' => true,

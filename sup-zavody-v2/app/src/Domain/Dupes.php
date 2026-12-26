@@ -49,7 +49,7 @@ final class Dupes
         return ($min >= 4 && $d <= 1) || ($min >= 8 && $d <= 2);
     }
 
-    private static function memberKey(?string $v): string
+    public static function memberKey(?string $v): string
     {
         $k = (string)preg_replace('/[\s.\-\/]+/', '', strtoupper((string)$v));
         return preg_match('/^0*$/', $k) ? '' : $k;

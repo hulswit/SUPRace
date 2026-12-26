@@ -10,7 +10,7 @@ import { PageHead, Stat } from './shell';
 import { MessageSheet } from './message';
 import { Icon } from './icons';
 import { EntryStatus, openEntry } from './kit';
-import { BulkSheet, ByNumbersSheet, EditSheet, RankingSheet } from './entrytools';
+import { BulkSheet, ByNumbersSheet, EditSheet, RankingSheet, undoBulkEdit } from './entrytools';
 import { PaySheet, printPayments, printReceipts } from './payments';
 import { status } from './store';
 import { StartListSheet } from './startlist';
@@ -27,6 +27,7 @@ addTexts({ 'pk.label': 'Najít v databázi závodníků', 'pk.ph': 'jméno, roč
   { 'pk.label': 'Find in the competitor database', 'pk.ph': 'name, year, club or member number', 'pk.hint': 'From 2 characters. Arrows and Enter pick, Esc closes. Anyone not in the database, enter below as new.',
   'pk.none': 'Nobody like that in the database.', 'pk.new': '＋ Enter a new competitor', 'pk.new2': '＋ None of them – enter a new competitor', 'pk.in': 'already entered #{n}', 'pk.in_t': 'Open their entry',
   'pk.member': 'member', 'pk.last': 'last {r}', 'pk.picked': 'from the competitor database – details filled in. Name, year and gender are corrected by an administrator in Competitors.', 'pk.undo': 'Cancel selection' });
+addTexts({ 'chk.ok': 'Údaje jsou správně', 'chk.ok_done': 'Údaje ověřeny – přihláška je v pořádku.' }, { 'chk.ok': 'Details are correct', 'chk.ok_done': 'Details verified – the entry is OK.' });
 addTexts({ 'rg.nopres': 'neprezentováno', 'rg.notready': 'nepřipraveno ke startu', 'rg.pres_n': 'Prezentováno: {n}.', 'rg.unpres_n': 'Prezentace zrušena: {n}.', 'rg.gdpr': 'Podpisový arch GDPR' },
   { 'rg.nopres': 'not checked in', 'rg.notready': 'not ready to start', 'rg.pres_n': 'Checked in: {n}.', 'rg.unpres_n': 'Check-in cancelled: {n}.', 'rg.gdpr': 'GDPR signature sheet' });
 addTexts({ 'en.bibs_perm': 'Přidělit stálá čísla', 'en.bibs_perm_hint': 'Majitelům stálých čísel jejich stálé číslo; ostatní zůstanou bez čísla (čísla se přidělí v registraci).', 'en.bibs_all': 'Přidělit čísla všem' },
@@ -129,6 +130,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
   const [tool, setTool] = useState<'' | 'bulk' | 'rank' | 'edit' | 'nums'>('');
   const [sl, setSl] = useState(false);
   const [gd, setGd] = useState(false);   // 2.9.89: podpisový arch GDPR (jako 0.21)
+  const [undo, setUndo] = useState<Ret<'entriesEditUndoState'>>(null);   // 2.9.96: vrátit hromadnou úpravu (do hodiny)
+  useEffect(() => { if (!race.fed_view) call('entriesEditUndoState', { race_id: race.id }).then(setUndo).catch(() => {}); }, [race.id, rows]);
   useEffect(() => { call('clubsList').then(setClubs).catch(() => {}); }, []);
   const year = raceYear(race);
   const cats = useMemo(() => Object.fromEntries(race.categories.map(c => [c.id, c])), [race]);
@@ -349,6 +352,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
             <span class="grow" /><Button size="small" variant="link" onClick={() => setSel(new Set())}>{t('cancel')}</Button>
           </div>
         )}
+        {undo && !ro && undo.until * 1000 > Date.now() && <div class="banner row" id="en-undo"><span class="grow small">{t('et.undo_bar', { n: undo.count, t: hhmm(undo.at), u: hhmm(undo.until) })}</span>
+          <Button size="small" onClick={() => undoBulkEdit(race.id, reload)} id="en-undo-go">{t('et.undo_btn')}</Button></div>}
         {rows && list.length > 0 && <p class="muted small kbdhint" id="en-keys">{t('rg.keys')}</p>}
         {rows && <p class="muted small" id="en-count">{t('en.count', { n: list.length })}{!ro && <> · {t('en.sum', { s: sum, u: unpaid })}</>}</p>}
         {rows && !list.length && <p class="muted">{t('en.none')}</p>}
@@ -388,7 +393,7 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
                         <td class="num mono hide-s hide-det">{e.person.birth_year}</td>
                         <td><DiscChips codes={e.events} /></td>
                         <td class="small hide-s hide-det nowrap"><><Flag code={natOf(e.person.nation)} /> <span class={e.person.nation ? '' : 'muted'}>{natOf(e.person.nation)}</span></></td>
-                        <td class="nowrap"><EntryStatus status={e.status} />
+                        <td class="nowrap" title={e.status === 'check' && e.check_why ? e.check_why : undefined}><EntryStatus status={e.status} />
                           {!e.consent_publish && <span class="muted small" title={t('rg.nocons')}> ⊘</span>}
                           {e.present_at ? <span class="presok" title={t('pz.c_present')} data-pres> ✓P</span> : null}
                           {(e.ready_miss ?? []).length ? <span class="notready" title={t('pz.notready', { m: missText(e.ready_miss) })} data-notready> ⚠</span> : null}</td>
@@ -414,6 +419,8 @@ export function EntriesTab({ race, rows, reload, patch }: { race: Race; rows: En
     </div>
   );
 }
+
+const hhmm = (s: number) => new Date(s * 1000).toLocaleTimeString(lang.value === 'en' ? 'en-GB' : 'cs-CZ', { hour: '2-digit', minute: '2-digit' });
 
 /** 2.9.66: široké okno – klepnutí na řádek otevře detail vpravo (jako 0.21), jinak rovnou kartu přihlášky. */
 const wide = () => window.matchMedia('(min-width: 1100px)').matches;
@@ -450,6 +457,8 @@ function EntryDetail({ race, e, rows, ro, onEdit, onClose, reload }: { race: Rac
         <Badge>{src ? src[lang.value === 'en' ? 1 : 0] : e.source}</Badge>
         {p.member && <Badge kind="good">{t('ed.member')}{p.member_no ? ' ' + p.member_no : ''}</Badge>}</div>
       {e.bib_warn && <div class="banner warn small">⚠ {e.bib_warn}</div>}
+      {e.status === 'check' && e.check_why && <div class="banner warn small stack" id="ed-chk" style={{ gap: '6px' }}><span>⚠ {e.check_why}</span>
+        {!ro && <div><Button size="small" busy={busy} id="ed-chk-ok" onClick={() => run(() => call('entriesBulk', { race_id: race.id, ids: [e.id], action: 'ok' }), t('chk.ok_done'))}>✓ {t('chk.ok')}</Button></div>}</div>}
       <div class="det-kv">
         {row(t('en.year'), p.birth_year ? <>{p.birth_year} <span class="muted">({t('ed.age', { n: year - p.birth_year })})</span></> : '')}
         {row(t('en.events'), <DiscChips codes={e.events} />)}
@@ -710,6 +719,8 @@ export function EntrySheet({ race, entry, clubs, onClose, onSaved }: { race: Rac
           </div>}
           <small class="muted">{t('pk.hint')}</small>
         </div>}
+        {entry?.status === 'check' && entry.check_why && <div class="banner warn row" id="en-chk"><span class="grow">⚠ {entry.check_why}</span>
+          {e.status === 'check' && <Button size="small" onClick={() => setE({ ...e, status: 'ok' })} id="en-chk-ok">✓ {t('chk.ok')}</Button>}</div>}
         {linked && <div class="banner good row" id="pk-picked"><span class="grow">✓ <b>{f.first_name} {f.last_name}</b>{f.birth_year ? ` (${f.birth_year})` : ''} {t('pk.picked')}</span>
           <Button size="small" onClick={unpick} id="pk-undo">{t('pk.undo')}</Button></div>}
         <div class="grid3">

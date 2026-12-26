@@ -34,7 +34,7 @@ addTexts({
   'et.e_cat': 'Kategorie', 'et.e_nat': 'Stát', 'et.e_nat_ph': 'CZE, SVK…', 'et.e_ev': 'Disciplíny', 'et.e_add': 'přidat', 'et.e_remove': 'odebrat', 'et.e_set': 'nastavit přesně',
   'et.e_pub': 'Souhlas se zveřejněním jména', 'et.e_photo': 'Souhlas se zveřejněním fotky', 'et.yes': 'udělen', 'et.no': 'neudělen', 'et.e_pay': 'Způsob platby', 'et.p_def': 'výchozí', 'et.p_on': 'online (převodem)', 'et.p_cash': 'hotově na místě',
   'et.e_disc': 'Sleva', 'et.e_disc_ph': '100 · 20 % · osvobozen; prázdné = bez slevy', 'et.e_status': 'Stav přihlášky', 'et.e_note': 'Připojit poznámku', 'et.e_note_ph': 'text se připojí k poznámce s datem',
-  'et.e_pv': 'Zobrazit náhled', 'et.e_save': 'Uložit změny ({n})', 'et.st_change': 'Změna', 'et.st_cant': 'Nelze', 'et.e_what': 'Co se změní', 'et.e_done': 'Upraveno: {n}',
+  'et.e_pv': 'Zobrazit náhled', 'et.e_save': 'Uložit změny ({n})', 'et.st_change': 'Změna', 'et.st_cant': 'Nelze', 'et.e_what': 'Co se změní', 'et.e_done': 'Upraveno: {n}', 'et.undo': 'Vrátit', 'et.undo_bar': 'Poslední hromadnou úpravu ({n} přihlášek, {t}) můžete vrátit do {u}.', 'et.undo_btn': '↶ Vrátit hromadnou úpravu',
   'et.no_h': 'Čísla (oddělte čárkou nebo mezerou, rozsah pomlčkou)', 'et.no_ph': '12, 15, 30–38', 'et.no_hint': 'Hledá se v právě zobrazeném seznamu. Stejné číslo může mít víc sad – zúžíte to filtrem kategorie.',
   'et.no_bad': 'Nerozumím: {x}', 'et.no_empty': 'Zadejte čísla.', 'et.no_found': 'Vybráno: {n}{m}', 'et.no_miss': ' · nenalezena čísla: {x}', 'et.pick': 'Vybrat', 'et.no_racers': 'Zatím nejsou žádní závodníci.',
 }, {
@@ -60,7 +60,7 @@ addTexts({
   'et.e_cat': 'Category', 'et.e_nat': 'Country', 'et.e_nat_ph': 'CZE, SVK…', 'et.e_ev': 'Events', 'et.e_add': 'add', 'et.e_remove': 'remove', 'et.e_set': 'set exactly',
   'et.e_pub': 'Consent to publish name', 'et.e_photo': 'Consent to publish photos', 'et.yes': 'given', 'et.no': 'not given', 'et.e_pay': 'Payment method', 'et.p_def': 'default', 'et.p_on': 'online (transfer)', 'et.p_cash': 'cash on site',
   'et.e_disc': 'Discount', 'et.e_disc_ph': '100 · 20 % · exempt; empty = none', 'et.e_status': 'Entry state', 'et.e_note': 'Append note', 'et.e_note_ph': 'text is appended with the date',
-  'et.e_pv': 'Preview', 'et.e_save': 'Save changes ({n})', 'et.st_change': 'Change', 'et.st_cant': 'Not possible', 'et.e_what': 'What changes', 'et.e_done': 'Updated: {n}',
+  'et.e_pv': 'Preview', 'et.e_save': 'Save changes ({n})', 'et.st_change': 'Change', 'et.st_cant': 'Not possible', 'et.e_what': 'What changes', 'et.e_done': 'Updated: {n}', 'et.undo': 'Undo', 'et.undo_bar': 'The last bulk edit ({n} entries, {t}) can be undone until {u}.', 'et.undo_btn': '↶ Undo bulk edit',
   'et.no_h': 'Numbers (comma or space separated, ranges with a dash)', 'et.no_ph': '12, 15, 30–38', 'et.no_hint': 'Searches the list shown. The same number may exist in several sets – narrow by category.',
   'et.no_bad': 'Not understood: {x}', 'et.no_empty': 'Enter numbers.', 'et.no_found': 'Selected: {n}{m}', 'et.no_miss': ' · not found: {x}', 'et.pick': 'Select', 'et.no_racers': 'No competitors yet.',
 });
@@ -290,6 +290,12 @@ function FileSheet({ race, onBack, onClose, reload }: { race: Race; onBack: () =
 
 /* ---------- hromadná úprava ---------- */
 type EditRes = Ret<'entriesEdit'>;
+/** 2.9.96: vrácení poslední hromadné úpravy (do hodiny). */
+export async function undoBulkEdit(raceId: string, reload: () => void) {
+  try { const r = await call('entriesEditUndo', { race_id: raceId }); toast(r.message); } catch (e) { toastErr(e); }
+  reload();
+}
+
 export function EditSheet({ race, ids, clubs, onClose, reload }: { race: Race; ids: string[]; clubs: string[]; onClose: () => void; reload: () => void }) {
   const [on, setOn] = useState<Record<string, boolean>>({});
   const [v, setV] = useState({ club: '', code: 'Open', nation: '', ev_mode: 'add', ev_list: [] as string[], pub: '1', photo: '1', pay_method: '', discount: '', currency: 'CZK', status: 'ok', note: '' });
@@ -315,7 +321,7 @@ export function EditSheet({ race, ids, clubs, onClose, reload }: { race: Race; i
     setBusy(true); setErr('');
     try {
       const r = await call('entriesEdit', args(preview));
-      if (preview) setRes(r); else { toast(t('et.e_done', { n: r.counts.change ?? 0 })); reload(); onClose(); }
+      if (preview) setRes(r); else { toast(t('et.e_done', { n: r.counts.change ?? 0 }), { action: { label: t('et.undo'), run: () => undoBulkEdit(race.id, reload) } }); reload(); onClose(); }
     } catch (er) { setErr(er instanceof Error ? er.message : String(er)); } finally { setBusy(false); }
   };
   const row = (k: string, label: string, ctl: preact.ComponentChildren) =>

@@ -199,10 +199,12 @@ final class ClubEntries
         }
         $done = [];
         foreach ($plan as [$p, $cat, $evIds, $cur, $label]) {
+            $chk = !$p['id'] ? EntryCheck::issues(null, $p['new']) : [];   // 2.9.96: nový závodník – kontrola proti databázi závodníků
             $pid = $p['id'] ?? Persons::save(null, $p['new'] + ['nation' => \Sup\Fed\People::nat(), 'club' => $k['club']], 'club', $race['id']);
             if (!$p['id']) Db::exec('UPDATE persons SET club_id = ? WHERE id = ?', [$k['club_id'], $pid]);
             $id = EntryToolsApi::enter($race, $pid, $cat, $evIds, ['pay_method' => $pay, 'vs' => $vs ?: null, 'via' => $k['via'], 'currency' => $currency], $cur, $consent, 'club');
             if ($cur) Db::exec("UPDATE entries SET source = 'club' WHERE id = ?", [$id]);
+            if ($chk) { EntryCheck::apply($id, $chk); EntryCheck::reset(); }
             $done[] = ['id' => $id, 'name' => $label];
             // 2.9.6: závodník s účtem dostane upozornění (zvoneček, push), bez účtu e-mail jako dosud
             if (Notify::accountOf($pid)) Notify::entry($race, $id, $cur ? 'back' : 'new', 'club:' . $k['club']);

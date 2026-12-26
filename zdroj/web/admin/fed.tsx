@@ -38,7 +38,7 @@ addTexts({
   'fd.r_on': 'V rankingu', 'fd.r_value': 'Hodnota', 'fd.r_from_series': 'Hodnota podle seriálu', 'fd.r_own': 'vlastní', 'fd.r_add_series': 'Zařadit celý seriál', 'fd.r_rm_series': 'Vyřadit seriál',
   'fd.r_requests': 'Žádosti závodníků (převzaté z 0.21; formulář přijde s účty závodníků)', 'fd.r_base': 'počáteční ranking {n}', 'fd.r_struck': 'nezapočteno',
   'fd.r_fq': 'Body vítěze podle kvality startovního pole (závody rankingu bez seriálu)', 'fd.saved': 'Uloženo.', 'fd.save': 'Uložit', 'fd.cancel': 'Zrušit',
-  'fd.p_new': '+ Nový systém', 'fd.p_default': '★ výchozí', 'fd.p_make_default': 'Nastavit jako výchozí', 'fd.p_dup': 'Duplikovat', 'fd.p_locked': 'zamčený', 'fd.p_used': 'Používá: {s}',
+  'fd.p_new': '+ Nový systém', 'fd.p_tpl': 'Šablona .xlsx', 'fd.p_default': '★ výchozí', 'fd.p_make_default': 'Nastavit jako výchozí', 'fd.p_dup': 'Duplikovat', 'fd.p_locked': 'zamčený', 'fd.p_used': 'Používá: {s}',
   'fd.p_unused': 'Nepoužívá ho žádný seriál.', 'fd.p_row': 'Řada bodů (body nebo procenta; vložte čísla nebo buňky Místo / Body z Excelu)', 'fd.p_file': 'nebo nahrajte .xlsx / .csv',
   'fd.p_tail': 'Za koncem řady', 'fd.p_tail.zero': '0 bodů', 'fd.p_tail.last': 'body posledního místa', 'fd.p_check': 'Zkontrolovat', 'fd.p_sample': 'Náhled: vítěz {v} →', 'fd.p_descr': 'Popis',
   'fd.p_builtin': 'Vestavěná tabulka ČFSAS (jiná hodnota závodu poměrem z řádku {r}).', 'fd.p_places': '{n} míst',
@@ -78,7 +78,7 @@ addTexts({
   'fd.r_on': 'In ranking', 'fd.r_value': 'Value', 'fd.r_from_series': 'Value from series', 'fd.r_own': 'own', 'fd.r_add_series': 'Include whole series', 'fd.r_rm_series': 'Exclude series',
   'fd.r_requests': 'Competitor requests (from 0.21; the form comes with competitor accounts)', 'fd.r_base': 'initial ranking {n}', 'fd.r_struck': 'not counted',
   'fd.r_fq': 'Winner points by field quality (ranking races without a series)', 'fd.saved': 'Saved.', 'fd.save': 'Save', 'fd.cancel': 'Cancel',
-  'fd.p_new': '+ New system', 'fd.p_default': '★ default', 'fd.p_make_default': 'Make default', 'fd.p_dup': 'Duplicate', 'fd.p_locked': 'locked', 'fd.p_used': 'Used by: {s}',
+  'fd.p_new': '+ New system', 'fd.p_tpl': 'Template .xlsx', 'fd.p_default': '★ default', 'fd.p_make_default': 'Make default', 'fd.p_dup': 'Duplicate', 'fd.p_locked': 'locked', 'fd.p_used': 'Used by: {s}',
   'fd.p_unused': 'Not used by any series.', 'fd.p_row': 'Points row (points or percent; paste numbers or Place / Points cells from Excel)', 'fd.p_file': 'or upload .xlsx / .csv',
   'fd.p_tail': 'Beyond the row', 'fd.p_tail.zero': '0 points', 'fd.p_tail.last': 'points of the last place', 'fd.p_check': 'Check', 'fd.p_sample': 'Preview: winner {v} →', 'fd.p_descr': 'Description',
   'fd.p_builtin': 'Built-in ČFSAS table (other race values pro rata from row {r}).', 'fd.p_places': '{n} places',
@@ -558,6 +558,12 @@ function RankSettings({ d, onClose, onSaved }: { d: RS; onClose: () => void; onS
 /* ---------------- bodovací systémy ---------------- */
 type PS = Ret<'pointSystems'>['systems'][number];
 
+/** 2.9.96: bodovací systém do Excelu (Místo, Body) / šablona nového systému. */
+async function dlPoints(id?: string) {
+  try { const x = id ? await call('pointSystemExport', { id }) : await call('pointSystemTemplate'); download(x.name, x.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
+  catch (e) { toastErr(e); }
+}
+
 function PointsView() {
   const [d, setD] = useState<Ret<'pointSystems'> | null>(null);
   const [edit, setEdit] = useState<PS | 'new' | null>(null);
@@ -567,12 +573,13 @@ function PointsView() {
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); toast(t('fd.saved')); load(); } catch (e) { toastErr(e); } };
   return (
     <div class="stack" id="fed-points">
-      <div class="row"><span class="grow" /><Button variant="primary" onClick={() => setEdit('new')}>{t('fd.p_new')}</Button></div>
+      <div class="row"><span class="grow" /><Button onClick={() => dlPoints()} id="ps-tpl">⬇ {t('fd.p_tpl')}</Button><Button variant="primary" onClick={() => setEdit('new')}>{t('fd.p_new')}</Button></div>
       {d.systems.map(s => (
         <section class="card stack">
           <div class="row"><h3 class="grow" style={{ margin: 0 }}>{s.name} {s.default && <Badge kind="info">{t('fd.p_default')}</Badge>} {s.locked && <Badge>{t('fd.p_locked')}</Badge>}</h3>
             {!s.default && <Button size="small" onClick={() => act(() => call('pointSystemDefault', { id: s.id }))}>{t('fd.p_make_default')}</Button>}
             <Button size="small" onClick={() => setEdit(s)}>{t('fd.edit')}</Button>
+            <Button size="small" onClick={() => dlPoints(s.id)} data-ps-xlsx={s.name}>⬇ Excel</Button>
             <Button size="small" onClick={() => act(() => call('pointSystemDuplicate', { id: s.id }))}>{t('fd.p_dup')}</Button>
             {!s.default && !s.series.length && <Button size="small" variant="danger" onClick={() => act(() => call('pointSystemDelete', { id: s.id }))}>{t('fd.delete')}</Button>}</div>
           {s.descr && <p class="small" style={{ margin: 0 }}>{s.descr}</p>}
@@ -611,6 +618,7 @@ function PointSheet({ item, onClose, onSaved }: { item: PS | null; onClose: () =
         {!locked && <>
           <TextArea label={t('fd.p_row')} name="row" value={f.text} onInput={v => setF({ ...f, text: v })} rows={5} />
           <div class="row"><label class="small">{t('fd.p_file')} <input type="file" accept=".xlsx,.csv,.txt" onChange={e => { const fl = (e.target as HTMLInputElement).files?.[0]; if (fl) parse(fl); }} /></label>
+            <Button size="small" variant="link" onClick={() => dlPoints()}>{t('fd.p_tpl')}</Button>
             <Button size="small" onClick={() => parse()}>{t('fd.p_check')}</Button></div>
           <Select label={t('fd.p_tail')} name="tail" value={f.tail} onInput={v => setF({ ...f, tail: v })} options={[['zero', t('fd.p_tail.zero')], ['last', t('fd.p_tail.last')]]} />
         </>}

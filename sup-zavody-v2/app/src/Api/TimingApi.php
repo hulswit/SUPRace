@@ -128,6 +128,32 @@ final class TimingApi
                     return null;
                 },
             ],
+            // 2.9.96: změna označení a platnosti PINu (PIN správy jen u PINů časomíry a ne déle, než platí sám)
+            'pinUpdate' => [
+                'auth' => 'race', 'write' => true,
+                'args' => ['race_id' => 'ulid', 'id' => 'ulid', 'label' => ['type' => 'string', 'min' => 1, 'max' => 80], 'valid_from' => ['type' => 'int', 'min' => 0], 'valid_to' => ['type' => 'int', 'min' => 0]],
+                'ret' => 'null',
+                'run' => function (array $a) {
+                    $s = Auth::session();
+                    $p = Db::one('SELECT * FROM pins WHERE id = ? AND race_id = ?', [$a['id'], $a['race_id']]) ?? throw new ApiError('NOT_FOUND');
+                    if (($s['kind'] ?? '') === 'pin') {
+                        if ($p['kind'] !== 'timing' || $s['pin_id'] === $a['id']) throw ApiError::of('FORBIDDEN', 'pin.only_timing');
+                        $own = (int)Db::val('SELECT valid_to FROM pins WHERE id = ?', [$s['pin_id']]);
+                        if ($a['valid_to'] > $own) $a['valid_to'] = $own;
+                    }
+                    if ($a['valid_to'] <= $a['valid_from']) throw ApiError::of('VALIDATION', 'pin.range');
+                    $label = trim($a['label']);
+                    Db::update('pins', ['label' => $label, 'valid_from' => $a['valid_from'], 'valid_to' => $a['valid_to']], 'id = ?', [$a['id']]);
+                    // přihlášená zařízení: relace platí do nového konce platnosti
+                    Db::exec("UPDATE sessions SET expires_at = ? WHERE kind = 'pin' AND pin_id = ?", [$a['valid_to'], $a['id']]);
+                    $ch = [];
+                    if ($label !== (string)$p['label']) $ch['label'] = [$p['label'], $label];
+                    if ((int)$p['valid_from'] !== $a['valid_from']) $ch['valid_from'] = [date('j. n. Y H:i', (int)$p['valid_from']), date('j. n. Y H:i', $a['valid_from'])];
+                    if ((int)$p['valid_to'] !== $a['valid_to']) $ch['valid_to'] = [date('j. n. Y H:i', (int)$p['valid_to']), date('j. n. Y H:i', $a['valid_to'])];
+                    if ($ch) Audit::log('pin.save', $a['id'], ['changes' => $ch], $a['race_id']);
+                    return null;
+                },
+            ],
             'ldWavesSave' => [
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'event_id' => 'ulid', 'waves' => ['type' => 'array', 'of' => ['type' => 'object', 'props' => ['category_id' => 'ulid', 'wave' => ['type' => 'int', 'min' => 1, 'max' => 99]]], 'max' => 40]],

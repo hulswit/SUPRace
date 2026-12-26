@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.96 ✅ Dorovnání s 0.21: kontrola přihlášek proti databázi, filtry závodníků, vrátit hromadnou úpravu, pozvánka e-mailem, úprava PINu, bodování do Excelu, přenos závodníků
 - 2.9.95 ✅ PIN Registrace (dřív Prezentace) – celá záložka Registrace
 - 2.9.94 ✅ Sprint a Technical: výchozí záložka Rozjížďky; zrušena záložka Prezentace v Registraci
 - 2.9.93 ✅ Položka menu Videa (dřív Videa z cíle) vždy viditelná
@@ -142,6 +143,17 @@ Přehled verzí:
 
 
 
+
+## 2.9.96 (26. 12. 2026) – dorovnání s 0.21
+
+- Registr členů se nepřidává (rozhodnutí 26. 12.). Místo něj **kontrola přihlášek proti databázi závodníků** – `Domain\EntryCheck`: členské číslo jiné osoby, jiné členské číslo / pohlaví napojené osoby, nový závodník s prohozeným jménem nebo stejným jménem a ročníkem ±1 / bez ročníku → `status = check`, `entries.check_why` (ORG_ONLY). Online přihláška (ne z účtu), ručně zadaný nový závodník, hromadná ze souboru, trenér / odkaz klubu. V pořádku (hromadně i v kartě) důvod smaže. Podobná jména záměrně ne (kontrola vyřadí z nasazení).
+- **Závodníci – rozšířené filtry** jako 0.21.8: `Domain\PersonFilter`, `personsList` (member, f, sort), `personsFilterOptions`; `web/admin/personlist.tsx` (panel, štítky, adresa `#persons/f/<filtry>`, řazení).
+- **Vrátit hromadnou úpravu** (poslední, do hodiny): snímek v `settings` `bulk_undo:<závod>`, `entriesEditUndoState`, `entriesEditUndo`; změněné mezitím se přeskočí.
+- **Pozvánka uživatele e-mailem**: `userInvite` (nový i stávající uživatel, odkaz `administrace#pozvanka/<token>` 7 dní, v `user_tokens` jen sha256), `inviteCheck`, `inviteAccept` (heslo, přihlášení); bez SMTP se odkaz ukáže správci.
+- **Úprava PINu** (`pinUpdate`): označení a platnost, relace PINu do nového konce; PIN správy jen PINy časomíry a ne déle než sám.
+- **Bodovací systém do Excelu** (`pointSystemExport` xlsx / csv – Místo, Body; jde nahrát zpět) a **šablona** (`pointSystemTemplate`).
+- **Přenos závodníků do jiné instalace** (`Ops\Transfer`, formát sup2-prenos-1; `transferState/Export/Upload/Preview/Import/Delete`; stažení přes zaloha.php; import jen do prázdné instalace, potvrzení PŘENÉST, záloha, porovnání rankingu). Závody v rankingu se převedou na skryté závody mimo aplikaci s pevnou hodnotou.
+- Migrace 021 (`entries.check_why`, `user_tokens`).
 
 ## 2.9.95 (26. 12. 2026) – PIN Registrace
 

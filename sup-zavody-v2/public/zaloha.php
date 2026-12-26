@@ -15,7 +15,7 @@ if (!Config::installed()) { http_response_code(503); exit; }
 $s = Auth::session();
 if (!$s || $s['kind'] !== 'user' || !Auth::isAdmin()) { http_response_code(403); header('Content-Type: text/plain; charset=utf-8'); exit("Zálohy smí stahovat jen správce.\n"); }
 $name = (string)($_GET['f'] ?? '');
-try { $path = Backup::path($name); }
+try { $path = str_starts_with($name, 'prenos-') ? \Sup\Ops\Transfer::path($name) : Backup::path($name); }   // 2.9.96: i soubor přenosu závodníků
 catch (Throwable) { http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); exit("Záloha nebyla nalezena.\n"); }
 Audit::log('backup.download', $name);
 header('Content-Type: application/octet-stream');

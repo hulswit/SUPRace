@@ -213,6 +213,8 @@ final class RegApi
 
         $now = time();
         $pid = $own ?? Persons::match($in['first_name'], $in['last_name'], $in['birth_year']);
+        // 2.9.96: kontrola proti databázi závodníků (jméno, ročník, členské číslo) – ne u přihlášky z vlastního účtu
+        $chk = $own ? [] : \Sup\Domain\EntryCheck::issues($pid, $in);
         $noteAdd = [];
         if ($own) {
             // vlastní účet: telefon, stát, třída para a klub (jen nečlen – klub člena vede registr) se přepíšou
@@ -262,6 +264,8 @@ final class RegApi
         }
         Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$id]);
         foreach ($evIds as $ev) Db::insert('entry_events', ['entry_id' => $id, 'event_id' => $ev]);
+        if ($chk) \Sup\Domain\EntryCheck::apply($id, $chk);
+        elseif (($old['status'] ?? '') === 'check') Db::update('entries', ['status' => 'check'], 'id = ?', [$id]);   // kontrolu pořadatele web nezruší
         \Sup\Domain\Bibs::fillPerm($race['id'], $id);   // 2.9.87: majitel stálého čísla ho dostane hned
         $policy = 'race:' . $race['slug'] . ':' . substr(hash('sha256', (string)($s['privacy_text'] ?? '')), 0, 12);
         foreach (['gdpr' => true, 'public' => $in['consent_publish'], 'photo' => $in['consent_photo']] as $kind => $v)

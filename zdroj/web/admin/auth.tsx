@@ -4,6 +4,12 @@ import { lang, t } from '../shared/i18n';
 import { Button, Field, fieldErrors, Select, toastErr } from '../shared/ui';
 import { LangSwitch, reload } from './store';
 import { LocalInstall } from './offline';
+import { addTexts } from '../shared/i18n';
+
+addTexts({ 'inv.title': 'Nastavení hesla', 'inv.lead': 'Dobrý den, {n}, nastavte si heslo do administrace (aspoň 10 znaků).', 'inv.again': 'Heslo znovu', 'inv.go': 'Nastavit heslo a přihlásit',
+  'inv.mismatch': 'Hesla se neshodují.', 'inv.to_login': 'Na přihlášení' },
+  { 'inv.title': 'Set your password', 'inv.lead': 'Hello {n}, set your administration password (at least 10 characters).', 'inv.again': 'Password again', 'inv.go': 'Set password and sign in',
+  'inv.mismatch': 'The passwords do not match.', 'inv.to_login': 'To sign in' });
 
 export function InstallView() {
   const [f, setF] = useState({ org_name: '', name: '', email: '', password: '' });
@@ -93,6 +99,38 @@ function PinLogin({ seg }: { seg: preact.ComponentChildren }) {
           <Field label="PIN" name="pin" type="password" inputMode="numeric" value={pin} onInput={setPin} required autoComplete="off" />
           {err && <div class="banner bad" role="alert">{err}</div>}
           <Button type="submit" variant="primary" busy={busy} disabled={!slug || pin.trim().length < 4}>{t('login.go')}</Button></>}
+      </form>
+    </div>
+  );
+}
+
+/** 2.9.96: pozvánka e-mailem – nastavení hesla z odkazu (#pozvanka/<token>) a přihlášení. */
+export function InviteView({ token }: { token: string }) {
+  const [who, setWho] = useState<{ email: string; name: string } | null>(null);
+  const [bad, setBad] = useState('');
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { call('inviteCheck', { token }).then(setWho).catch(e => setBad(e instanceof Error ? e.message : String(e))); }, [token]);
+  const submit = async (e: Event) => {
+    e.preventDefault(); setErrs({});
+    if (pw !== pw2) { setErrs({ password2: t('inv.mismatch') }); return; }
+    setBusy(true);
+    try { await call('inviteAccept', { token, password: pw }); location.replace('#'); await reload(); }
+    catch (er) { setErrs(fieldErrors(er)); toastErr(er); } finally { setBusy(false); }
+  };
+  return (
+    <div class="center">
+      <form class="card stack authcard" onSubmit={submit} id="invite">
+        <div class="row"><h1 class="grow">{t('inv.title')}</h1><LangSwitch /></div>
+        {bad ? <><div class="banner bad" role="alert">{bad}</div><Button onClick={() => { location.replace('#'); location.reload(); }}>{t('inv.to_login')}</Button></>
+          : who && <>
+            <p>{t('inv.lead', { n: who.name })}<br /><span class="muted small">{t('f.email')}: <b>{who.email}</b></span></p>
+            <Field label={t('f.password')} name="password" type="password" value={pw} onInput={setPw} error={errs.password} required autoComplete="new-password" autoFocus />
+            <Field label={t('inv.again')} name="password2" type="password" value={pw2} onInput={setPw2} error={errs.password2} required autoComplete="new-password" />
+            <Button type="submit" variant="primary" busy={busy}>{t('inv.go')}</Button>
+          </>}
       </form>
     </div>
   );

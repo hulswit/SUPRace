@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.95**:
+Verze **2.9.96**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -112,6 +112,9 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
 **Stránky federace:**
 - **Provoz** (jen správce; od 2.8.2 jako v 0.21) – viz kapitola Provoz.
 - **Uživatelé** (jen správce): přidání a úprava účtů.
+  - **Pozvánka e-mailem** (od 2.9.96, jako v 0.21): v okně uživatele (nového i stávajícího) **✉ Poslat pozvánku e-mailem** – uživatel dostane odkaz
+    a heslo si nastaví sám (odkaz platí 7 dní a jen jednou; heslo pak v okně nevyplňujte). Odkaz se ukáže i správci ke zkopírování – když nejsou
+    nastavené e-maily, pošlete ho uživateli sami. Po nastavení hesla je uživatel rovnou přihlášený.
   - **Role:** *Správce* (federace: závody, seriály, ranking, osoby, kluby, uživatelé), *Pořadatel* (své závody), *Rozhodčí* (měření), *Trenér* (správce klubu – role účtu závodníka, viz Trenéři a kluby).
   - **Závod upravuje jen jeho pořadatel** (od 2.8.1, jako 0.21): správce, který není pořadatelem závodu, v něm vidí jen *Registraci* a *Výsledky*,
     obojí jen ke čtení a bez kontaktů, poznámek, startovného a plateb, a v *Nastavení* přiřazení pořadatelů. Tlačítkem **Stát se pořadatelem**
@@ -165,6 +168,19 @@ Ve v2 má složka jiný název než v 0.21 (`sup-data`), takže se data obou apl
   **Obnovit** (potvrzení slovem OBNOVIT; současný stav se předtím uloží jako záloha „před obnovou“, starší záloha se převede na aktuální
   databázi, přihlášení zůstanou), **✕** smazat. Zálohy jsou ve složce dat v `backups/` (komprimované .sqlite.gz). Před každou změnou
   databáze při aktualizaci verze se záloha udělá sama. Pro obnovu na jiném serveru je potřeba i `config.json`.
+- **Přenos závodníků do jiné instalace** (od 2.9.96, jako v 0.21) – např. ze zkušební instalace do ostrého provozu:
+  1. Ve zdrojové instalaci vyčistěte duplicity (*Závodníci → Možné duplicity*, *Kluby → Návrhy ke sloučení*).
+  2. **⬇ Vytvořit soubor přenosu** a **Stáhnout** (`prenos-….json.gz`).
+  3. Novou instalaci nainstalujte a nic dalšího v ní nedělejte – import jde jen do instalace bez závodníků, přihlášek a závodů.
+  4. V nové instalaci **Nahrát soubor** (velký soubor jde i přes FTP do složky dat `backups/`) → **Náhled a import…** → počty → napište **PŘENÉST**
+     → **Importovat**. Před importem se udělá záloha. Aplikace pak porovná ranking se zdrojovou instalací.
+  5. Soubor přenosu pak smažte v obou instalacích (obsahuje kontakty a fotky).
+
+  **Přenese se:** závodníci (údaje, kontakty, stálá čísla, počáteční ranking, para třída, poznámka), souhlasy s historií (bez vazby na závody), fotky,
+  členství, kluby s aliasy, „nejde o duplicitu / o stejný klub“, spojení závodníků v seriálech, bodovací systémy, barvy a logo, výchozí stát a nastavení
+  rankingu. **Výsledky pro ranking:** závody mimo aplikaci s výsledky a závody v aplikaci zařazené do rankingu s konečnými výsledky – ty jako **skryté závody
+  mimo aplikaci** s pevnou hodnotou (body vítěze Open a Sport; u kvality pole se tím ranking může mírně lišit). **Nepřenáší se:** přihlášky, rozjížďky,
+  seriály, uživatelé, PINy, účty závodníků, trenéři, žádosti, záznam změn a ostatní nastavení (název organizace a e-maily zůstanou z nové instalace).
 - **Převod dat z 0.21**, **Exporty** (záznam změn CSV / Excel za období a závod; kompletní export závodu), **Chybový log** (posledních
   40 řádků, Vymazat).
 
@@ -275,6 +291,8 @@ Uživatelé zůstanou. Hodí se při testování, kdy se převádí novější z
     mezer), **Přidělit z rankingu** (pořadí podle rankingu federace), **Vymazat**. Ruční zadání má přednost před rankingem.
   - **Vybrat podle čísel** („12, 15, 30–38“) a po zaškrtnutí **Hromadná úprava…**: klub, kategorie, stát, disciplíny (přidat / odebrat /
     nastavit), souhlasy, způsob platby, sleva, stav, připojení poznámky – nejdřív náhled, co se u koho změní, pak uložení.
+    **Vrátit** (od 2.9.96, jako v 0.21): poslední hromadnou úpravu závodu jde do hodiny vrátit – tlačítkem v hlášce po uložení nebo pruhem
+    *↶ Vrátit hromadnou úpravu* nad tabulkou. Přihlášky, které se mezitím změnily jinak, zůstanou (aplikace vypíše kolik).
   - **Platby** (přepínač vpravo nahoře): předepsáno, zaplaceno (převodem / hotově / kartou podle skutečné úhrady), nezaplaceno, osvobozeno;
     filtr klubu, stavu a úhrady; u řádku **Převodem** / **Hotově** (od 2.7.3 se zapíše, jak bylo zaplaceno; v kartě přihlášky i kartou);
     u řádku **Zaplaceno** jedním klepnutím (a **zrušit**), hromadně po zaškrtnutí, **Tisk přehledu plateb**.
@@ -414,6 +432,16 @@ Pravidla jsou převzatá z 0.21 beze změny.
 - **Existující osoba:** když se přihlásí osoba, která už v registru je (shoda jména, příjmení a ročníku), formulář **nepřepíše** její údaje.
   Jen doplní prázdné, např. telefon. Rozdíly (jiný e-mail, klub…) zapíše do poznámky přihlášky ke kontrole pořadatelem.
   Druhá přihláška téže osoby na stejný závod přihlášku aktualizuje.
+- **Kontrola proti databázi závodníků** (od 2.9.96, místo registru z 0.21): přihláška nového závodníka (online, ručně zadaná, hromadná ze souboru,
+  od trenéra nebo odkazem klubu) se porovná s databází podle **jména, roku narození a členského čísla**. Přihláška dostane stav **Ke kontrole**
+  s důvodem, když:
+  - členské číslo má v databázi někdo jiný,
+  - závodník napojený podle jména a ročníku má v databázi jiné členské číslo nebo jiné pohlaví,
+  - nový závodník je v databázi s prohozeným jménem a příjmením, nebo se stejným jménem a jiným (±1) či chybějícím ročníkem.
+
+  Důvod je v Registraci u stavu (najetím myši), v detailu závodníka a v kartě přihlášky. Po ověření **✓ Údaje jsou správně** (nebo stav *V pořádku*)
+  důvod zmizí. Závodník vybraný z databáze ani přihláška z účtu závodníka se nekontrolují. Podobná jména (překlep, domácká podoba) ukazuje
+  *Závodníci → Možné duplicity* – přihláška ke kontrole se totiž nenasazuje do rozjížděk.
 - **Ochrana:**
   - past na roboty (skryté pole),
   - nejvýš 10 přihlášek za hodinu z jednoho zařízení,
@@ -437,6 +465,7 @@ Pravidla jsou převzatá z 0.21 beze změny.
 V závodě s long distance je záložka **Long distance**:
 - **Mobilní časomíra:** odkaz otevře časomíru (`casomira.php`). V telefonu ji lze přidat na plochu jako aplikaci.
 - **PINy časomíry:** **Nový PIN** – označení (např. „Cíl – Jana“) a platnost. PIN se zobrazí **jen jednou**, opište ho.
+  **Upravit** (od 2.9.96) změní označení a platnost PINu; přihlášená zařízení platí do nového konce. PIN správy upraví jen PINy časomíry a ne déle, než platí sám.
   Kdo se přihlásí PINem, vidí jen časomíru tohoto závodu (žádné kontakty ani nastavení). Smazáním PINu se jeho telefony odhlásí.
   Pořadatel a rozhodčí se do časomíry mohou přihlásit i svým účtem.
 - **Vlny:** u každé kategorie číslo vlny. Uložte před startem. **ParaSup** (od 2.8.12) se nevolí: v **para závodě** má vlastní start –
@@ -1152,6 +1181,7 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   (čárkovaně lineární průběh pro srovnání). Strmost 1 = lineárně, vyšší = slabší pole dostane méně bodů.
 - **Bodovací systémy:** vestavěná tabulka ČFSAS (zamčená) a vlastní poměrné řady (vložit čísla, buňky Místo / Body z Excelu, nebo nahrát
   .xlsx / .csv), konec řady 0 bodů nebo body posledního místa, výchozí systém pro nové seriály a závody bez seriálu, duplikovat, smazat nepoužívaný.
+  Od 2.9.96 **⬇ Excel** u systému stáhne řadu *Místo / Body* (jde rovnou nahrát zpět, třeba do jiné instalace) a **⬇ Šablona .xlsx** vzor nového systému s návodem.
 - **Závod mimo aplikaci:** *Závody → + Závod mimo aplikaci* (název, termín, místo, země, web, popis, disciplíny, skrytý, seriály s body vítěze).
   Na stránce závodu **Import výsledků**: soubor .xlsx / .csv nebo vložená tabulka z Excelu (české i anglické sloupce, „Novák, Petr“,
   kategorie a pohlaví v jednom sloupci, pořadí dopočte z celkového pořadí nebo času), **Náhled** s napojením na osoby (✓ v evidenci,
@@ -1180,6 +1210,13 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 
 - **Osoby:**
   - **Seznam:** hledání a úprava údajů, souhlasů a členství (hledat jde i podle stálého čísla).
+  - **Rozšířené filtry** (od 2.9.96, jako v 0.21.8): přepínač *Všichni / Členové / Nečlenové* a tlačítko **Další filtry** (na tlačítku počet zapnutých):
+    *Profil* – pohlaví, kategorie podle věku v letošním roce (Děti 9 / 12 / 13–15, Junior, Open, Master 40+, Senior 50+, Veterán 60+, *má kategorii* /
+    *bez kategorie* = chybí ročník), para třída (jakákoli, PD1–PD4, bez třídy), státní příslušnost, klub (i *bez klubu*), ročník od–do;
+    *Aktivita* – závodil v roce (přihlášky i výsledky mimo aplikaci), závody (má přihlášky / jen výsledky mimo aplikaci / žádné), ranking (v rankingu / mimo),
+    stálé číslo; *Údaje a souhlasy* – chybí ročník / pohlaví / klub / e-mail / para třída u ParaSup, bez souhlasu se zveřejněním jména / zpracováním / fotkou,
+    účet závodníka, fotka. Zapnuté filtry jsou štítky (✕ zruší jeden, *Zrušit filtry* všechny) a jsou v adrese stránky – odkaz jde poslat.
+    Sloupce **Para**, **Závody** (+ výsledky mimo aplikaci) a **Poslední závod**; řazení klepnutím na záhlaví (jméno, ročník, závody, poslední závod; podruhé sestupně).
   - **Stálá startovní čísla** (od 2.9.65): na kartě osoby zvlášť **Děti**, **Open** a **Sport** (Sport platí i pro ParaSup). Děti a Open platí v sadě
     podle pohlaví (stejné číslo může mít chlapec i dívka), Sport společně; dvěma závodníkům stejné číslo dát nejde. V seznamu sloupec *Stálé č.*
   - **Karta osoby:** přihlášky ve všech závodech, členství a historie souhlasů.
@@ -1212,6 +1249,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.95 na 2.9.96:** **Kontrola přihlášek proti databázi závodníků** (jméno, rok narození, členské číslo → stav Ke kontrole s důvodem, **✓ Údaje jsou správně**), **rozšířené filtry v Závodníci** (jako 0.21.8), **vrácení hromadné úpravy** v Registraci (do hodiny), **pozvánka uživatele e-mailem**, **úprava označení a platnosti PINu**, **bodovací systém a šablona do Excelu**, **přenos závodníků do jiné instalace** (Provoz). **Databáze se mění** (migrace 021 – důvod kontroly u přihlášek, tabulka pozvánek; proběhne sama při *Zkontrolovat a ukončit*). Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
 **Z verze 2.9.94 na 2.9.95:** **PIN Prezentace** se jmenuje **PIN Registrace** a otevře **celou záložku Registrace** svého závodu (přihlášky i s kontakty, platby, čísla, prezentace, hromadné přihlášky, tisk) – dřív jen prezentační stolek. Platí i pro už vytvořené PINy tohoto druhu. **Databáze se nemění.** Časomíru obnovovat ani aplikaci stahovat není potřeba.
 

@@ -35,6 +35,9 @@ app/
   app/templates/zasady-gdpr.md šablona výchozích zásad GDPR (převzatá z 0.21)
   src/Domain/Chips.php  čipová časomíra (2.9.80): formát průjezdů (settings.chip, RACE RESULT / CSV / vlastní), parse, import souboru, apply do long distance, párování čipů;
                         Api/ChipApi.php, web/admin/chips.tsx, migrace 018_cipy.php (entries.chip, chip_reads);
+  src/Domain/EntryCheck.php kontrola přihlášky proti databázi závodníků (2.9.96; entries.check_why, migrace 021_kontrola_pozvanky.php)
+  src/Domain/PersonFilter.php rozšířené filtry seznamu závodníků (2.9.96); web/admin/personlist.tsx
+  src/Ops/Transfer.php  přenos závodníků do jiné instalace (2.9.96, sup2-prenos-1); web/admin/transfer.tsx; pozvánky uživatelů (UsersApi userInvite, user_tokens)
   src/Domain/Dupes.php  možné duplicity osob a návrhy na sloučení klubů (2.9.91); migrace 020_duplicity.php; web/admin/dupes.tsx
   src/Domain/Ready.php  připravenost ke startu (2.9.89): settings.ready {bib, paid, present}, chybějící podmínky; migrace 019_prezentace.php
                         (entries.present_at, present_by); web/admin/desk.tsx podmínky startu (stolek od 2.9.95 nepoužit; PIN Registrace = celá záložka Registrace, Kernel::DESK_FNS); web/admin/gdpr.tsx podpisový arch GDPR;

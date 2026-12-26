@@ -46,9 +46,11 @@ final class Persons
         if ($id) {
             $old = Db::one('SELECT consent_gdpr FROM persons WHERE id = ?', [$id]);
             Db::update('persons', $row, 'id = ?', [$id]);
+            EntryCheck::reset();
         } else {
             $id = Ulid::new();
             Db::insert('persons', $row + ['id' => $id, 'source' => $source, 'created_at' => $now, 'consent_gdpr' => 0, 'consent_publish' => 0]);
+            EntryCheck::reset();   // 2.9.96: seznam osob pro kontrolu přihlášek
             $old = ['consent_gdpr' => 0];
         }
         if (array_key_exists('consent_gdpr', $p) && $p['consent_gdpr'] !== null && (int)$old['consent_gdpr'] !== (int)$p['consent_gdpr']) {

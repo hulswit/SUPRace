@@ -8,7 +8,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { reload, status } from './store';
 import { lang } from '../shared/i18n';
 import { Toaster } from '../shared/ui';
-import { InstallView, LoginView } from './auth';
+import { InstallView, InviteView, LoginView } from './auth';
 import { MeView, OrgView, UsersView } from './views';
 import { AuditView } from './audit';
 import { OpsView } from './ops';
@@ -69,6 +69,7 @@ function App() {
       {err ? <div class="center"><div class="banner bad">{err}</div></div>
         : !s ? null
         : !s.installed ? <InstallView />
+        : route.value.startsWith('pozvanka/') ? <InviteView token={route.value.slice(9)} />
         : !s.me.user && s.me.pin?.kind !== 'manage' && s.me.pin?.kind !== 'desk' ? <LoginView />
         : <Shell />}
       <Toaster />

@@ -11,6 +11,7 @@ use Sup\Core\Ulid;
 use Sup\Domain\Clubs;
 use Sup\Domain\Dupes;
 use Sup\Domain\Persons;
+use Sup\Domain\PersonFilter;
 use Sup\Domain\Rows;
 
 /** Registr osob a kluby (správce; seznam klubů i pro ostatní přihlášené). */
@@ -49,22 +50,21 @@ final class PersonsApi
         return [
             'personsList' => [
                 'auth' => 'admin',
-                'args' => ['q' => ['type' => 'string', 'max' => 80, 'opt' => true, 'def' => ''], 'limit' => ['type' => 'int', 'min' => 1, 'max' => 2000, 'opt' => true, 'def' => 200]],
-                'ret' => '{ total: number; rows: ' . Types::PERSON_ROW . '[] }',
+                // 2.9.96: rozšířené filtry a řazení jako 0.21.8 (Persons::filtered)
+                'args' => ['q' => ['type' => 'string', 'max' => 80, 'opt' => true, 'def' => ''], 'limit' => ['type' => 'int', 'min' => 1, 'max' => 5000, 'opt' => true, 'def' => 200],
+                    'member' => ['type' => 'enum', 'values' => ['', 'members', 'others'], 'opt' => true, 'def' => ''],
+                    'f' => ['type' => 'object', 'opt' => true, 'def' => [], 'props' => array_fill_keys(PersonFilter::KEYS, ['type' => 'string', 'max' => 120, 'opt' => true, 'def' => ''])],
+                    'sort' => ['type' => 'enum', 'values' => ['name', '-name', 'year', '-year', 'entries', '-entries', 'last', '-last'], 'opt' => true, 'def' => 'name']],
+                'ret' => '{ total: number; all: number; rows: ' . Types::PERSON_ROW . '[] }',
                 'run' => function (array $a) {
-                    $rows = trim($a['q']) === '' ? Db::all('SELECT p.*, c.name AS club FROM persons p LEFT JOIN clubs c ON c.id = p.club_id ORDER BY p.last_name, p.first_name LIMIT ' . (int)$a['limit'])
-                        : Persons::search($a['q'], $a['limit']);
-                    $cnt = [];
-                    foreach (Db::all("SELECT person_id, COUNT(*) n FROM entries WHERE status <> 'cancelled' GROUP BY person_id") as $r) $cnt[$r['person_id']] = (int)$r['n'];
-                    $out = [];
-                    foreach ($rows as $r) {
-                        $p = Rows::person($r);
-                        $out[] = ['id' => $p['id'], 'first_name' => $p['first_name'], 'last_name' => $p['last_name'], 'gender' => $p['gender'], 'birth_year' => $p['birth_year'],
-                            'nation' => $p['nation'], 'club' => $p['club'], 'member_no' => $p['member_no'], 'member' => $p['member'], 'entries' => $cnt[$p['id']] ?? 0,
-                            'perm' => implode(' · ', array_filter([$r['perm_kids'] ? 'D ' . $r['perm_kids'] : '', $r['perm_open'] ? 'O ' . $r['perm_open'] : '', $r['perm_sport'] ? 'S ' . $r['perm_sport'] : '']))];
-                    }
-                    return ['total' => (int)Db::val('SELECT COUNT(*) FROM persons'), 'rows' => $out];
+                    $rows = PersonFilter::rows($a['q'], $a['member'], $a['f'], $a['sort']);
+                    return ['total' => count($rows), 'all' => (int)Db::val('SELECT COUNT(*) FROM persons'), 'rows' => array_slice($rows, 0, $a['limit'])];
                 },
+            ],
+            'personsFilterOptions' => [
+                'auth' => 'admin',
+                'ret' => '{ nats: { nat: string; n: number }[]; clubs: string[]; years: number[]; cats: string[]; pd: string[] }',
+                'run' => fn() => PersonFilter::options(),
             ],
             'personGet' => [
                 'auth' => 'admin',

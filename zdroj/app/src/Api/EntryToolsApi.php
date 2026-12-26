@@ -6,6 +6,7 @@ namespace Sup\Api;
 use Sup\Core\Audit;
 use Sup\Core\Db;
 use Sup\Core\Ulid;
+use Sup\Core\I18n;
 use Sup\Domain\Clubs;
 use Sup\Domain\Fees;
 use Sup\Domain\Persons;
@@ -127,6 +128,18 @@ final class EntryToolsApi
                 'run' => fn(array $a) => self::bulkSave($a),
             ],
             // ---------- hromadná úprava ----------
+            'entriesEditUndoState' => [
+                'auth' => 'race', 'desk' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ count: number; at: number; until: number } | null',
+                'run' => fn(array $a) => self::undoState($a['race_id']),
+            ],
+            'entriesEditUndo' => [
+                'auth' => 'race', 'write' => true, 'desk' => true,
+                'args' => ['race_id' => 'ulid'],
+                'ret' => '{ count: number; skipped: number; message: string }',
+                'run' => fn(array $a) => self::undo($a['race_id']),
+            ],
             'entriesEdit' => [
                 'auth' => 'race', 'write' => true,
                 'args' => ['race_id' => 'ulid', 'ids' => ['type' => 'array', 'of' => 'ulid', 'max' => 2000], 'preview' => ['type' => 'bool', 'opt' => true, 'def' => true],
@@ -451,12 +464,16 @@ final class EntryToolsApi
         foreach ($todo as $r) {
             $in = $r['in'];
             $old = isset($in['entry']) ? Db::one('SELECT * FROM entries WHERE id = ?', [$in['entry']]) : null;
+            // 2.9.96: kontrola proti databázi závodníků (před uložením osoby – uložení údaje přepíše)
+            $chk = \Sup\Domain\EntryCheck::issues($old['person_id'] ?? Persons::match($in['first_name'], $in['last_name'], $in['birth_year'] ?? null), $in);
             $pid = Persons::save($old['person_id'] ?? null, array_intersect_key($in, array_flip(['first_name', 'last_name', 'gender', 'birth_year', 'nation', 'club', 'member_no', 'email', 'phone', 'para_class']))
                 + ['consent_gdpr' => $p['consent'] !== false ? true : null], 'bulk', $race['id']);
             if (!$old && ($dup = Db::one('SELECT * FROM entries WHERE race_id = ? AND person_id = ?', [$race['id'], $pid]))) $old = $dup;
             $extra = ['note' => trim((($old['note'] ?? '') ? $old['note'] . "\n" : '') . ($in['note'] !== '' ? $in['note'] . ' ' : '') . 'Hromadná přihláška ze souboru' . ($p['club'] !== '' ? ' (' . $p['club'] . ')' : '') . '.')];
             if ($vs) $extra['vs'] = $vs;
-            $ids[] = self::enter($race, $pid, $in['cat'], array_map(fn($c) => $evs[$c], $in['codes']), $extra, $old, (bool)$in['consent']);
+            $ids[] = $eid = self::enter($race, $pid, $in['cat'], array_map(fn($c) => $evs[$c], $in['codes']), $extra, $old, (bool)$in['consent']);
+            if ($chk) \Sup\Domain\EntryCheck::apply($eid, $chk);
+            \Sup\Domain\EntryCheck::reset();
             $old ? $updated++ : $created++;
         }
         $off = 0;
@@ -522,6 +539,14 @@ final class EntryToolsApi
         }
         if (!$a['preview'] && $plans) {
             $now = time();
+            // 2.9.96: snímek pro „Vrátit hromadnou úpravu“ (do hodiny, jen poslední úprava závodu)
+            $snap = [];
+            foreach ($plans as [$e]) {
+                $p0 = Db::one('SELECT club_id, nation, consent_publish, consent_photo FROM persons WHERE id = ?', [$e['person_id']]);
+                $snap[] = ['id' => $e['id'], 'person_id' => $e['person_id'], 'entry' => array_intersect_key($e, array_flip(self::UNDO_ENTRY)), 'person' => $p0,
+                    'events' => array_column(Db::all('SELECT event_id FROM entry_events WHERE entry_id = ?', [$e['id']]), 'event_id')];
+            }
+            \Sup\Core\Config::set(self::undoKey($race['id']), ['at' => $now, 'by' => \Sup\Core\Auth::actor(), 'items' => $snap]);
             foreach ($plans as [$e, $ent, $per, $newEv]) {
                 if ($ent) Db::update('entries', $ent + ['updated_at' => $now], 'id = ?', [$e['id']]);
                 if (isset($ent['consent_publish'])) { Db::update('persons', ['consent_publish' => $ent['consent_publish']], 'id = ?', [$e['person_id']]); Persons::consent($e['person_id'], 'public', (bool)$ent['consent_publish'], 'admin', $race['id'], $e['id']); }
@@ -537,5 +562,41 @@ final class EntryToolsApi
             Audit::log('entry.bulk_edit', null, ['count' => count($plans), 'set' => array_keys($set), 'events' => $a['events']['mode'] ?? null], $race['id']);
         }
         return ['counts' => $cnt, 'items' => $items];
+    }
+
+    // ---------- 2.9.96: vrácení hromadné úpravy ----------
+
+    private const UNDO_TTL = 3600;
+    private const UNDO_ENTRY = ['category_id', 'group_id', 'bib', 'pay_method', 'discount', 'status', 'currency', 'consent_publish', 'consent_photo', 'note', 'check_why'];
+
+    private static function undoKey(string $raceId): string { return 'bulk_undo:' . $raceId; }
+
+    /** Lze vrátit poslední hromadnou úpravu? null = ne (žádná nebo starší než hodina). */
+    public static function undoState(string $raceId): ?array
+    {
+        $u = \Sup\Core\Config::get(self::undoKey($raceId));
+        if (!is_array($u) || time() - (int)$u['at'] > self::UNDO_TTL) return null;
+        return ['count' => count($u['items']), 'at' => (int)$u['at'], 'until' => (int)$u['at'] + self::UNDO_TTL];
+    }
+
+    /** Vrátí přihlášky a osoby do stavu před úpravou; přihlášky, které se od té doby změnily jinak, přeskočí. */
+    private static function undo(string $raceId): array
+    {
+        $u = \Sup\Core\Config::get(self::undoKey($raceId));
+        if (!is_array($u) || time() - (int)$u['at'] > self::UNDO_TTL) throw new ApiError('CONFLICT', I18n::t('bulk.undo_none'));
+        $done = 0; $skip = 0; $now = time();
+        foreach ($u['items'] as $it) {
+            $cur = Db::one('SELECT updated_at FROM entries WHERE id = ? AND race_id = ?', [$it['id'], $raceId]);
+            if (!$cur || (int)$cur['updated_at'] > (int)$u['at']) { $skip++; continue; }   // mezitím změněno
+            Db::update('entries', $it['entry'] + ['updated_at' => $now], 'id = ?', [$it['id']]);
+            if ($it['person']) Db::update('persons', $it['person'] + ['updated_at' => $now], 'id = ?', [$it['person_id']]);
+            Db::exec('DELETE FROM entry_events WHERE entry_id = ?', [$it['id']]);
+            foreach ($it['events'] as $ev) Db::insert('entry_events', ['entry_id' => $it['id'], 'event_id' => $ev]);
+            $done++;
+        }
+        \Sup\Core\Config::set(self::undoKey($raceId), null);
+        Seeding::refresh(self::race($raceId));
+        Audit::log('entry.bulk_undo', null, ['count' => $done] + ($skip ? ['skipped' => $skip] : []), $raceId);
+        return ['count' => $done, 'skipped' => $skip, 'message' => I18n::t('bulk.undo_done', ['n' => $done]) . ($skip ? ' ' . I18n::t('bulk.undo_skip', ['n' => $skip]) : '')];
     }
 }

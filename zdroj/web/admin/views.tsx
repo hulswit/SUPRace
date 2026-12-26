@@ -42,6 +42,23 @@ function UserSheet({ user, onClose, onSaved }: { user: Partial<User>; onClose: (
   const [f, setF] = useState({ email: user.email ?? '', name: user.name ?? '', role: user.role ?? 'organizer', lang: user.lang ?? 'cs', active: user.active ?? true, password: '' });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [inv, setInv] = useState<{ link: string; sent: boolean } | null>(null);   // 2.9.96: pozvánka e-mailem
+  const invite = async () => {
+    setBusy(true); setErrs({});
+    try {
+      const r = await call('userInvite', user.id ? { id: user.id } : { email: f.email, name: f.name, role: f.role, lang: f.lang });
+      setInv({ link: r.link, sent: r.sent }); if (r.sent) toast(t('ui.sent', { e: r.user.email }));
+    } catch (er) { setErrs(fieldErrors(er)); toastErr(er); } finally { setBusy(false); }
+  };
+  if (inv) return (
+    <Sheet title={t('ui.title')} onClose={onSaved} actions={<Button variant="primary" onClick={onSaved}>{t('ui.done')}</Button>}>
+      <div class="stack" id="user-invited">
+        <p>{inv.sent ? t('ui.sent', { e: f.email || user.email || '' }) : t('ui.not_sent')}</p>
+        <p class="small muted">{t('ui.link_hint')}</p>
+        <div class="row"><input class="grow mono small" readOnly value={inv.link} id="invite-link" onFocus={e => (e.target as HTMLInputElement).select()} />
+          <Button size="small" onClick={() => { navigator.clipboard?.writeText(inv.link).then(() => toast(t('rs.copied'))).catch(() => {}); }}>{t('rs.copy')}</Button></div>
+      </div>
+    </Sheet>);
   const save = async (e: Event) => {
     e.preventDefault(); setBusy(true); setErrs({});
     try {
@@ -59,12 +76,19 @@ function UserSheet({ user, onClose, onSaved }: { user: Partial<User>; onClose: (
         <Field label={user.id ? t('f.password_new') : t('f.password')} name="password" type="password" value={f.password} onInput={v => setF({ ...f, password: v })}
           error={errs.password} hint={user.id ? t('f.password_keep') : undefined} autoComplete="new-password" />
         <label class="check"><input type="checkbox" checked={f.active} onChange={e => setF({ ...f, active: (e.target as HTMLInputElement).checked })} /> {t('f.active')}</label>
-        <div class="actions"><Button onClick={onClose}>{t('cancel')}</Button><Button type="submit" variant="primary" busy={busy}>{t('save')}</Button></div>
+        <p class="small muted" style={{ margin: 0 }}>{t('ui.hint')}</p>
+        <div class="actions"><Button onClick={invite} busy={busy} id="user-invite">✉ {t('ui.btn')}</Button><span class="grow" /><Button onClick={onClose}>{t('cancel')}</Button><Button type="submit" variant="primary" busy={busy}>{t('save')}</Button></div>
       </form>
     </Sheet>
   );
 }
 
+addTexts({ 'ui.btn': 'Poslat pozvánku e-mailem', 'ui.hint': 'Pozvánka: uživatel dostane e-mailem odkaz a heslo si nastaví sám (heslo tu pak nevyplňujte). Odkaz platí 7 dní.',
+  'ui.title': 'Pozvánka', 'ui.sent': 'Pozvánka odeslána na {e}.', 'ui.not_sent': 'E-maily nejsou nastavené (Nastavení → E-maily) – pozvánka se neodeslala. Pošlete uživateli odkaz sami.',
+  'ui.link_hint': 'Odkaz pro nastavení hesla (platí 7 dní, jen jednou). Je to heslo k účtu – posílejte ho jen tomu, koho zvete.', 'ui.done': 'Hotovo' },
+  { 'ui.btn': 'Send invitation by e-mail', 'ui.hint': 'Invitation: the user gets a link by e-mail and sets the password themselves (leave the password empty). The link is valid for 7 days.',
+  'ui.title': 'Invitation', 'ui.sent': 'Invitation sent to {e}.', 'ui.not_sent': 'E-mail is not set up (Settings → E-mails) – the invitation was not sent. Send the link to the user yourself.',
+  'ui.link_hint': 'Link to set the password (valid for 7 days, works once). It is a key to the account – send it only to the invited person.', 'ui.done': 'Done' });
 addTexts({ 'f.home_nat': 'Výchozí státní příslušnost', 'f.home_nat_hint': 'Třípísmenný kód (CZE, SVK…). Platí pro závodníky bez zadaného státu (výsledky, redukované pořadí, soutěž klubů, startovné v €, nové osoby a kluby); u domácího státu se vlajka nezobrazuje. Prázdné = CZE.' },
   { 'f.home_nat': 'Default nationality', 'f.home_nat_hint': 'Three-letter code (CZE, SVK…). Used for competitors without a country (results, reduced ranking, club cup, fees in €, new persons and clubs); no flag is shown for the home country. Empty = CZE.' });
 addTexts({ 'lg.title': 'Logo', 'lg.none': 'bez loga', 'lg.up': 'Nahrát logo', 'lg.del': 'Odebrat', 'lg.saved': 'Logo je nahrané.', 'lg.deleted': 'Logo je odebrané.',

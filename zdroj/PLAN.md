@@ -125,6 +125,7 @@ Stará aplikace 0.21.x běží dál, opravují se v ní jen chyby.
 | **Položka Videa vždy** ✅ | přejmenování z Videa z cíle, viditelná i bez videí | 2.9.93 |
 | **Výchozí záložka Rozjížďky** ✅ | Sprint a Technical se otevřou na Rozjížďkách; bez záložky Prezentace v Registraci | 2.9.94 |
 | **PIN Registrace** ✅ | dřív PIN Prezentace, celá záložka Registrace | 2.9.95 |
+| **Dorovnání s 0.21** ✅ | kontrola přihlášek proti databázi, filtry závodníků, vrátit hromadnou úpravu, pozvánka e-mailem, úprava PINu, bodování do Excelu, přenos závodníků (registr členů ne) | 2.9.96 |
 | **Rychlá čísla – další** | nápověda volných čísel v sadě, Přečíslovat výběr od N | později |
 | **Vzdálené ovládání kamer** | start/stop natáčení Android aplikace a kamery v časomíře z administrace / jiné časomíry (navrženo 24. 12. 2026) | později |
 | **Android aplikace – další** | Video na vyžádání, víc telefonů v cíli | Podle zkušeností z 2.9.34 |
