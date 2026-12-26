@@ -81,10 +81,10 @@ test('veřejný kalendář, seriál, ranking a výsledky závodu mimo aplikaci',
   const errs = watchErrors(p);
   await p.goto('./zavod.php');
   await p.locator('[data-when="all"]').click();
-  // 2.9.61: seznam od nejnovějších k nejstarším
+  // 2.9.97: seznam od nejstarších k nejnovějším
   const dates = await p.locator('li.raceitem').evaluateAll(ls => ls.map(l => l.getAttribute('data-date')));
   expect(dates.length).toBeGreaterThan(1);
-  expect(dates).toEqual([...dates].sort().reverse());
+  expect(dates).toEqual([...dates].sort());
   await expect(p.locator('#calmini')).toBeVisible();
   await p.locator('#cal-sub').click();
   await expect(p.locator('#icsurl')).toHaveValue(/ics\.php$/);

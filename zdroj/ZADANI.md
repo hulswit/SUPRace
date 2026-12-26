@@ -5,6 +5,7 @@ Přehled verzí:
 - 2.1.0 ✅ převod dat z 0.21, závody, přihlášky, osoby, kluby
 - 2.1.1 ✅ umístění dat mimo web
 - 2.1.2 ✅ veřejná přihláška, startovné a platby, hromadné úpravy, přidělení čísel
+- 2.9.97 ✅ Veřejný web: závody zase od nejstarších k nejnovějším
 - 2.9.96 ✅ Dorovnání s 0.21: kontrola přihlášek proti databázi, filtry závodníků, vrátit hromadnou úpravu, pozvánka e-mailem, úprava PINu, bodování do Excelu, přenos závodníků
 - 2.9.95 ✅ PIN Registrace (dřív Prezentace) – celá záložka Registrace
 - 2.9.94 ✅ Sprint a Technical: výchozí záložka Rozjížďky; zrušena záložka Prezentace v Registraci
@@ -143,6 +144,10 @@ Přehled verzí:
 
 
 
+
+## 2.9.97 (26. 12. 2026) – řazení závodů na veřejném webu
+
+- Seznam závodů na veřejném webu (Nadcházející, Proběhlé, Vše) je zase seřazený od nejstaršího k nejnovějšímu (vrací změnu z 2.9.61).
 
 ## 2.9.96 (26. 12. 2026) – dorovnání s 0.21
 

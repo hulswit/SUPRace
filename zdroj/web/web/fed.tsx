@@ -158,7 +158,7 @@ function Races({ d }: { d: Cal }) {
     return true;
   });
   const list = base.filter(r => when === 'up' ? r.date_to >= today : when === 'past' ? r.date_to < today : true);
-  list.sort((a, b) => b.date_from.localeCompare(a.date_from) || b.date_to.localeCompare(a.date_to));   // 2.9.61: od nejnovějších k nejstarším (i nadcházející)
+  list.sort((a, b) => a.date_from.localeCompare(b.date_from) || a.date_to.localeCompare(b.date_to));   // 2.9.97: zpět od nejstarších k nejnovějším (jako 0.21)
   const href = (r: CRace) => r.external ? (r.results ? `zavod.php?z=${encodeURIComponent(r.slug)}` : r.web || '') : r.status === 'prep' ? (r.web || '') : `zavod.php?z=${encodeURIComponent(r.slug)}`;
   const onDay = (iso: string) => {
     const rs = base.filter(r => r.date_from <= iso && iso <= r.date_to); if (!rs.length) return;

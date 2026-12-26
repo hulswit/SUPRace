@@ -1,6 +1,6 @@
 # SUP závody v2 – návod pro správce
 
-Verze **2.9.96**:
+Verze **2.9.97**:
 - instalace, přihlášení, uživatelé a role, organizace, údržba, záznam změn, umístění dat,
 - **převod dat z 0.21**,
 - **administrace** se Správou federace a Správou závodu (lišta ikon, hledání Ctrl K),
@@ -1188,7 +1188,7 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
   ⚠ podobné jméno – vyberte osobu, nová osoba) a body v seriálech, **Uložit výsledky** nahradí jen disciplíny ze souboru.
   Dále uložené výsledky po disciplínách (*Smazat* disciplínu), export (Excel ve formátu importu), historie importů, *Smazat závod*.
 - **Veřejně:** `zavod.php` = kalendář federace se záložkami **Závody** (nadcházející / proběhlé / vše, sezóna, seriál, země, disciplíny, hledání,
-  závody po měsících od nejnovějších k nejstarším (od 2.9.61), malý kalendář s tečkami ve dnech závodů – klepnutím se závod v seznamu zvýrazní, pruh **Živě** a **Právě dojeto**
+  závody po měsících od nejstarších k nejnovějším (od 2.9.97 opět jako v 0.21), malý kalendář s tečkami ve dnech závodů – klepnutím se závod v seznamu zvýrazní, pruh **Živě** a **Právě dojeto**
   u dnes probíhajícího závodu, štítky seriálů
   s body vítěze, přihláška, výsledky, odběr kalendáře), **Seriály** (`?serial=…`) a **Ranking** (`?ranking=1`, k datu, stát).
   Výsledky závodu mimo aplikaci: `zavod.php?z=<zkratka>`. Veřejně bez ročníků a členských čísel; v seriálech a rankingu bez souhlasu
@@ -1249,6 +1249,8 @@ Lišta **Správa federace** (správce): Přehled, Kalendář, Seriály, Ranking,
 U každé verze je v poznámce níže uvedeno, zda se mění databáze.
 
 ## Poznámky k verzím
+
+**Z verze 2.9.96 na 2.9.97:** Veřejný web – seznam závodů (Nadcházející, Proběhlé i Vše) je opět seřazený **od nejstarších k nejnovějším**. **Databáze se nemění.**
 
 **Z verze 2.9.95 na 2.9.96:** **Kontrola přihlášek proti databázi závodníků** (jméno, rok narození, členské číslo → stav Ke kontrole s důvodem, **✓ Údaje jsou správně**), **rozšířené filtry v Závodníci** (jako 0.21.8), **vrácení hromadné úpravy** v Registraci (do hodiny), **pozvánka uživatele e-mailem**, **úprava označení a platnosti PINu**, **bodovací systém a šablona do Excelu**, **přenos závodníků do jiné instalace** (Provoz). **Databáze se mění** (migrace 021 – důvod kontroly u přihlášek, tabulka pozvánek; proběhne sama při *Zkontrolovat a ukončit*). Časomíru obnovovat ani aplikaci stahovat není potřeba.
 
